@@ -18,6 +18,7 @@ COPY modules/ ./modules/
 COPY database/ ./database/
 COPY tests/ ./tests/
 COPY main.py .
+COPY pytest.ini .
 
 EXPOSE 8000
 
