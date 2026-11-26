@@ -58,6 +58,9 @@ export function OrderPageDesigner() {
   const { draft, change, save, setAsset, error, busy, dirty, justSaved } = useSettings();
   const frameRef = useRef<HTMLIFrameElement>(null);
   const [status, setStatus] = useState<PreviewStatus>("preparing");
+  const [brief, setBrief] = useState("");
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiNote, setAiNote] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   const [frameReady, setFrameReady] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
 
@@ -99,6 +102,32 @@ export function OrderPageDesigner() {
 
   const colors = draft ? designColors(draft) : null;
 
+  /** Describe the venue, the AI proposes a look. It only fills the draft: you see it in the preview and press Save. */
+  const design = async () => {
+    setAiBusy(true);
+    setAiNote(null);
+    try {
+      const res = await fetch("/api/ai/designer", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt: brief }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(
+          body.error === "not_configured"
+            ? t("Yapay zekâ henüz bağlı değil. Sunucuya ANTHROPIC_API_KEY eklenince çalışır.", "The AI isn't connected yet. It works once ANTHROPIC_API_KEY is set on the server.")
+            : (body.error ?? t("Tasarlanamadı.", "Could not design that.")),
+        );
+      }
+      change({ theme: body.theme, brand_color: body.brand_color, card_color: body.card_color, number_color: body.number_color });
+      setAiNote({ kind: "ok", text: body.why || t("Önizlemede gör, beğenirsen Kaydet.", "See it in the preview, then Save.") });
+    } catch (e) {
+      setAiNote({ kind: "error", text: e instanceof Error ? e.message : t("Tasarlanamadı.", "Could not design that.") });
+    }
+    setAiBusy(false);
+  };
+
   return (
     <div className="fm-page" data-wide="true">
       <h1 className="fm-title">{t("Sipariş sayfası", "Order page")}</h1>
@@ -111,6 +140,25 @@ export function OrderPageDesigner() {
       {draft && colors && (
         <div className="od-layout">
           <div>
+            <section className="fm-card">
+              <h2>{t("Yapay zekâ tasarımcı", "AI designer")}</h2>
+              <p className="fm-help">{t("Mekanını anlat, renkleri biz seçelim. İstersen aşağıdan elle değiştir.", "Describe your venue and we'll pick the look. Fine-tune by hand below if you like.")}</p>
+              <div className="od-ai">
+                <input
+                  className="fm-input"
+                  value={brief}
+                  maxLength={400}
+                  placeholder={t("Örn. mahalle kafesi, sıcak, ahşap, samimi", "E.g. neighbourhood café, warm, wooden, friendly")}
+                  onChange={(e) => setBrief(e.target.value)}
+                  aria-label={t("Mekanını anlat", "Describe your venue")}
+                />
+                <button className="fm-primary" disabled={aiBusy || brief.trim().length < 3} onClick={() => void design()}>
+                  {aiBusy ? t("Tasarlanıyor…", "Designing…") : t("Tasarla", "Design")}
+                </button>
+              </div>
+              {aiNote && <div className="fm-notice" data-kind={aiNote.kind}>{aiNote.text}</div>}
+            </section>
+
             <section className="fm-card">
               <h2>{t("Görünüm", "Looks")}</h2>
               <div className="od-themes">

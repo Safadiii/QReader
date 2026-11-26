@@ -7,7 +7,7 @@ from fastapi import HTTPException
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 
-from database.schema import NotificationType, Order, OrderStatus, OrderStatusHistory
+from database.schema import Branch, NotificationType, Order, OrderStatus, OrderStatusHistory
 from modules.loyalty.services import LoyaltyService
 from modules.notifications.services import NotificationService
 
@@ -28,8 +28,14 @@ class OrderService:
         if data.order_number <= 0:
             raise HTTPException(status_code=422, detail="Order number must be positive")
 
+        if data.branch_id is not None:
+            branch = self.db.get(Branch, data.branch_id)
+            if branch is None or branch.store_id != data.store_id:
+                raise HTTPException(status_code=422, detail="Unknown branch")
+
         order = Order(
             store_id=data.store_id,
+            branch_id=data.branch_id,
             order_number=data.order_number,
             order_date=datetime.now(ZoneInfo(store.timezone)).date(),
             status=OrderStatus.PENDING
@@ -67,8 +73,8 @@ class OrderService:
 
         return order
 
-    def get_orders(self, store_id: uuid.UUID):
-        return self.repository.get_all(store_id)
+    def get_orders(self, store_id: uuid.UUID, branch_id: uuid.UUID | None = None):
+        return self.repository.get_all(store_id, branch_id)
 
     def update_status(
         self, order_id: uuid.UUID, new_status: OrderStatus, store_id: uuid.UUID | None = None

@@ -109,6 +109,12 @@
   padding: 26px 22px 20px;
 }
 
+/* "I'm coming" above the stamp card: no reserved height, tight to the slip */
+.qt-actions-top {
+  min-height: 0;
+  padding: 22px 22px 0;
+}
+
 /* the stamp card, right under the slip */
 .qt-loyalty {
   position: relative;

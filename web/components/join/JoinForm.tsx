@@ -19,9 +19,10 @@ export function JoinForm({ token, store, valid }: { token: string; store: string
   const [value, setValue] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [choices, setChoices] = useState<{ id: string; name: string }[] | null>(null);
 
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const submit = async (e: React.FormEvent | null, branchId?: string) => {
+    e?.preventDefault();
     if (busy) return;
     setBusy(true);
     setError(null);
@@ -29,11 +30,16 @@ export function JoinForm({ token, store, valid }: { token: string; store: string
       const res = await fetch(`/api/join/${encodeURIComponent(token)}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ orderNumber: Number(value) }),
+        body: JSON.stringify({ orderNumber: Number(value), branchId }),
       });
       const body = await res.json().catch(() => ({}));
       if (res.ok && typeof body.path === "string") {
         reloadTo(body.path);
+        return;
+      }
+      if (body.error === "which_branch" && Array.isArray(body.branches) && body.branches.length > 0) {
+        setChoices(body.branches);
+        setBusy(false);
         return;
       }
       setError(body.error in ERR ? body.error : "unavailable");
@@ -84,6 +90,16 @@ export function JoinForm({ token, store, valid }: { token: string; store: string
           </p>
         )}
 
+        {choices && (
+          <div className="jn-choose" role="group" aria-label="Branch">
+            <p className="jn-sub">Bu numara birden fazla şubede var. Hangi şubedesiniz? · That number is in more than one branch. Which are you at?</p>
+            {choices.map((b) => (
+              <button key={b.id} type="button" className="jn-branch" disabled={busy} onClick={() => void submit(null, b.id)}>
+                {b.name}
+              </button>
+            ))}
+          </div>
+        )}
         <button className="jn-go" type="submit" disabled={busy || value === ""}>
           Haber ver · Notify me
         </button>

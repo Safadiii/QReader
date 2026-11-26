@@ -32,10 +32,11 @@ export function CarForm({ token, store, available, menuHref }: { token: string; 
   const [car, setCar] = useState({ color: "", model: "", note: "" });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [choices, setChoices] = useState<{ id: string; name: string }[] | null>(null);
 
   const ready = isValidPlate(plate) && (has ? /^\d{1,5}$/.test(num) : what.trim().length > 0);
 
-  const send = async () => {
+  const send = async (branchId?: string) => {
     if (!ready) return;
     setBusy(true);
     setError(null);
@@ -45,6 +46,7 @@ export function CarForm({ token, store, available, menuHref }: { token: string; 
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           order_number: has ? Number(num) : null,
+          branch_id: branchId,
           what,
           customer_name: name,
           car_plate: plate,
@@ -54,6 +56,11 @@ export function CarForm({ token, store, available, menuHref }: { token: string; 
         }),
       });
       const body = await res.json().catch(() => ({}));
+      if (res.status === 409 && body.detail?.code === "which_branch") {
+        setChoices(body.detail.branches);
+        setBusy(false);
+        return;
+      }
       if (!res.ok) throw new Error(typeof body.detail === "string" ? body.detail : L.fail);
       window.location.href = `/track/${encodeURIComponent(body.token)}`;
     } catch (e) {
@@ -116,6 +123,16 @@ export function CarForm({ token, store, available, menuHref }: { token: string; 
 
           <p className="cf-hint">{L.pay}</p>
           {error && <p className="cf-error" role="alert">{error}</p>}
+          {choices && (
+            <div className="cf-choose" role="group" aria-label="Branch">
+              <p>Bu numara birden fazla şubede var. Hangi şubedesiniz? · That number is in more than one branch. Which are you at?</p>
+              {choices.map((b) => (
+                <button key={b.id} type="button" disabled={busy} onClick={() => void send(b.id)}>
+                  {b.name}
+                </button>
+              ))}
+            </div>
+          )}
           <button className="cf-send" disabled={!ready || busy} onClick={() => void send()}>
             {busy ? L.sending : L.send}
           </button>

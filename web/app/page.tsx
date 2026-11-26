@@ -1,25 +1,47 @@
-import Link from "next/link";
-import "./home.css";
+import type { Metadata } from "next";
+import { Nav } from "@/components/site/Nav";
+import { FilmScene } from "@/components/site/FilmScene";
+import { Trusted } from "@/components/site/Trusted";
+import { Features } from "@/components/site/Features";
+import { TryLab } from "@/components/site/TryLab";
+import { Setup } from "@/components/site/Setup";
+import { Pricing } from "@/components/site/Pricing";
+import { Faq } from "@/components/site/Faq";
+import { FinalCta, Footer } from "@/components/site/Footer";
+import { FloatingTicket } from "@/components/site/FloatingTicket";
+import { Statement } from "@/components/site/Statement";
+import { SiteHead } from "@/components/site/SiteHead";
+import { LangShell } from "@/components/site/LangShell";
+import { COPY } from "@/lib/site-copy";
+import "@/components/site/site.css";
+
+export const metadata: Metadata = {
+  title: COPY.tr.meta.title,
+  description: COPY.tr.meta.desc,
+};
 
 export default function Home() {
   return (
-    <main className="hm">
-      <div>
-        <h1 className="hm-brand">QReader</h1>
-        <p className="hm-line">Scan the code. Get buzzed when your order is ready.</p>
-      </div>
-
-      <nav className="hm-links" aria-label="QReader">
-        <Link href="/dashboard" className="hm-link" data-primary="true">
-          Dashboard <small>Orders &amp; setup</small>
-        </Link>
-        <Link href="/kitchen" className="hm-link">
-          Kitchen screen <small>Staff</small>
-        </Link>
-        <Link href="/login" className="hm-link">
-          Sign in <small>or create a store</small>
-        </Link>
-      </nav>
-    </main>
+    <LangShell>
+      <Nav />
+      <FloatingTicket />
+      <main>
+        <FilmScene />
+        <Trusted />
+        <Statement />
+        <Features />
+        <section className="mk-sec mk-sec-grey" id="try">
+          <div className="mk-wrap">
+            <SiteHead k="lab" />
+            <TryLab />
+          </div>
+        </section>
+        <Setup />
+        <Pricing />
+        <Faq />
+        <FinalCta />
+      </main>
+      <Footer />
+    </LangShell>
   );
 }

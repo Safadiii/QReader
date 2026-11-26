@@ -90,6 +90,33 @@ export function KitchenScreen({ embedded = false }: Props) {
   const [now, setNow] = useState(0);
   const [offline, setOffline] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  // Branches (if the venue has more than one location): which one takes new orders, and which to look at.
+  const [branches, setBranches] = useState<{ id: string; name: string }[]>([]);
+  const [branch, setBranch] = useState("");
+  const [view, setView] = useState("");
+  useEffect(() => {
+    let live = true;
+    fetch("/api/branches", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((b) => {
+        if (!live || !b) return;
+        setBranches(b.branches);
+        // With branches, every order belongs to one: remembered pick, else the first.
+        let pick = b.branches[0]?.id ?? "";
+        try {
+          const saved = localStorage.getItem("qr-branch");
+          if (saved && b.branches.some((x: { id: string }) => x.id === saved)) pick = saved;
+        } catch {
+          /* fine */
+        }
+        setBranch(pick);
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, []);
   const [typed, setTyped] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const numberRef = useRef<HTMLInputElement>(null);
@@ -140,7 +167,9 @@ export function KitchenScreen({ embedded = false }: Props) {
 
   const todays = (orders ?? []).filter((o) => o.order_date === today());
   // Phone orders are numbered from 1001, so they must not push the till's numbers up.
-  const nextNumber = todays.reduce((max, o) => (o.order_number <= 1000 ? Math.max(max, o.order_number) : max), 0) + 1;
+  // Each branch counts its own numbers from 1 (orders with no branch share one counter).
+  const nextNumber =
+    todays.reduce((max, o) => ((o.branch_id ?? "") === branch && o.order_number <= 1000 ? Math.max(max, o.order_number) : max), 0) + 1;
   const numberValue = typed ?? String(nextNumber);
 
   const addOrder = async (e: React.FormEvent) => {
@@ -152,7 +181,7 @@ export function KitchenScreen({ embedded = false }: Props) {
       const res = await fetch("/api/kitchen/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ orderNumber: Number(numberValue) }),
+        body: JSON.stringify({ orderNumber: Number(numberValue), branchId: branch || undefined }),
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) setNotice(body.error ?? tt("Sipariş oluşturulamadı.", "Could not create the order."));
@@ -217,8 +246,19 @@ export function KitchenScreen({ embedded = false }: Props) {
   const all = orders ?? [];
   const waitingCount = all.filter((o) => o.status === "pending" || o.status === "preparing").length;
   const readyCount = all.filter((o) => o.status === "ready").length;
+  const needle = query.trim().replace(/^#/, "");
+  const matches = (o: Order) =>
+    (needle === "" || String(o.order_number).includes(needle)) && (view === "" || o.branch_id === view);
+  const branchName = (id: string | null) => branches.find((b) => b.id === id)?.name ?? null;
 
-  const done = todays.filter((o) => o.status === "collected" || o.status === "cancelled");
+  // Average time from the order being taken to "ready", over today's orders that got there.
+  const prepTimes = todays
+    .filter((o) => o.ready_at)
+    .map((o) => (new Date(o.ready_at as string).getTime() - new Date(o.created_at).getTime()) / 60000)
+    .filter((m) => m >= 0);
+  const avgPrep = prepTimes.length ? Math.round(prepTimes.reduce((a, b) => a + b, 0) / prepTimes.length) : null;
+
+  const done = todays.filter((o) => (o.status === "collected" || o.status === "cancelled") && matches(o));
 
   /** One line saying where the customer is in the pickup. */
   const customerLine = (o: Order) => {
@@ -354,12 +394,63 @@ export function KitchenScreen({ embedded = false }: Props) {
               {t(`${waitingCount} bekliyor`, `${waitingCount} waiting`)} ·{" "}
               {t(`${readyCount} hazır`, `${readyCount} ready`)} ·{" "}
               {t(`bugün ${todays.length} sipariş`, `${todays.length} orders today`)}
+              {" · "}
+              {avgPrep === null
+                ? t("ort. hazırlık —", "avg. prep —")
+                : t(`ort. hazırlık ${avgPrep} dk`, `avg. prep ${avgPrep} min`)}
             </p>
           )}
         </div>
 
         <div className="kd-tools">
+          {branches.length > 0 && (
+            <label className="kd-branch">
+              <span className="kd-newLabel">{t("Şube", "Branch")}</span>
+              <select
+                value={view}
+                onChange={(e) => setView(e.target.value)}
+                aria-label={t("Hangi şubenin siparişleri gösterilsin", "Which branch's orders to show")}
+              >
+                <option value="">{t("Tüm şubeler", "All branches")}</option>
+                {branches.map((b) => (
+                  <option key={b.id} value={b.id}>{b.name}</option>
+                ))}
+              </select>
+            </label>
+          )}
+          <label className="kd-search">
+            <svg viewBox="0 0 24 24" aria-hidden>
+              <path d="M10 17a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5" />
+            </svg>
+            <input
+              type="search"
+              inputMode="numeric"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={t("Sipariş no ara", "Find order no.")}
+              aria-label={t("Sipariş numarasına göre ara", "Search by order number")}
+            />
+          </label>
           <form className="kd-new" onSubmit={(e) => void addOrder(e)}>
+            {branches.length > 0 && (
+              <select
+                className="kd-input kd-branchPick"
+                value={branch}
+                onChange={(e) => {
+                  setBranch(e.target.value);
+                  try {
+                    localStorage.setItem("qr-branch", e.target.value);
+                  } catch {
+                    /* fine */
+                  }
+                }}
+                aria-label={t("Siparişi hangi şube aldı", "Which branch took the order")}
+              >
+                {branches.map((b) => (
+                  <option key={b.id} value={b.id}>{b.name}</option>
+                ))}
+              </select>
+            )}
             <label className="kd-newLabel" htmlFor="kd-number">
               {t("Sipariş no", "Order no.")}
             </label>
@@ -404,7 +495,7 @@ export function KitchenScreen({ embedded = false }: Props) {
         {COLUMNS.map((col) => {
           // Oldest first, so the order that has waited longest is on top.
           const list = all
-            .filter((o) => o.status === col.status)
+            .filter((o) => o.status === col.status && matches(o))
             .sort((a, b) => a.created_at.localeCompare(b.created_at));
           return (
             <div key={col.status} className="kd-col" data-status={col.status}>
@@ -415,12 +506,19 @@ export function KitchenScreen({ embedded = false }: Props) {
                 </span>
                 <b>{list.length}</b>
               </h2>
-              {orders !== null && list.length === 0 && <p className="kd-empty">{t(col.emptyTr, col.emptyEn)}</p>}
+              {orders !== null && list.length === 0 && (
+                <p className="kd-empty">
+                  {needle ? t(`“${needle}” bulunamadı`, `No match for “${needle}”`) : t(col.emptyTr, col.emptyEn)}
+                </p>
+              )}
               {list.map((o) => (
                 <article key={o.id} className="kd-ticket" data-status={o.status}>
                   <OrderNumber value={o.order_number} status={o.status} size={84} />
                   <div className="kd-body">
-                    <p className="kd-age">{minutesSince(o.created_at, now, lang)}</p>
+                    <p className="kd-age">
+                      {minutesSince(o.created_at, now, lang)}
+                      {branchName(o.branch_id) && <span className="kd-chip">{branchName(o.branch_id)}</span>}
+                    </p>
                     {line(o)}
                     {actions(o)}
                   </div>

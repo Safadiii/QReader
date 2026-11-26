@@ -23,9 +23,9 @@ def create_order(data: OrderCreate, db: Session = Depends(get_db)):
 
 
 @router.get("/", response_model=list[OrderResponse],)
-def get_orders(store_id: uuid.UUID, db: Session = Depends(get_db)):
+def get_orders(store_id: uuid.UUID, branch_id: uuid.UUID | None = None, db: Session = Depends(get_db)):
     service = OrderService(db)
-    return service.get_orders(store_id)
+    return service.get_orders(store_id, branch_id)
 
 
 # Declared before "/{order_id}" so "analytics" is not read as an order id.

@@ -17,9 +17,11 @@ class OrderRepository:
     def get_by_id(self, order_id: uuid.UUID) -> Order | None:
         return self.db.get(Order, order_id)
 
-    def get_all(self, store_id: uuid.UUID):
-        statement = (select(Order).where(Order.store_id == store_id)
-                    .order_by(Order.created_at.desc()).limit(100))
+    def get_all(self, store_id: uuid.UUID, branch_id: uuid.UUID | None = None):
+        statement = select(Order).where(Order.store_id == store_id)
+        if branch_id is not None:
+            statement = statement.where(Order.branch_id == branch_id)
+        statement = statement.order_by(Order.created_at.desc()).limit(100)
         return self.db.scalars(statement).all()
 
     def get_since(self, store_id: uuid.UUID, first_day: date) -> list[Order]:

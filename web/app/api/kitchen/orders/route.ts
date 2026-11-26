@@ -50,9 +50,15 @@ export async function POST(request: Request) {
     const res = await backend("/orders/", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ store_id: store, order_number: orderNumber }),
+      body: JSON.stringify({
+        store_id: store,
+        order_number: orderNumber,
+        // Optional: which branch took it. The backend checks it belongs to this store.
+        branch_id: typeof body?.branchId === "string" && body.branchId ? body.branchId : null,
+      }),
     });
     if (res.status === 409) return json({ error: "That number is already used today." }, 409);
+    if (res.status === 422) return json({ error: "Pick one of your branches." }, 422);
     if (!res.ok) return json({ error: `Could not create the order (${res.status}).` }, 502);
     return json({ order: await res.json() }, 201);
   } catch {

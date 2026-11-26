@@ -9,12 +9,15 @@ from database.schema import OrderStatus
 class OrderCreate(BaseModel):
     store_id: uuid.UUID
     order_number: int = Field(gt=0)
+    # Which branch took it (optional; must belong to the store).
+    branch_id: uuid.UUID | None = None
 
 class OrderResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: uuid.UUID
     store_id: uuid.UUID
+    branch_id: uuid.UUID | None = None
     order_number: int
     order_date: date
     status: OrderStatus

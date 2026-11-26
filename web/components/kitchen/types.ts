@@ -3,6 +3,7 @@ export type Status = "pending" | "preparing" | "ready" | "collected" | "cancelle
 export type Order = {
   id: string;
   order_number: number;
+  branch_id: string | null;
   order_date: string;
   status: Status;
   created_at: string;

@@ -361,3 +361,22 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* help + billing */
+.hp-steps { display: grid; gap: 8px; list-style: none; padding: 0; margin: 0; }
+.hp-steps li { display: flex; align-items: center; gap: 12px; }
+.hp-steps b { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--ink); color: var(--on-ink, #fff); font-size: 13px; }
+.hp-steps a { color: inherit; text-underline-offset: 3px; }
+.hp-contact { display: flex; flex-wrap: wrap; gap: 10px; }
+.hp-btn { display: inline-flex; align-items: center; text-decoration: none; }
+.bl-plans { display: grid; gap: 10px; list-style: none; padding: 0; margin: 0; }
+.bl-plans li { display: grid; grid-template-columns: 1fr auto auto; gap: 14px; align-items: center; padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; }
+.bl-plans li[data-free="true"] { border-color: var(--ink); }
+.bl-plans b { display: block; }
+.bl-plans small { color: var(--muted); }
+.bl-plans span { font-weight: 600; white-space: nowrap; }
+.bl-btn { display: inline-flex; align-items: center; text-decoration: none; }
+@media (max-width: 640px) { .bl-plans li { grid-template-columns: 1fr; } }
+
+.od-ai { display: flex; gap: 10px; flex-wrap: wrap; }
+.od-ai .fm-input { flex: 1; min-width: 200px; }

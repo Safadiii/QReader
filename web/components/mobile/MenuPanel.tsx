@@ -13,6 +13,18 @@ const toPrice = (cents: number) => (cents % 100 === 0 ? String(cents / 100) : (c
 const toCents = (v: string) => Math.max(0, Math.round((parseFloat(v.replace(",", ".")) || 0) * 100));
 const snapshot = (f: Form | null) => (f ? JSON.stringify({ ...f, items: f.items.map(({ key: _k, ...rest }) => rest) }) : "");
 
+/** Shrinks a menu photo in the browser so the upload stays small, and returns it as base64 JPEG. */
+async function photoToBase64(file: File): Promise<string> {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, 1800 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  return canvas.toDataURL("image/jpeg", 0.85).split(",")[1];
+}
+
 export function MenuPanel() {
   const { t } = useLang();
   const [saved, setSaved] = useState<Form | null>(null);
@@ -22,6 +34,7 @@ export function MenuPanel() {
   const [note, setNote] = useState<{ kind: "error" | "ok"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [photoBusy, setPhotoBusy] = useState<string | null>(null);
+  const [scanBusy, setScanBusy] = useState(false);
   const [ver, setVer] = useState<Record<string, number>>({});
 
   const fromBody = (b: {
@@ -107,6 +120,42 @@ export function MenuPanel() {
       setNote({ kind: "error", text: e instanceof Error ? e.message : t("Kaydedilemedi.", "Could not save.") });
     }
     setBusy(false);
+  };
+
+  /** Photograph the menu: the AI reads it, the items land here for review. Nothing is saved until Save. */
+  const fromPhoto = async (file: File) => {
+    if (!form) return;
+    setScanBusy(true);
+    setNote(null);
+    try {
+      const image = await photoToBase64(file);
+      const res = await fetch("/api/ai/menu-photo", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ image, mediaType: "image/jpeg" }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(
+          body.error === "not_configured"
+            ? t("Yapay zekâ henüz bağlı değil. Sunucuya ANTHROPIC_API_KEY eklenince çalışır.", "The AI isn't connected yet. It works once ANTHROPIC_API_KEY is set on the server.")
+            : (body.error ?? t("Fotoğraf okunamadı.", "Could not read the photo.")),
+        );
+      }
+      const found = body.items as { category: string; name: string; description: string; price: number }[];
+      setForm({
+        ...form,
+        enabled: true,
+        items: [
+          ...form.items,
+          ...found.map((i) => ({ key: newKey(), has_photo: false, id: null, category: i.category, name: i.name, description: i.description, price: i.price ? String(i.price) : "", available: true })),
+        ],
+      });
+      setNote({ kind: "ok", text: t(`${found.length} ürün bulundu. Kontrol edip Kaydet'e bas.`, `Found ${found.length} items. Check them, then press Save.`) });
+    } catch (e) {
+      setNote({ kind: "error", text: e instanceof Error ? e.message : t("Fotoğraf okunamadı.", "Could not read the photo.") });
+    }
+    setScanBusy(false);
   };
 
   const patch = (key: string, p: Partial<Item>) =>
@@ -248,6 +297,28 @@ export function MenuPanel() {
             </label>
           </div>
 
+          <div className="mn-ai">
+            <div>
+              <b>{t("Menünün fotoğrafını çek, yapay zekâ kursun", "Photograph your menu and let the AI set it up")}</b>
+              <small>{t("Bölümleri, ürünleri ve fiyatları okur. Sen kontrol edip kaydedersin. Ya da aşağıdan elle ekle.", "It reads sections, items and prices. You review and save. Or add them by hand below.")}</small>
+            </div>
+            <label className="fm-primary mn-aiBtn" aria-busy={scanBusy}>
+              {scanBusy ? t("Okunuyor…", "Reading…") : t("Fotoğraf yükle", "Upload photo")}
+              <input
+                type="file"
+                accept="image/*"
+                hidden
+                disabled={scanBusy}
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  e.target.value = "";
+                  if (f) void fromPhoto(f);
+                }}
+              />
+            </label>
+          </div>
+          {note?.kind === "ok" && <div className="fm-notice" data-kind="ok">{note.text}</div>}
+
           <h3 className="mo-h">
             {t("Ürünler", "Items")} <small>{form.items.length}</small>
           </h3>
@@ -355,9 +426,14 @@ export function MenuPanel() {
           </datalist>
 
           {form.items.length > 0 && (
-            <button type="button" className="fm-ghost mn-add" onClick={() => add(form.items[form.items.length - 1]?.category ?? "")}>
-              + {t("Ürün ekle", "Add item")}
-            </button>
+            <div className="mn-adds">
+              <button type="button" className="fm-ghost mn-add" onClick={() => add(t("Yeni bölüm", "New section"))}>
+                + {t("Bölüm ekle", "Add section")}
+              </button>
+              <button type="button" className="fm-ghost mn-add" onClick={() => add(form.items[form.items.length - 1]?.category ?? "")}>
+                + {t("Ürün ekle", "Add item")}
+              </button>
+            </div>
           )}
         </div>
       )}

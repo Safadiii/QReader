@@ -1,0 +1,8 @@
+.qj-page { min-height: 100dvh; display: grid; place-items: center; padding: 24px; background: #0b0d0f; color: #f3efe8; font-family: var(--font-body), system-ui, sans-serif; }
+.qj-card { width: min(420px, 100%); display: grid; gap: 14px; padding: 28px 24px; border: 1px solid rgba(243, 239, 232, 0.16); border-radius: 22px; background: #14171a; text-align: center; }
+.qj-card small { font-family: var(--font-mono), ui-monospace, monospace; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.6; }
+.qj-card h1 { margin: 0; font-size: 30px; line-height: 1.1; font-weight: 600; letter-spacing: -0.02em; }
+.qj-card p { margin: 0; line-height: 1.5; opacity: 0.85; }
+.qj-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 56px; margin-top: 6px; padding: 0 24px; border: 0; border-radius: 16px; background: #8be3b0; color: #07140d; font: inherit; font-size: 18px; font-weight: 700; text-decoration: none; cursor: pointer; }
+.qj-btn:disabled { opacity: 0.6; cursor: progress; }
+.qj-error { color: #ff9a85; font-size: 14px; }

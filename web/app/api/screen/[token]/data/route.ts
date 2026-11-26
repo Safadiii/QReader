@@ -10,5 +10,6 @@ export async function GET(request: Request, ctx: RouteContext<"/api/screen/[toke
       { status: 404, headers: { "Cache-Control": "no-store" } },
     );
   }
-  return screen.kind === "display" ? loadDisplay(screen.store_id, request) : loadWaiting(screen.store_id);
+  const branch = screen.branch_id ?? null;
+  return screen.kind === "display" ? loadDisplay(screen.store_id, request, branch) : loadWaiting(screen.store_id, branch);
 }

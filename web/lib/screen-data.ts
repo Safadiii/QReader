@@ -8,9 +8,9 @@ const json = (body: unknown, status = 200) =>
   Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 
 /** The order the till (iPad) screen should show right now: the store's newest one, with its QR. */
-export async function loadDisplay(storeId: string, request: Request) {
+export async function loadDisplay(storeId: string, request: Request, branchId: string | null = null) {
   try {
-    const ordersRes = await backend(`/orders/?store_id=${storeId}`);
+    const ordersRes = await backend(`/orders/?store_id=${storeId}${branchId ? `&branch_id=${branchId}` : ""}`);
     if (!ordersRes.ok) return json({ error: `Orders request failed (${ordersRes.status}).` }, 502);
     const orders = (await ordersRes.json()) as BackendOrder[];
     const order = orders[0];
@@ -42,9 +42,9 @@ export async function loadDisplay(storeId: string, request: Request) {
 }
 
 /** What the waiting-room TV shows. */
-export async function loadWaiting(storeId: string) {
+export async function loadWaiting(storeId: string, branchId: string | null = null) {
   try {
-    const res = await backend(`/orders/?store_id=${storeId}`);
+    const res = await backend(`/orders/?store_id=${storeId}${branchId ? `&branch_id=${branchId}` : ""}`);
     if (!res.ok) return json({ error: `Orders request failed (${res.status}).` }, 502);
     const orders = (await res.json()) as BackendOrder[];
     const pick = (status: string) =>
@@ -58,7 +58,14 @@ export async function loadWaiting(storeId: string) {
   }
 }
 
-export type ScreenTarget = { store_id: string; store_name: string; kind: "display" | "waiting" };
+export type ScreenTarget = {
+  store_id: string;
+  store_name: string;
+  kind: "display" | "waiting";
+  /** Set for a screen that belongs to one branch: it shows only that branch's orders. */
+  branch_id?: string | null;
+  branch_name?: string | null;
+};
 
 /** Which store and screen a link token belongs to, or null if unknown or replaced. */
 export async function resolveScreen(token: string): Promise<ScreenTarget | null> {

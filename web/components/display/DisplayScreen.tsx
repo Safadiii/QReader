@@ -26,7 +26,7 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 function readSettings(): Settings {
   const q = new URLSearchParams(window.location.search);
   return {
-    storeName: q.get("store")?.trim() || "Demo Kahve",
+    storeName: q.get("store")?.trim() || "Element Coffee",
     demo: q.has("demo") || process.env.NODE_ENV === "development",
     auto: q.has("auto"),
   };

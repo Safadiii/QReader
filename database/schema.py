@@ -128,6 +128,59 @@ class Store(Base):
     orders: Mapped[list["Order"]] = relationship(back_populates="store")
 
 
+class Branch(Base):
+    """One physical location of a store, and how customers are served there."""
+
+    __tablename__ = "branches"
+    __table_args__ = (
+        CheckConstraint("mode IN ('cashier', 'queue', 'whatsapp')", name="ck_branches_mode"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    store_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("stores.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    name: Mapped[str] = mapped_column(String(80), nullable=False)
+    # cashier: the till types the order number. queue: one QR at reception hands out numbers.
+    # whatsapp: customers message the shop's WhatsApp number.
+    mode: Mapped[str] = mapped_column(String(16), nullable=False, server_default=text("'cashier'"))
+    whatsapp_number: Mapped[str | None] = mapped_column(String(20))
+    # Unguessable token in the public queue / WhatsApp link.
+    token: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=text("NOW()")
+    )
+
+    devices: Mapped[list["Device"]] = relationship(
+        back_populates="branch", cascade="all, delete-orphan", order_by="Device.created_at"
+    )
+
+
+class Device(Base):
+    """A screen at one branch (the iPad at the till or the TV). Its token is its link; no sign-in."""
+
+    __tablename__ = "devices"
+    __table_args__ = (CheckConstraint("kind IN ('display', 'waiting')", name="ck_devices_kind"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    branch_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("branches.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    name: Mapped[str] = mapped_column(String(80), nullable=False)
+    kind: Mapped[str] = mapped_column(String(16), nullable=False)
+    token: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=text("NOW()")
+    )
+
+    branch: Mapped["Branch"] = relationship(back_populates="devices")
+
+
 class User(Base):
     __tablename__ = "users"
     id: Mapped[uuid.UUID] = mapped_column(
@@ -161,8 +214,15 @@ class User(Base):
 class Order(Base):
     __tablename__ = "orders"
     __table_args__ = (
-        UniqueConstraint(
-            "store_id", "order_date", "order_number", name="uq_orders_store_date_number"
+        # Numbers repeat across branches (each counts from 1) but never inside one branch on one day.
+        # Orders with no branch share one counter, so the old behaviour is unchanged for them.
+        Index(
+            "uq_orders_store_branch_date_number",
+            "store_id",
+            text("COALESCE(branch_id, '00000000-0000-0000-0000-000000000000'::uuid)"),
+            "order_date",
+            "order_number",
+            unique=True,
         ),
         CheckConstraint("order_number > 0", name="ck_orders_number_positive"),
     )
@@ -175,6 +235,10 @@ class Order(Base):
     )
     created_by: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    # Which branch took the order. Empty for orders from before branches existed.
+    branch_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("branches.id", ondelete="SET NULL"), nullable=True, index=True
     )
     order_number: Mapped[int] = mapped_column(Integer, nullable=False)
     # Calculate this date using the store's timezone when creating an order.

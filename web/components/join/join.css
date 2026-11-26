@@ -107,3 +107,7 @@
   font-size: 13px;
   color: var(--muted);
 }
+
+.jn-choose { display: grid; gap: 8px; margin: 4px 0 8px; }
+.jn-branch { min-height: 52px; padding: 0 16px; border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 14px; background: none; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+.jn-branch:disabled { opacity: 0.5; }

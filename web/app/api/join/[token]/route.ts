@@ -25,10 +25,19 @@ export async function POST(request: Request, ctx: RouteContext<"/api/join/[token
     const ordersRes = await backend(`/orders/?store_id=${storeId}`);
     if (!ordersRes.ok) return json({ error: "unavailable" }, 502);
     const orders = (await ordersRes.json()) as BackendOrder[];
-    const order = orders
-      .filter((o) => o.order_number === number && ACTIVE.has(o.status))
-      .sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
+    const branchId = typeof body?.branchId === "string" ? body.branchId : null;
+    const matches = orders
+      .filter((o) => o.order_number === number && ACTIVE.has(o.status) && (!branchId || o.branch_id === branchId))
+      .sort((a, b) => b.created_at.localeCompare(a.created_at));
+    const order = matches[0];
     if (!order) return json({ error: "not_found" }, 404);
+    // The same number is waiting in two branches: let the customer say which one is theirs.
+    const inBranches = new Set(matches.map((o) => o.branch_id ?? ""));
+    if (inBranches.size > 1) {
+      const namesRes = await backend(`/stores/${storeId}/branch-names`);
+      const names = namesRes.ok ? ((await namesRes.json()) as { id: string; name: string }[]) : [];
+      return json({ error: "which_branch", branches: names.filter((b) => inBranches.has(b.id)) }, 409);
+    }
 
     let qrRes = await backend(`/orders/${order.id}/qr`);
     if (qrRes.status === 404) qrRes = await backend(`/orders/${order.id}/qr`, { method: "POST" });

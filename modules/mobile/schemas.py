@@ -141,6 +141,8 @@ class PublicMenu(BaseModel):
 class CarOrder(BaseModel):
     """The car page: what the customer wants, their order number if they have one, and their car."""
     order_number: int | None = Field(default=None, ge=1, le=99999)
+    # Only needed when the same number is active in more than one branch.
+    branch_id: UUID | None = None
     what: str = Field(default="", max_length=300)
     customer_name: str = Field(default="", max_length=40)
     car_plate: str = Field(max_length=20)

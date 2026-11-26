@@ -22,6 +22,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/car/[token]
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         order_number: Number.isInteger(n) && n > 0 ? n : null,
+        branch_id: typeof b.branch_id === "string" && b.branch_id ? b.branch_id : null,
         what: String(b.what ?? "").slice(0, 300),
         customer_name: String(b.customer_name ?? "").slice(0, 40),
         car_plate: String(b.car_plate ?? "").slice(0, 20),

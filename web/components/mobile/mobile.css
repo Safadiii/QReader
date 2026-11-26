@@ -196,3 +196,15 @@
   position: absolute; top: 2px; right: 2px; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%;
   background: rgba(0, 0, 0, 0.6); color: #fff; font-size: 14px; line-height: 1; cursor: pointer;
 }
+
+/* photo-to-menu */
+.mn-ai { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; padding: 14px 16px; border: 1px dashed var(--line); border-radius: 14px; }
+.mn-ai b { display: block; }
+.mn-ai small { color: var(--muted); }
+.mn-aiBtn { display: inline-flex; align-items: center; cursor: pointer; }
+.mn-aiBtn[aria-busy="true"] { opacity: 0.6; cursor: progress; }
+.mn-adds { display: flex; gap: 10px; flex-wrap: wrap; }
+
+.cf-choose { display: grid; gap: 8px; margin: 8px 0; }
+.cf-choose p { margin: 0 0 4px; }
+.cf-choose button { min-height: 52px; padding: 0 16px; border: 1px solid currentColor; border-radius: 14px; background: none; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }

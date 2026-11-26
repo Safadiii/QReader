@@ -331,16 +331,26 @@ class MobileService:
 
         if body.order_number is not None:
             today = datetime.now(ZoneInfo(store.timezone)).date()
-            order = self.db.scalar(
-                select(Order)
-                .where(
-                    Order.store_id == store_id, Order.order_date == today,
-                    Order.order_number == body.order_number, Order.status.in_(ACTIVE),
-                )
-                .order_by(Order.created_at.desc())
+            query = select(Order).where(
+                Order.store_id == store_id, Order.order_date == today,
+                Order.order_number == body.order_number, Order.status.in_(ACTIVE),
             )
-            if order is None:
+            if body.branch_id is not None:
+                query = query.where(Order.branch_id == body.branch_id)
+            found = self.db.scalars(query.order_by(Order.created_at.desc())).all()
+            if not found:
                 raise HTTPException(status_code=404, detail="We can't find that order number today")
+            branch_ids = {o.branch_id for o in found}
+            if len(branch_ids) > 1:
+                # The same number is waiting in more than one branch: ask which.
+                from database.schema import Branch
+
+                names = [
+                    {"id": str(b.id), "name": b.name}
+                    for b in self.db.scalars(select(Branch).where(Branch.id.in_([i for i in branch_ids if i])))
+                ]
+                raise HTTPException(status_code=409, detail={"code": "which_branch", "branches": names})
+            order = found[0]
         else:
             if not what:
                 raise HTTPException(status_code=422, detail="Tell us what you'd like")

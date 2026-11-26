@@ -16,6 +16,7 @@ import { StampCard, type CardState } from "@/components/loyalty/StampCard";
 import { SaveStamps } from "@/components/loyalty/SaveStamps";
 import { deviceSecret, rememberDevice } from "@/lib/device";
 import { DeliveryPick } from "@/components/mobile/DeliveryPick";
+import { TurkishPlate } from "@/components/mobile/TurkishPlate";
 import "./track.css";
 
 type Status = "pending" | "preparing" | "ready" | "collected" | "cancelled";
@@ -94,9 +95,39 @@ type Props = {
   token: string;
   /** Inside the dashboard's designer: no backend, the design arrives by postMessage. */
   preview?: boolean;
+  /** The website's try-it lab: a throwaway order that lives on the demo API, shown with the real order page. */
+  demo?: { id: string; lang: Language };
+  /** The website's showcase: a fixed order in one state, optionally with the car details a customer gave. */
+  sample?: { status: Status; shop: string; num: number; lang: Language; car?: { plate: string; color: string; model: string } };
 };
 
-export function TrackView({ token, preview = false }: Props) {
+/** A plain default look for demo orders. */
+export const demoDesign = (shop: string, lang: Language): Design => ({
+  store_id: "demo",
+  name: shop,
+  default_language: lang,
+  alert_sound: "pager",
+  alert_title_tr: null,
+  alert_text_tr: null,
+  alert_title_en: null,
+  alert_text_en: null,
+  ask_rating: false,
+  google_min_stars: 4,
+  google_review_url: null,
+  theme: "graphite",
+  brand_color: null,
+  card_color: null,
+  number_color: null,
+  links: {},
+  banner_url: null,
+  assets: {},
+});
+
+export function TrackView({ token, preview = false, demo, sample }: Props) {
+  /** Preview and demo never talk to the real backend. */
+  const inert = preview || !!demo || !!sample;
+  const demoId = demo?.id;
+  const demoLang = demo?.lang;
   const ringerRef = useRef<Ringer | null>(null);
 
   const [order, setOrder] = useState<Order | null>(null);
@@ -118,13 +149,13 @@ export function TrackView({ token, preview = false }: Props) {
   const [card, setCard] = useState<CardState | null>(null);
 
   useEffect(() => {
-    if (preview) return;
+    if (inert) return;
     let cancelled = false;
     void currentPushState().then((s) => !cancelled && setPushState(s));
     return () => {
       cancelled = true;
     };
-  }, [preview]);
+  }, [inert]);
 
   const turnOnPush = async () => {
     setPushBusy(true);
@@ -160,7 +191,7 @@ export function TrackView({ token, preview = false }: Props) {
 
   /* Preview: a sample card, so the owner can see where it goes. */
   useEffect(() => {
-    if (!preview) return;
+    if (!inert) return;
     const id = setTimeout(
       () =>
         setCard({
@@ -177,13 +208,13 @@ export function TrackView({ token, preview = false }: Props) {
       0,
     );
     return () => clearTimeout(id);
-  }, [preview]);
+  }, [inert]);
 
   /* The stamp card: this phone shows its secret, gets its card back, and this order's stamp is
      recorded. Asked again when the order's status changes, because a stamp counts once collected. */
   const status = order?.status;
   useEffect(() => {
-    if (preview || !status) return;
+    if (inert || !status) return;
     let cancelled = false;
     void fetch(`/api/track/${encodeURIComponent(token)}/loyalty`, {
       method: "POST",
@@ -200,11 +231,11 @@ export function TrackView({ token, preview = false }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [token, preview, status]);
+  }, [token, inert, status]);
 
   /* Report the scan, then keep the status fresh. */
   useEffect(() => {
-    if (preview) return;
+    if (inert) return;
     let stopped = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let scanned = false;
@@ -231,18 +262,76 @@ export function TrackView({ token, preview = false }: Props) {
       stopped = true;
       clearTimeout(timer);
     };
-  }, [token, preview]);
+  }, [token, inert]);
+
+  /* Sample: a fixed order for the website's pictures. */
+  const sampleKey = sample ? `${sample.status}|${sample.shop}|${sample.num}|${sample.lang}` : null;
+  useEffect(() => {
+    if (!sample) return;
+    const id = setTimeout(() => {
+      setOrder({
+        storeName: sample.shop,
+        orderNumber: sample.num,
+        status: sample.status,
+        coming: false,
+        ringKey: "first",
+        rating: null,
+        design: demoDesign(sample.shop, sample.lang),
+      });
+      setPrintedAt((t) => t ?? new Date());
+    }, 0);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- sampleKey stands for the fields used
+  }, [sampleKey]);
+
+  /* Demo: follow the throwaway order on the demo API. */
+  useEffect(() => {
+    if (!demoId || !demoLang) return;
+    let stopped = false;
+    let first = true;
+    const tick = async () => {
+      try {
+        const res = await fetch(`/api/demo/${demoId}${first ? "?seen=1" : ""}`, { cache: "no-store" });
+        first = false;
+        if (stopped) return;
+        if (!res.ok) {
+          setProblem("invalid");
+          return;
+        }
+        const b = await res.json();
+        setProblem(null);
+        setOrder({
+          storeName: b.shop,
+          orderNumber: b.num,
+          status: b.ready ? "ready" : "preparing",
+          coming: false,
+          ringKey: "first",
+          rating: null,
+          design: demoDesign(b.shop, demoLang),
+        });
+        setPrintedAt((t) => t ?? new Date());
+      } catch {
+        /* offline for a moment: try again */
+      }
+    };
+    void tick();
+    const iv = setInterval(tick, 1200);
+    return () => {
+      stopped = true;
+      clearInterval(iv);
+    };
+  }, [demoId, demoLang]);
 
   /* Once the order is ready and this page is on screen, tell the kitchen it was seen. */
   useEffect(() => {
-    if (preview || order?.status !== "ready") return;
+    if (inert || order?.status !== "ready") return;
     const send = () => {
       if (document.visibilityState === "visible") void request(token, "/seen");
     };
     send();
     document.addEventListener("visibilitychange", send);
     return () => document.removeEventListener("visibilitychange", send);
-  }, [token, preview, order?.status, order?.ringKey]);
+  }, [token, inert, order?.status, order?.ringKey]);
 
   /* Ring while the order is ready and nobody has answered yet. */
   const ringing = ringerOn && order?.status === "ready" && order.ringKey !== answered;
@@ -274,14 +363,14 @@ export function TrackView({ token, preview = false }: Props) {
   };
 
   const rate = async (stars: number) => {
-    if (preview || !order) return;
+    if (inert || !order) return;
     setOrder({ ...order, rating: stars }); // show it at once; the reply confirms it
     const reply = await request(token, "/rating", { stars });
     if ("order" in reply) setOrder(reply.order);
   };
 
   const imComing = async () => {
-    if (preview) return;
+    if (inert) return;
     setAnswered(order?.ringKey ?? null);
     setSending(true);
     setSendFailed(false);
@@ -364,8 +453,61 @@ export function TrackView({ token, preview = false }: Props) {
 
           {order && problem === "offline" && <div className="qt-offline">Yeniden bağlanıyor…</div>}
 
-          {!preview && order && ["pending", "preparing", "ready"].includes(order.status) && (
+          {!inert && order && ["pending", "preparing", "ready"].includes(order.status) && (
             <DeliveryPick token={token} lang={lang} />
+          )}
+
+          {sample?.car && order && (
+            <section className="dp" aria-label="car">
+              <div className="dp-done">
+                <div>
+                  <small>{sample.lang === "tr" ? "Arabama getirin" : "Bring it to my car"}</small>
+                  <TurkishPlate value={sample.car.plate} size="md" />
+                  <p>{sample.car.color} · {sample.car.model}</p>
+                </div>
+              </div>
+            </section>
+          )}
+
+          {/* "I'm coming" sits right above the stamp card so it is the first thing under the slip. */}
+          {order?.status === "ready" && (
+            <div className="qt-actions qt-actions-top">
+              {order?.status === "ready" && !order.coming && (
+                <>
+                  <button className="qt-button qt-primary" disabled={sending} onClick={() => void imComing()}>
+                    {say("Geliyorum", "I'm coming")}
+                  </button>
+                  {ringing ? (
+                    <button className="qt-link" onClick={() => setAnswered(order.ringKey)}>
+                      Sessize al · Silence
+                    </button>
+                  ) : (
+                    <p className="qt-hint">
+                      {sendFailed
+                        ? "Gönderilemedi, tekrar deneyin. / Couldn't send. Try again."
+                        : "Mutfağa geldiğinizi haber verin. / Let the kitchen know you're on your way."}
+                    </p>
+                  )}
+                </>
+              )}
+
+              {order?.status === "ready" && order.coming && (
+                <>
+                  <p className="qt-confirm" aria-live="polite">
+                    <CheckIcon />
+                    <span>
+                      Yolda · On the way
+                      <small>The kitchen knows you&apos;re coming</small>
+                    </span>
+                  </p>
+                  {ringing && (
+                    <button className="qt-link" onClick={() => setAnswered(order.ringKey)}>
+                      Sessize al · Silence
+                    </button>
+                  )}
+                </>
+              )}
+            </div>
           )}
 
           {/* Hangs under the slip once it has printed. */}
@@ -373,7 +515,7 @@ export function TrackView({ token, preview = false }: Props) {
             <div className="qt-loyalty">
               <StampCard card={card} lang={lang} />
               {/* Stamps follow the customer, not the browser: a phone number and a PIN. */}
-              {!preview && !card.phone_saved && <SaveStamps token={token} lang={lang} card={card} onDone={setCard} />}
+              {!inert && !card.phone_saved && <SaveStamps token={token} lang={lang} card={card} onDone={setCard} />}
             </div>
           )}
 
@@ -417,42 +559,6 @@ export function TrackView({ token, preview = false }: Props) {
                         : "Ekranı kapatmayın, hazır olunca çalacağız. / Keep the screen on and this page open; we'll ring when it's ready."
                       : "Siparişiniz hazır olunca telefonunuz çalsın. / Let your phone ring when your order is ready."}
                 </p>
-              </>
-            )}
-
-            {order?.status === "ready" && !order.coming && (
-              <>
-                <button className="qt-button qt-primary" disabled={sending} onClick={() => void imComing()}>
-                  {say("Geliyorum", "I'm coming")}
-                </button>
-                {ringing ? (
-                  <button className="qt-link" onClick={() => setAnswered(order.ringKey)}>
-                    Sessize al · Silence
-                  </button>
-                ) : (
-                  <p className="qt-hint">
-                    {sendFailed
-                      ? "Gönderilemedi, tekrar deneyin. / Couldn't send. Try again."
-                      : "Mutfağa geldiğinizi haber verin. / Let the kitchen know you're on your way."}
-                  </p>
-                )}
-              </>
-            )}
-
-            {order?.status === "ready" && order.coming && (
-              <>
-                <p className="qt-confirm" aria-live="polite">
-                  <CheckIcon />
-                  <span>
-                    Yolda · On the way
-                    <small>The kitchen knows you&apos;re coming</small>
-                  </span>
-                </p>
-                {ringing && (
-                  <button className="qt-link" onClick={() => setAnswered(order.ringKey)}>
-                    Sessize al · Silence
-                  </button>
-                )}
               </>
             )}
 

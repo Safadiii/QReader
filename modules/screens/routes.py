@@ -11,7 +11,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from database.init_db import get_db
-from database.schema import Store, UserRole
+from database.schema import Branch, Device, Store, UserRole
 from modules.auth.permissions import require_actor
 
 router = APIRouter(tags=["Screens"])
@@ -28,6 +28,9 @@ class ScreenTarget(BaseModel):
     store_id: UUID
     store_name: str
     kind: Kind
+    # Set for a screen that belongs to one branch: it then shows only that branch's orders.
+    branch_id: UUID | None = None
+    branch_name: str | None = None
 
 
 def _token() -> str:
@@ -68,6 +71,14 @@ def resolve(token: str, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Screen not found")
     store = db.scalar(select(Store).where(or_(Store.display_token == token, Store.waiting_token == token)))
     if store is None:
-        raise HTTPException(status_code=404, detail="Screen not found")
+        device = db.scalar(select(Device).where(Device.token == token))
+        branch = db.get(Branch, device.branch_id) if device else None
+        owner = db.get(Store, branch.store_id) if branch else None
+        if device is None or branch is None or owner is None or not branch.is_active:
+            raise HTTPException(status_code=404, detail="Screen not found")
+        return ScreenTarget(
+            store_id=owner.id, store_name=owner.name, kind=device.kind,  # type: ignore[arg-type]
+            branch_id=branch.id, branch_name=branch.name,
+        )
     kind: Kind = "display" if store.display_token == token else "waiting"
     return ScreenTarget(store_id=store.id, store_name=store.name, kind=kind)

@@ -475,3 +475,15 @@
 .kd-items small { font-size: 13px; color: var(--muted); }
 .kd-car { display: inline-flex; align-items: center; gap: 8px; }
 .kd-car i { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid rgba(27, 21, 18, 0.35); flex: none; }
+
+/* order search */
+.kd-search { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 12px; border: 1px solid var(--kd-line, rgba(24, 24, 22, 0.18)); border-radius: 12px; background: var(--kd-card, #fff); }
+.kd-search svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: 0.6; }
+.kd-search input { width: 120px; border: 0; background: none; font: inherit; color: inherit; outline: none; }
+.kd-search:focus-within { box-shadow: 0 0 0 3px rgba(24, 24, 22, 0.1); border-color: currentColor; }
+
+/* branches on the orders screen */
+.kd-branch { display: grid; gap: 2px; }
+.kd-branch select, .kd-branchPick { height: 44px; padding: 0 10px; border: 1px solid var(--kd-line, rgba(24, 24, 22, 0.18)); border-radius: 12px; background: var(--kd-card, #fff); color: inherit; font: inherit; }
+.kd-branchPick { max-width: 160px; }
+.kd-chip { margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: rgba(24, 24, 22, 0.08); font-size: 11px; font-weight: 600; }

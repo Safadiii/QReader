@@ -3,8 +3,10 @@ import { SESSION_COOKIE, readSession } from "@/lib/session";
 import { atLeast } from "@/lib/roles";
 
 /** Dashboard pages that staff may not open. The API checks the role again on every call. */
+const OWNER_PAGES = ["/dashboard/billing"];
 const MANAGER_PAGES = [
   "/dashboard/analytics",
+  "/dashboard/branches",
   "/dashboard/extras",
   "/dashboard/page",
   "/dashboard/settings",
@@ -24,6 +26,9 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(login);
   }
   const path = request.nextUrl.pathname;
+  if (OWNER_PAGES.some((p) => path === p || path.startsWith(`${p}/`)) && !atLeast(session.role, "owner")) {
+    return NextResponse.redirect(new URL("/dashboard", request.url));
+  }
   if (MANAGER_PAGES.some((p) => path === p || path.startsWith(`${p}/`)) && !atLeast(session.role, "manager")) {
     return NextResponse.redirect(new URL("/dashboard", request.url));
   }

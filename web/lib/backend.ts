@@ -20,6 +20,7 @@ export function backend(path: string, init?: RequestInit) {
 }
 
 export type BackendOrder = {
+  branch_id?: string | null;
   id: string;
   order_number: number;
   status: "pending" | "preparing" | "ready" | "collected" | "cancelled";
