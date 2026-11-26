@@ -16,6 +16,7 @@
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --sans: var(--mk-sans), system-ui, sans-serif;
   --mono: var(--mk-mono), ui-monospace, "SF Mono", Menlo, monospace;
+  --serif: var(--mk-serif), "Iowan Old Style", Georgia, serif;
   font-family: var(--sans);
   color: var(--ink);
   background: var(--bg);
@@ -43,7 +44,7 @@ html:has(.mk) { scroll-behavior: smooth; scroll-padding-top: 80px; background: #
 
 /* type */
 .mk-label { font: 500 12px/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--mute); margin-bottom: 18px; }
-.mk-h1, .mk-h2 { font-family: var(--sans); font-weight: 600; letter-spacing: -0.04em; text-wrap: balance; }
+.mk-h1, .mk-h2 { font-family: var(--serif); font-weight: 500; font-variation-settings: "opsz" 96, "SOFT" 50; letter-spacing: -0.025em; text-wrap: balance; }
 .mk-h1 { font-size: clamp(40px, 6.4vw, 88px); line-height: 1.02; max-width: 15ch; margin-inline: auto; }
 .mk-h1-md { font-size: clamp(38px, 5.6vw, 72px); }
 .mk-h1 em, .mk-h2 em { font-style: normal; color: var(--mute); }

@@ -80,6 +80,18 @@ export type Copy = {
     slip: string;
   };
   meta: { title: string; desc: string };
+  home: {
+    nav: { how: string; benefits: string; try: string; pricing: string; faq: string };
+    hero: { eyebrow: string; h1a: string; h1b: string; lede: string; primary: string; demo: string; whatsapp: string; chips: string[]; photoAlt: string; shop: string; notif: string; now: string; ready: string; readyNote: string };
+    problem: { k: string; h: string; items: { h: string; p: string }[] };
+    how: {
+      k: string; h: string; sub: string;
+      steps: { n: string; h: string; p: string }[];
+      screen: { scan: string; shop: string; order: string; wait: string; queue: string; ahead: string; ready: string; readyNote: string; staff: string; staffBtn: string; now: string };
+    };
+    benefits: { k: string; h: string; owner: { t: string; items: { h: string; p: string }[] }; guest: { t: string; items: { h: string; p: string }[] } };
+    contact: { k: string; h: string; sub: string; demoSubject: string; waText: string; email: string };
+  };
 };
 
 const tr: Copy = {
@@ -222,6 +234,7 @@ const tr: Copy = {
     eyebrow: "Sorular",
     h2: "Merak edilenler.",
     items: [
+      { q: "Çağrı cihazından (pager) farkı ne?", a: "Cihaz almazsınız, şarj etmezsiniz, kaybolmaz. Zil müşterinin kendi telefonunda çalar; üstelik menü, sadakat kartı ve canlı sıra da aynı sayfada." },
       { q: "Müşterilerim uygulama indirmek zorunda mı?", a: "Hayır. Fişteki kodu kameraya okutuyorlar, her şey telefonun tarayıcısında açılıyor. iPhone'da istenirse App Clip olarak da açılır; yani indirmeden." },
       { q: "Müşteri siparişin hazır olduğunu nasıl anlıyor?", a: "Personel mutfak ekranında “Hazır”a basıyor. Müşterinin telefonu çalıyor ve titriyor, bekleme alanındaki ekranda da numara yanıyor." },
       { q: "Araca, masaya ve gel-al siparişi nasıl işliyor?", a: "Her birinin yazdırılabilir kendi QR tabelası var. Otopark tabelasını okutan müşteri ürünlerini seçer, plakasını, rengini ve modelini yazar; plaka mutfaktaki fişte görünür. Masa tabelaları masa numarasını zaten bilir." },
@@ -266,6 +279,75 @@ const tr: Copy = {
     parts: { coming: "Geliyorum düğmesi", stamps: "Damga kartı", track: "Canlı sıra takibi", lang: "Türkçe ve İngilizce" },
     tablet: { title: "Sipariş panosu", o1: "1 simit", o2: "1 latte", mine: "2 filtre kahve", prep: "Hazırlanıyor", done: "Hazır", btn: "Hazır", sent: "Telefona gönderildi" },
     slip: "Okut",
+  },
+  home: {
+    nav: { how: "Nasıl çalışır", benefits: "Avantajlar", try: "Deneyin", pricing: "Fiyatlar", faq: "SSS" },
+    hero: {
+      eyebrow: "Kafe ve restoranlar için sipariş zili",
+      h1a: "Sipariş hazır mı?",
+      h1b: "Müşterinin telefonu çalsın.",
+      lede: "Müşteri kasadaki QR kodu okutur ve yerine oturur. Siparişi hazır olunca tek dokunuşla telefonunu çaldırırsınız. Uygulama yok, cihaz yok, isim bağırmak yok.",
+      primary: "Ücretsiz deneyin",
+      demo: "Demo isteyin",
+      whatsapp: "WhatsApp'tan yazın",
+      chips: ["Uygulama indirmek yok", "Ek cihaz yok", "10 dakikada kurulum"],
+      photoAlt: "Kafede masada çalan bir telefon ve yanında bir fincan kahve",
+      shop: "Köşe Kahve",
+      notif: "QReader",
+      now: "şimdi",
+      ready: "Siparişiniz hazır ☕",
+      readyNote: "24 numara · Tezgâhtan alabilirsiniz",
+    },
+    problem: {
+      k: "Bugün",
+      h: "Yoğun saatte tezgâhın önü böyle görünüyor.",
+      items: [
+        { h: "İsim bağırmak", p: "Seslenirsiniz, duyulmaz, bir daha seslenirsiniz. Müzik de sohbet de bölünür; yanlış kişi kalkar gelir." },
+        { h: "Kasanın önünde kalabalık", p: "Kimse oturmaya cesaret edemez. Herkes siparişini kaçırmamak için tezgâhın dibinde bekler, sıra birbirine karışır." },
+        { h: "Pahalı çağrı cihazları", p: "Pager setleri binlerce lira tutar, şarj ister, kaybolur, kırılır ve günde yüz elden geçer." },
+      ],
+    },
+    how: {
+      k: "Nasıl çalışır",
+      h: "Okutur, bekler, telefonu çalar.",
+      sub: "Müşterinin hiçbir şey indirmesi ya da üye olması gerekmez.",
+      steps: [
+        { n: "01", h: "Okutur", p: "Müşteri kasadaki ya da fişteki QR kodu telefonunun kamerasıyla okutur. Sayfa tarayıcıda açılır." },
+        { n: "02", h: "Bekler", p: "İstediği masaya oturur. Sıra numarası ve siparişin durumu telefonunda canlı görünür." },
+        { n: "03", h: "Telefonu çalar", p: "Siz “Hazır”a basınca telefonu çalar ve titrer. Müşteri gelir, siparişini sıcak sıcak alır." },
+      ],
+      screen: { scan: "QR kodu okutun", shop: "Köşe Kahve", order: "2 latte · 1 simit", wait: "Siparişiniz hazırlanıyor", queue: "Sıra no", ahead: "Hazır olunca telefonunuz çalacak", ready: "Siparişiniz hazır ☕", readyNote: "Tezgâhtan alabilirsiniz", staff: "Kasa", staffBtn: "Hazır", now: "şimdi" },
+    },
+    benefits: {
+      k: "Avantajlar",
+      h: "Hem size hem müşterinize iyi gelir.",
+      owner: {
+        t: "İşletmeniz için",
+        items: [
+          { h: "Sakin bir tezgâh", p: "Kasanın önü boşalır, ekip bağırmak yerine siparişe odaklanır." },
+          { h: "Cihaz masrafı yok", p: "Pager almazsınız, şarj etmezsiniz, kaybetmezsiniz. Elinizdeki telefon ya da tablet yeter." },
+          { h: "10 dakikada kurulum", p: "Hesap açın, QR'ı yazdırın, kasaya koyun. Eğitim gerekmez." },
+          { h: "Yoğun saatleri görün", p: "Kaç sipariş, ortalama ne kadar bekleme; panelde saat saat." },
+        ],
+      },
+      guest: {
+        t: "Müşteriniz için",
+        items: [
+          { h: "İstediği yere oturur", p: "Tezgâhta dikilmek yok; masasına geçer, sohbetine döner." },
+          { h: "Uygulama yok, üyelik yok", p: "Kamerayla okutur, sayfa açılır. Hepsi bu." },
+          { h: "Kahvesi soğumaz", p: "Hazır olduğu an haber alır, beklemeden gelip alır." },
+          { h: "Sırasını görür", p: "Siparişinin ne durumda olduğunu telefonundan canlı takip eder." },
+        ],
+      },
+    },
+    contact: {
+      k: "Başlayalım",
+      h: "Yarın sabah açılışta kullanmaya başlayın.",
+      sub: "Ücretsiz planla hemen kurun, ya da işletmenize özel 15 dakikalık bir demo gösterelim.",
+      demoSubject: "QReader demo talebi",
+      waText: "Merhaba, QReader hakkında bilgi almak istiyorum.",
+      email: "E-posta",
+    },
   },
   meta: {
     title: "QReader · Telefonunuz sipariş zili",
@@ -413,6 +495,7 @@ const en: Copy = {
     eyebrow: "Questions",
     h2: "Good to know.",
     items: [
+      { q: "How is it different from a pager?", a: "There's nothing to buy, charge or lose. The buzzer rings on the customer's own phone, and the menu, loyalty card and live queue are on the same page." },
       { q: "Do my customers need to install an app?", a: "No. They scan the code on their receipt with the camera and everything opens in the phone's browser. On iPhone it can also open as an App Clip, which is the same thing without a download." },
       { q: "How does the customer know their order is ready?", a: "Staff tap Ready on the kitchen screen. The customer's phone rings and buzzes, and the number lights up on any display in the waiting area." },
       { q: "How do car, table and collect orders work?", a: "Each one has its own printable QR sign. A car-park sign opens a page where customers pick their items and type their plate, colour and model; the plate shows on the kitchen ticket. Table signs already know the table number." },
@@ -457,6 +540,75 @@ const en: Copy = {
     parts: { coming: "“I'm coming” button", stamps: "Stamp card", track: "Live place in line", lang: "Turkish and English" },
     tablet: { title: "Order board", o1: "1 bagel", o2: "1 latte", mine: "2 filter coffees", prep: "Preparing", done: "Ready", btn: "Ready", sent: "Sent to the phone" },
     slip: "Scan",
+  },
+  home: {
+    nav: { how: "How it works", benefits: "Benefits", try: "Try it", pricing: "Pricing", faq: "FAQ" },
+    hero: {
+      eyebrow: "The order buzzer for cafés and restaurants",
+      h1a: "Order ready?",
+      h1b: "Make your customer's phone ring.",
+      lede: "Customers scan the QR code at the counter and take a seat. When their order is ready, one tap rings their phone. No app, no hardware, no shouting names.",
+      primary: "Try it free",
+      demo: "Book a demo",
+      whatsapp: "Message us on WhatsApp",
+      chips: ["No app to download", "No extra devices", "Set up in 10 minutes"],
+      photoAlt: "A phone ringing on a café table next to a cup of coffee",
+      shop: "Corner Coffee",
+      notif: "QReader",
+      now: "now",
+      ready: "Your order is ready ☕",
+      readyNote: "Number 24 · Pick it up at the counter",
+    },
+    problem: {
+      k: "Today",
+      h: "This is your counter at rush hour.",
+      items: [
+        { h: "Shouting names", p: "You call a name, nobody hears it, you call again. The music and the chat get cut, and the wrong person walks up." },
+        { h: "A crowd at the till", p: "Nobody dares sit down. Everyone waits at the counter so they don't miss their order, and the queue turns into a huddle." },
+        { h: "Costly pagers", p: "Pager sets cost thousands of lira, need charging, go missing, break, and pass through a hundred hands a day." },
+      ],
+    },
+    how: {
+      k: "How it works",
+      h: "Scan, wait, and the phone rings.",
+      sub: "Your customers don't download anything or sign up.",
+      steps: [
+        { n: "01", h: "Scan", p: "The customer scans the QR code at the till or on the receipt with their phone camera. It opens in the browser." },
+        { n: "02", h: "Wait", p: "They sit wherever they like. Their number and order status update live on their phone." },
+        { n: "03", h: "Ring", p: "You tap “Ready” and their phone rings and vibrates. They come up and collect it while it's hot." },
+      ],
+      screen: { scan: "Scan the QR code", shop: "Corner Coffee", order: "2 lattes · 1 simit", wait: "Your order is being made", queue: "Number", ahead: "Your phone will ring when it's ready", ready: "Your order is ready ☕", readyNote: "Pick it up at the counter", staff: "Till", staffBtn: "Ready", now: "now" },
+    },
+    benefits: {
+      k: "Benefits",
+      h: "Good for you, and for your customers.",
+      owner: {
+        t: "For your business",
+        items: [
+          { h: "A calm counter", p: "The till clears and your team focuses on orders instead of calling them out." },
+          { h: "No hardware to buy", p: "No pagers to buy, charge or lose. The phone or tablet you already have is enough." },
+          { h: "Ready in 10 minutes", p: "Open an account, print the QR, put it at the till. No training needed." },
+          { h: "See your busy hours", p: "How many orders and how long people wait, hour by hour, in your dashboard." },
+        ],
+      },
+      guest: {
+        t: "For your customers",
+        items: [
+          { h: "Sit anywhere", p: "No standing at the counter. They take a table and get back to their conversation." },
+          { h: "No app, no sign-up", p: "Scan with the camera and the page opens. That's it." },
+          { h: "Coffee stays hot", p: "They hear the moment it's ready and collect it straight away." },
+          { h: "They can see the queue", p: "They follow their order's status live on their phone." },
+        ],
+      },
+    },
+    contact: {
+      k: "Get started",
+      h: "Start using it when you open tomorrow morning.",
+      sub: "Set it up now on the free plan, or let us show you a 15-minute demo for your venue.",
+      demoSubject: "QReader demo request",
+      waText: "Hi, I'd like to know more about QReader.",
+      email: "Email",
+    },
   },
   meta: {
     title: "QReader · Their phone is the pager",
