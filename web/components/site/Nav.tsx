@@ -34,7 +34,7 @@ export function Nav() {
 
   // Scroll-spy: which section is on screen, for the nav and the side rail.
   useEffect(() => {
-    const ids = ["how", "features", "try", "pricing", "faq"].filter((id) => document.getElementById(id));
+    const ids = ["how", "benefits", "try", "pricing", "faq"].filter((id) => document.getElementById(id));
     setFound(ids);
     if (!ids.length) return;
     const io = new IntersectionObserver(
@@ -45,14 +45,16 @@ export function Nav() {
     return () => io.disconnect();
   }, []);
 
+  const n = t.home.nav;
   const links: [string, string][] = [
-    ["/#how", t.nav.how],
-    ["/#features", t.nav.features],
-    ["/try", t.nav.try],
-    ["/pricing", t.nav.pricing],
+    ["/#how", n.how],
+    ["/#benefits", n.benefits],
+    ["/#try", n.try],
+    ["/#pricing", n.pricing],
+    ["/#faq", n.faq],
   ];
 
-  const rail: [string, string][] = [["how", t.nav.how], ["features", t.nav.features], ["try", t.nav.try], ["pricing", t.nav.pricing], ["faq", t.faq.eyebrow]];
+  const rail: [string, string][] = [["how", n.how], ["benefits", n.benefits], ["try", n.try], ["pricing", n.pricing], ["faq", n.faq]];
   return (
     <>
     <header className="mk-nav" data-solid={solid || open}>
@@ -72,7 +74,7 @@ export function Nav() {
         </nav>
         <LangSwitch />
         <Link href="/signup?plan=free&next=/dashboard" className="mk-pill mk-pill-sm mk-nav-cta">
-          {t.nav.cta}
+          {t.home.hero.primary}
         </Link>
         <button className="mk-burger" aria-label={t.nav.menu} aria-expanded={open} data-open={open} onClick={() => setOpen((o) => !o)}>
           <i />

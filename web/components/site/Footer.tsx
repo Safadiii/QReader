@@ -31,7 +31,7 @@ export function Footer() {
       </div>
       <nav aria-label="Footer">
         <Link href="/#how">{t.nav.how}</Link>
-        <Link href="/#features">{t.nav.features}</Link>
+        <Link href="/#benefits">{t.home.nav.benefits}</Link>
         <Link href="/try">{t.nav.try}</Link>
         <Link href="/pricing">{t.nav.pricing}</Link>
         <Link href="/login">{t.nav.signin}</Link>
