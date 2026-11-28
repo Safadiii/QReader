@@ -306,6 +306,29 @@ html:has(.alo-site) { scroll-behavior: smooth; background: #421d2c; scroll-paddi
 .alo-site .plans { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
 .alo-site .plan { grid-row: span 5; display: grid; grid-template-rows: subgrid; row-gap: 14px; padding: 24px 22px; border-radius: 20px; background: var(--paper); color: var(--ink); transition: box-shadow 0.25s ease; }
 .alo-site .plan:hover { box-shadow: 0 16px 34px rgba(0, 0, 0, 0.2); }
+
+/* Plans float gently, each a little out of step; hovering or focusing one holds it still.
+   `translate` (not `transform`) so it never fights the GSAP entrance, which moves `transform`. */
+@keyframes alo-plan-float {
+  0%, 100% { translate: 0 0; rotate: 0deg; box-shadow: 0 10px 18px rgba(0, 0, 0, 0.16); }
+  25% { translate: 4px -16px; rotate: -1deg; }
+  50% { translate: 0 -26px; rotate: 0.4deg; box-shadow: 0 34px 44px rgba(0, 0, 0, 0.26); }
+  75% { translate: -4px -12px; rotate: 1deg; }
+}
+.alo-site .plans { gap: 24px; padding-top: 34px; padding-bottom: 12px; }
+.alo-site .plan { animation: alo-plan-float 5.2s ease-in-out infinite; }
+.alo-site .plan:nth-child(2) { animation-delay: -1.3s; }
+.alo-site .plan:nth-child(3) { animation-delay: -2.6s; animation-duration: 5.8s; }
+.alo-site .plan:nth-child(4) { animation-delay: -3.9s; }
+.alo-site .plan[data-featured="true"] { animation-name: alo-plan-float-pro; }
+/* Pro keeps its light ring while it floats */
+@keyframes alo-plan-float-pro {
+  0%, 100% { translate: 0 0; rotate: 0deg; box-shadow: 0 0 0 3px var(--paper), 0 10px 18px rgba(0, 0, 0, 0.2); }
+  25% { translate: 4px -16px; rotate: -1deg; }
+  50% { translate: 0 -26px; rotate: 0.4deg; box-shadow: 0 0 0 3px var(--paper), 0 36px 48px rgba(0, 0, 0, 0.3); }
+  75% { translate: -4px -12px; rotate: 1deg; }
+}
+.alo-site .plan:hover, .alo-site .plan:focus-within { animation-play-state: paused; }
 .alo-site .plan[data-featured="true"] { background: var(--ivory); box-shadow: 0 0 0 3px var(--paper), 0 18px 40px rgba(0, 0, 0, 0.22); }
 .alo-site .plan-name { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .alo-site .plan-name h3 { font: 900 20px/1.1 var(--f-display); font-stretch: 125%; text-transform: uppercase; }
