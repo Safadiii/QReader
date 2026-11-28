@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { AssetKind, Design } from "@/lib/design";
 import { reloadTo } from "@/lib/navigate";
-import { setLanguage, tt } from "@/lib/i18n";
+import { tt } from "@/lib/i18n";
 
 const errorText = (err: unknown) =>
   err instanceof Error && err.message !== "Failed to fetch"
@@ -33,7 +33,6 @@ export function useSettings() {
         if (cancelled) return;
         setSaved(settings);
         setDraft(settings);
-        setLanguage(settings.default_language);
       })
       .catch((err) => !cancelled && setError(errorText(err)));
     return () => {
@@ -62,7 +61,6 @@ export function useSettings() {
       });
       setSaved(settings);
       setDraft(settings);
-      setLanguage(settings.default_language); // the whole dashboard switches on save
       setJustSaved(true);
     } catch (err) {
       setError(errorText(err));

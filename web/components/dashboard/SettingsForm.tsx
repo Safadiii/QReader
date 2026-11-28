@@ -44,7 +44,7 @@ export function SettingsForm() {
               />
             </label>
             <div className="fm-field">
-              <span>{t("Dil (panel ve müşteri için)", "Language (dashboard and customers)")}</span>
+              <span>{t("Misafir sayfasının dili", "Guest page language", "لغة صفحة الضيف")}</span>
               <div className="fm-options">
                 {LANGUAGES.map((l) => (
                   <button

@@ -1,0 +1,227 @@
+/* The setup guide: a calm card above the order board, or the full list on Setup & help. */
+.su {
+  margin-bottom: 20px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--panel);
+}
+
+.su-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+}
+
+.su-alo {
+  width: 60px;
+  height: auto;
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--sky);
+}
+
+.su-headtext h2 {
+  font-family: var(--font-display-ui);
+  font-stretch: 112%;
+  font-weight: 800;
+  font-size: 20px;
+  color: var(--brand);
+}
+
+[dir="rtl"] .su-headtext h2 {
+  font-family: var(--font-cairo), sans-serif;
+}
+
+.su-headtext p {
+  margin-top: 2px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.su-track {
+  display: block;
+  height: 8px;
+  margin-top: 10px;
+  border-radius: 999px;
+  background: var(--raise-2);
+  overflow: hidden;
+}
+
+.su-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--brand);
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+
+[dir="rtl"] .su-fill {
+  transform-origin: right center;
+}
+
+.su-headbtns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.su-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr));
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.su-step {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg-deep);
+}
+
+.su-step[data-state="done"] {
+  background: #f1f7ef;
+  border-color: #cfe3c9;
+}
+
+.su-step[data-state="skipped"] {
+  opacity: 0.7;
+}
+
+.su-n {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--raise-2);
+  color: var(--brand);
+  font-weight: 800;
+}
+
+.su-step[data-state="done"] .su-n {
+  background: var(--ready);
+  color: #fff;
+}
+
+.su-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.su-text b {
+  font-size: 15px;
+}
+
+.su-text b small {
+  margin-inline-start: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--raise-2);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.su-text > span {
+  font-size: 13.5px;
+  color: var(--muted);
+}
+
+.su-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.su-act {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.su-link,
+.su-go {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.su-go {
+  min-height: 44px;
+  font-size: 15px;
+}
+
+.su-skip {
+  min-height: 40px;
+  padding: 0 10px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.su :is(button, a):focus-visible {
+  outline: 3px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.su-test {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--sky-soft);
+  border: 1px solid var(--sky);
+  color: var(--brand);
+}
+
+.su-test ol {
+  margin: 0;
+  padding-inline-start: 20px;
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+}
+
+.su-test .su-skip {
+  justify-self: start;
+  color: var(--brand);
+}
+
+@media (max-width: 720px) {
+  .su-head {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .su-headbtns {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+  .su-step {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .su-act {
+    grid-column: 2;
+    justify-content: flex-start;
+  }
+}

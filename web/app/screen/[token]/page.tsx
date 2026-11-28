@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { ScreenByToken } from "@/components/screen/ScreenByToken";
 
 export const metadata: Metadata = {
-  title: "Screen · QReader",
+  title: "Screen · alocup",
   // The link is the key to the screen: keep it out of search engines and referrers.
   robots: { index: false, follow: false },
   referrer: "no-referrer",

@@ -9,7 +9,7 @@ export async function GET(request: Request) {
     const res = await backend(`/auth/members/${me.userId}`);
     const body = res.ok ? await res.json() : null;
     return Response.json(
-      { id: me.userId, role: me.role, name: body?.name ?? "", phone: body?.phone ?? "", store: body?.store_name ?? "" },
+      { id: me.userId, role: me.role, name: body?.name ?? "", phone: body?.phone ?? "", store: body?.store_name ?? "", language: body?.ui_language ?? null },
       { headers },
     );
   } catch {

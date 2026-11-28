@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { LoginForm } from "@/components/login/LoginForm";
 
 export const metadata: Metadata = {
-  title: "Sign up · QReader",
+  title: "Sign up · alocup",
 };
 
 export default function SignupPage() {

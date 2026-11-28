@@ -30,13 +30,13 @@ const RANGES = [
 
 // The backend counts weekdays from Monday = 0.
 const WEEKDAYS = [
-  ["Pzt", "Mon"],
-  ["Sal", "Tue"],
-  ["Çar", "Wed"],
-  ["Per", "Thu"],
-  ["Cum", "Fri"],
-  ["Cmt", "Sat"],
-  ["Paz", "Sun"],
+  ["Pzt", "Mon", "الإثنين"],
+  ["Sal", "Tue", "الثلاثاء"],
+  ["Çar", "Wed", "الأربعاء"],
+  ["Per", "Thu", "الخميس"],
+  ["Cum", "Fri", "الجمعة"],
+  ["Cmt", "Sat", "السبت"],
+  ["Paz", "Sun", "الأحد"],
 ];
 const HOURS = Array.from({ length: 24 }, (_, h) => h);
 
@@ -232,8 +232,8 @@ export function Analytics() {
                     </span>
                   ))}
                 </div>
-                {WEEKDAYS.map(([trName, enName], w) => {
-                  const name = t(trName, enName);
+                {WEEKDAYS.map(([trName, enName, arName], w) => {
+                  const name = t(trName, enName, arName);
                   return (
                   <div key={enName} className="an-heatRow" role="row">
                     <span className="an-heatDay" role="rowheader">

@@ -2,39 +2,185 @@
   flex: 1;
   min-height: 100dvh;
   display: grid;
-  place-items: center;
-  padding: 24px;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  background: var(--bg);
   color: var(--ink);
   font-family: var(--font-body), system-ui, sans-serif;
+}
+
+.lg-page[dir="rtl"] {
+  font-family: var(--font-cairo), var(--font-body), sans-serif;
+}
+
+/* the brand half: burgundy, the mark, Alo */
+.lg-brandside {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 24px;
+  padding: clamp(32px, 5vw, 64px);
+  background: var(--brand);
+  color: var(--sky);
+  overflow: hidden;
+}
+
+.lg-mark {
+  width: min(100%, 300px);
+  height: auto;
+}
+
+.lg-tag {
+  max-width: 14ch;
+  font-family: var(--font-display-ui);
+  font-stretch: 125%;
+  font-weight: 900;
+  font-size: clamp(30px, 3.6vw, 52px);
+  line-height: 0.95;
+  text-transform: uppercase;
+}
+
+.lg-page[dir="rtl"] .lg-tag {
+  font-family: var(--font-cairo), sans-serif;
+  line-height: 1.2;
+}
+
+.lg-alo {
+  align-self: flex-end;
+  width: min(60%, 280px);
+  padding: 14px;
+  border-radius: 28px;
+  background: var(--sky);
+}
+
+.lg-side {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 18px;
+  padding: 24px clamp(16px, 4vw, 48px);
+}
+
+.lg-top {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  width: min(100%, 420px);
+}
+
+.lg-home {
+  display: none;
+  color: var(--brand);
+  margin-inline-end: auto;
+}
+
+.lg-mark-sm {
+  display: block;
+  width: 110px;
+  height: auto;
+}
+
+.lg-langs {
+  display: inline-flex;
+  padding: 3px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--panel);
+}
+
+.lg-langs button {
+  min-width: 40px;
+  min-height: 36px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font: 700 13px/1 var(--font-mono), monospace;
+  cursor: pointer;
+}
+
+.lg-langs button[lang="ar"] {
+  font: 700 16px/1 var(--font-cairo), sans-serif;
+}
+
+.lg-langs button[aria-pressed="true"] {
+  background: var(--brand);
+  color: var(--sky);
+}
+
+.lg-langs button:focus-visible,
+.lg-home:focus-visible,
+.lg-back:focus-visible {
+  outline: 3px solid var(--brand);
+  outline-offset: 2px;
 }
 
 .lg-card {
   display: grid;
   gap: 16px;
-  width: min(100%, 380px);
+  width: min(100%, 420px);
   padding: 28px;
-  border: 1px solid transparent;
+  border: 1px solid var(--line);
   border-radius: 22px;
-  /* a white card with a thin edge of polished steel */
-  background:
-    linear-gradient(var(--panel), var(--panel)) padding-box,
-    linear-gradient(150deg, #ffffff 0%, #c4c9d1 32%, #f3f4f6 52%, #9aa2ae 100%) border-box;
-  box-shadow: var(--shadow), 0 40px 80px -40px rgba(16, 24, 40, 0.25);
+  background: var(--panel);
+  box-shadow: 0 1px 2px rgba(36, 20, 26, 0.05), 0 24px 48px -32px rgba(66, 29, 44, 0.3);
 }
 
-.lg-brand {
-  font-size: 22px;
-  font-weight: 500;
-  letter-spacing: 0.32em;
-  line-height: 1;
-  text-transform: uppercase;
-  color: var(--ink);
+.lg-title {
+  font-family: var(--font-display-ui);
+  font-stretch: 112%;
+  font-weight: 800;
+  font-size: 26px;
+  line-height: 1.05;
+  color: var(--brand);
+}
+
+.lg-page[dir="rtl"] .lg-title {
+  font-family: var(--font-cairo), sans-serif;
+  line-height: 1.3;
 }
 
 .lg-sub {
-  margin-top: -10px;
+  margin-top: 6px;
   font-size: 14px;
   color: var(--muted);
+}
+
+.lg-plan {
+  display: grid;
+  gap: 2px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--sky-soft);
+  border: 1px solid var(--sky);
+  font-size: 14px;
+}
+
+.lg-plan span {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.lg-field small {
+  font-weight: 400;
+}
+
+.lg-back {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+@media (max-width: 860px) {
+  .lg-page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lg-brandside {
+    display: none;
+  }
+  .lg-home {
+    display: block;
+  }
 }
 
 .lg-field {
@@ -45,7 +191,8 @@
 }
 
 .lg-field input:focus {
-  border-color: var(--ink);
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px var(--sky);
   outline: none;
 }
 
@@ -62,10 +209,15 @@
 
 .lg-error {
   padding: 10px 14px;
-  border: 1px solid var(--warn);
+  border: 1px solid var(--error);
   border-radius: 10px;
-  color: var(--warn);
+  background: #fdf1ef;
+  color: var(--error);
   font-size: 14px;
+}
+
+.lg-error:empty {
+  display: none;
 }
 
 .lg-submit {
@@ -112,9 +264,9 @@
 }
 
 .lg-tabs button[aria-selected="true"] {
-  background: #fff;
-  color: var(--ink);
-  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.12), inset 0 0 0 1px rgba(20, 24, 32, 0.06);
+  background: var(--sky);
+  color: var(--brand);
+  font-weight: 700;
 }
 
 .lg-phone {

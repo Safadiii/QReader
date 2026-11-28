@@ -8,6 +8,7 @@ from database.init_db import get_db
 from .schemas import AnalyticsResponse, OrderCreate, OrderResponse, OrderStatusUpdate
 from .services import OrderService
 from modules.notifications.services import deliver_for_order
+from modules.billing import plans
 
 
 router = APIRouter(
@@ -18,6 +19,7 @@ router = APIRouter(
 
 @router.post("/", response_model=OrderResponse, status_code=status.HTTP_201_CREATED,)
 def create_order(data: OrderCreate, db: Session = Depends(get_db)):
+    plans.require_room(db, data.store_id, "monthly_orders")
     service = OrderService(db)
     return service.create_order(data)
 
@@ -35,6 +37,7 @@ def get_analytics(
     days: int = Query(default=30, ge=1, le=365),
     db: Session = Depends(get_db),
 ):
+    plans.require(db, store_id, "analytics")
     service = OrderService(db)
     return service.analytics(store_id, days)
 

@@ -9,10 +9,13 @@ import { COUNTRIES, DEFAULT_COUNTRY, countryByIso, flag, guessCountry, toInterna
  */
 export function PhoneField({
   label,
+  countryLabel = "Country",
   onChange,
   autoFocus,
 }: {
   label: string;
+  /** "Country" in the page's language, for the country picker's name. */
+  countryLabel?: string;
   onChange: (international: string) => void;
   autoFocus?: boolean;
 }) {
@@ -61,7 +64,7 @@ export function PhoneField({
           className="lg-country"
           aria-haspopup="listbox"
           aria-expanded={open}
-          aria-label={`Country: ${country.name} +${country.dial}`}
+          aria-label={`${countryLabel}: ${country.name} +${country.dial}`}
           onClick={() => {
             setQuery("");
             setOpen((o) => !o);
@@ -74,6 +77,7 @@ export function PhoneField({
         <input
           name="phone"
           type="tel"
+          dir="ltr"
           inputMode="tel"
           autoComplete="tel-national"
           placeholder="3 123 456"

@@ -24,6 +24,17 @@ const STATUSES: { value: PreviewStatus; tr: string; en: string }[] = [
   { value: "collected", tr: "Teslim", en: "Collected" },
 ];
 
+/** Link names in the dashboard's own language (the guest page shows its own bilingual labels). */
+const LINK_NAME: Record<string, [string, string, string]> = {
+  menu: ["Menü", "Menu", "القائمة"],
+  instagram: ["Instagram", "Instagram", "إنستغرام"],
+  tiktok: ["TikTok", "TikTok", "تيك توك"],
+  snapchat: ["Snapchat", "Snapchat", "سناب شات"],
+  x: ["X", "X", "إكس"],
+  website: ["Web sitesi", "Website", "الموقع الإلكتروني"],
+  map: ["Harita", "Map", "الخريطة"],
+};
+
 const UPLOADS: {
   kind: AssetKind;
   tr: string;
@@ -178,7 +189,7 @@ export function OrderPageDesigner() {
                         <i style={{ background: theme.card, color: theme.number }}>57</i>
                         <b style={{ background: theme.accent }} />
                       </span>
-                      {theme.label}
+                      {t(theme.label, theme.label)}
                     </button>
                   );
                 })}
@@ -275,7 +286,7 @@ export function OrderPageDesigner() {
               <div className="fm-grid2">
                 {LINK_KINDS.map((l) => (
                   <label key={l.kind} className="fm-field">
-                    <span>{l.label}</span>
+                    <span>{t(LINK_NAME[l.kind][0], LINK_NAME[l.kind][1], LINK_NAME[l.kind][2])}</span>
                     <input
                       className="fm-input"
                       type="url"

@@ -194,11 +194,20 @@ class QRService:
             raise self._not_found()
         return qr, order
 
+    def _design(self, store_id: UUID):
+        """The store's look for the guest page. Logo, photos and custom colours need a plan with branding."""
+        from modules.billing import plans
+
+        design = StoreService(self.db).get_settings(store_id)
+        if plans.has(self.db, store_id, "branding"):
+            return design
+        return design.model_copy(update={"brand_color": None, "card_color": None, "number_color": None, "assets": {}, "banner_url": None})
+
     def _public(self, order: Order) -> PublicOrderResponse:
         rating = self.repository.get_rating(order.id)
         return PublicOrderResponse(
             rating=rating.stars if rating else None,
-            design=StoreService(self.db).get_settings(order.store_id),
+            design=self._design(order.store_id),
             store_name=order.store.name,
             order_number=order.order_number,
             status=order.status,

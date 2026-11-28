@@ -22,6 +22,7 @@ from database.schema import (
     Store,
 )
 
+from modules.billing import plans
 from .schemas import (
     PLATE,
     DeliveryBody,
@@ -266,7 +267,8 @@ class MobileService:
             raise HTTPException(status_code=404, detail="Not found")
         menu = self.get_menu(store_id)
         s = self.get_settings(store_id)
-        on = menu.enabled and s.enabled and self._open_now(store_id, s)
+        # The plan decides what guests can use; saved settings stay as they are.
+        on = menu.enabled and s.enabled and self._open_now(store_id, s) and plans.has(self.db, store_id, "mobile_orders")
         return PublicMenu(
             ordering=Ordering(
                 available=on and (s.collect_enabled or s.car_enabled or s.table_enabled),
@@ -311,11 +313,13 @@ class MobileService:
         menu = self.db.get(MenuSettings, store_id)
         return CarPage(
             store_name=store.name,
-            available=s.enabled and s.car_enabled and self._open_now(store_id, s),
+            available=s.enabled and s.car_enabled and self._open_now(store_id, s) and plans.has(self.db, store_id, "mobile_orders"),
             menu_url_enabled=bool(menu and menu.enabled),
         )
 
     def car_order(self, store_id: UUID, body: CarOrder) -> PlacedOrder:
+        if not plans.has(self.db, store_id, "mobile_orders"):
+            raise HTTPException(status_code=403, detail="Ordering from the phone is off")
         from modules.qr.services import QRService
 
         store = self.db.get(Store, store_id)
@@ -380,6 +384,8 @@ class MobileService:
         )
 
     def place_order(self, store_id: UUID, body: PlaceOrder) -> PlacedOrder:
+        if not plans.has(self.db, store_id, "mobile_orders"):
+            raise HTTPException(status_code=403, detail="Ordering from the phone is off")
         # Imported here: the order and QR modules import this package's neighbours.
         from modules.orders.schemas import OrderCreate
         from modules.orders.services import OrderService

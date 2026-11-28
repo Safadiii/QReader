@@ -5,7 +5,7 @@ import { readPosterToken } from "@/lib/poster";
 import { JoinForm } from "@/components/join/JoinForm";
 
 export const metadata: Metadata = {
-  title: "Your order · QReader",
+  title: "Your order · alocup",
   robots: { index: false, follow: false },
   referrer: "no-referrer",
 };

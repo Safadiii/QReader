@@ -1,47 +1,57 @@
 import type { Metadata } from "next";
-import { Nav } from "@/components/site/Nav";
-import { TryLab } from "@/components/site/TryLab";
-import { Pricing } from "@/components/site/Pricing";
-import { Faq } from "@/components/site/Faq";
-import { Footer } from "@/components/site/Footer";
-import { SiteHead } from "@/components/site/SiteHead";
-import { LangShell } from "@/components/site/LangShell";
-import { HomeHero } from "@/components/site/home/HomeHero";
-import { Problem } from "@/components/site/home/Problem";
-import { HowStory } from "@/components/site/home/HowStory";
-import { Benefits } from "@/components/site/home/Benefits";
-import { Contact } from "@/components/site/home/Contact";
-import { HomeMotion } from "@/components/site/home/HomeMotion";
-import { COPY } from "@/lib/site-copy";
-import "@/components/site/site.css";
-import "@/components/site/home/home.css";
+import { Suspense } from "react";
+import { cookies, headers } from "next/headers";
+import { Archivo, Cairo, Geist } from "next/font/google";
+import { AlocupHome } from "@/components/site/alocup/AlocupHome";
+import { HOME_COPY, HOME_LANG_COOKIE, isHomeLang, type HomeLang } from "@/components/site/alocup/copy";
 
-export const metadata: Metadata = {
-  title: COPY.tr.meta.title,
-  description: COPY.tr.meta.desc,
-};
+// Archivo with its width axis gives the wide, heavy headline cut that sits next to the ALO/CUP mark.
+const archivo = Archivo({
+  variable: "--font-archivo",
+  subsets: ["latin", "latin-ext"],
+  axes: ["wdth"],
+});
 
-// Hero → Problem → How it works → Benefits → Live demo → Pricing → FAQ → Contact
+const geist = Geist({
+  variable: "--font-geist",
+  subsets: ["latin", "latin-ext"],
+});
+
+// Arabic: Cairo carries the same heavy, rounded weight as the Latin headlines.
+const cairo = Cairo({
+  variable: "--font-cairo",
+  subsets: ["arabic", "latin"],
+  weight: ["400", "600", "800", "900"],
+});
+
+/** The visitor's pick (cookie), else the browser's first language we speak, else Turkish. */
+async function homeLang(): Promise<HomeLang> {
+  const saved = (await cookies()).get(HOME_LANG_COOKIE)?.value;
+  if (isHomeLang(saved)) return saved;
+  const accept = (await headers()).get("accept-language") ?? "";
+  for (const part of accept.split(",")) {
+    const code = part.trim().slice(0, 2).toLowerCase();
+    if (isHomeLang(code)) return code;
+  }
+  return "tr";
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  const { meta } = HOME_COPY[await homeLang()];
+  return { title: meta.title, description: meta.description };
+}
+
+async function LocalizedHome() {
+  const lang = await homeLang();
+  return <AlocupHome key={lang} lang={lang} />;
+}
+
 export default function Home() {
   return (
-    <LangShell>
-      <Nav />
-      <HomeMotion>
-        <HomeHero />
-        <Problem />
-        <HowStory />
-        <Benefits />
-        <section className="mk-sec" id="try">
-          <div className="mk-wrap">
-            <SiteHead k="lab" />
-            <TryLab />
-          </div>
-        </section>
-        <Pricing />
-        <Faq />
-        <Contact />
-      </HomeMotion>
-      <Footer />
-    </LangShell>
+    <div className={`${archivo.variable} ${geist.variable} ${cairo.variable}`} style={{ display: "contents" }}>
+      <Suspense fallback={<div style={{ flex: 1, background: "#421d2c" }} />}>
+        <LocalizedHome />
+      </Suspense>
+    </div>
   );
 }

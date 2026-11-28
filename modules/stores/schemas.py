@@ -5,7 +5,7 @@ from pydantic import BaseModel, Field, StringConstraints, field_validator
 
 Language = Literal["tr", "en"]
 AlertSound = Literal["pager", "marimba", "crystal", "classic"]
-Theme = Literal["graphite", "amber", "espresso", "ocean", "forest", "plum", "wine", "paper"]
+Theme = Literal["alocup", "graphite", "amber", "espresso", "ocean", "forest", "plum", "wine", "paper"]
 LinkKind = Literal["menu", "instagram", "tiktok", "snapchat", "x", "website", "map"]
 AssetKind = Literal["logo", "background", "banner"]
 
@@ -41,7 +41,7 @@ class StoreSettingsBody(BaseModel):
     google_min_stars: int = Field(default=4, ge=3, le=5)
     google_review_url: str | None = None
 
-    theme: Theme = "graphite"
+    theme: Theme = "alocup"
     brand_color: HexColor | None = None
     card_color: HexColor | None = None
     number_color: HexColor | None = None

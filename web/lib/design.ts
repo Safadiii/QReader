@@ -1,7 +1,7 @@
 /** The store's settings as the backend returns them (also sent to the customer's phone). */
 export type Language = "tr" | "en";
 export type AlertSound = "pager" | "marimba" | "crystal" | "classic";
-export type ThemeName = "graphite" | "amber" | "espresso" | "ocean" | "forest" | "plum" | "wine" | "paper";
+export type ThemeName = "alocup" | "graphite" | "amber" | "espresso" | "ocean" | "forest" | "plum" | "wine" | "paper";
 export type LinkKind = "menu" | "instagram" | "tiktok" | "snapchat" | "x" | "website" | "map";
 export type AssetKind = "logo" | "background" | "banner";
 
@@ -26,9 +26,10 @@ export type Design = {
   assets: Partial<Record<AssetKind, string>>;
 };
 
-type Palette = { label: string; bg: string; ink: string; muted: string; card: string; number: string; accent: string };
+type Palette = { label: string; bg: string; ink: string; muted: string; card: string; number: string; accent: string; onAccent?: string };
 
 export const THEMES: Record<ThemeName, Palette> = {
+  alocup: { label: "alocup", bg: "#421d2c", ink: "#c5e2f0", muted: "#a3bccb", card: "#c5e2f0", number: "#421d2c", accent: "#c5e2f0", onAccent: "#421d2c" },
   graphite: { label: "Graphite", bg: "#0a0b0d", ink: "#eceef1", muted: "#8d929b", card: "#f3f4f6", number: "#0b0c0e", accent: "#7fe6ae" },
   amber: { label: "Amber", bg: "#1a1206", ink: "#f6efe2", muted: "#a3957c", card: "#fff4dc", number: "#2a1a02", accent: "#f5b83d" },
   espresso: { label: "Espresso", bg: "#17100c", ink: "#f2ebe5", muted: "#a08d80", card: "#efe3d6", number: "#2b1a10", accent: "#d9a273" },
@@ -61,14 +62,14 @@ export function readableOn(hex: string) {
 
 /** The theme with the store's own colours laid over it. */
 export function designColors(design: Pick<Design, "theme" | "brand_color" | "card_color" | "number_color">) {
-  const theme = THEMES[design.theme] ?? THEMES.graphite;
+  const theme = THEMES[design.theme] ?? THEMES.alocup;
   const accent = design.brand_color ?? theme.accent;
   return {
     ...theme,
     card: design.card_color ?? theme.card,
     number: design.number_color ?? theme.number,
     accent,
-    onAccent: readableOn(accent),
+    onAccent: design.brand_color ? readableOn(accent) : (theme.onAccent ?? readableOn(accent)),
   };
 }
 

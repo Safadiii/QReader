@@ -1,13 +1,24 @@
-/* The dashboard frame: a slim dark rail on the left, the page on the right. */
+/*
+ * The dashboard frame: a burgundy sidebar with labelled links on the left (right in Arabic),
+ * the ivory workspace beside it. On narrow screens the sidebar becomes a drawer under a top bar.
+ */
 
 .ds-shell {
+  --side: 240px;
   flex: 1;
   display: grid;
-  grid-template-columns: 72px minmax(0, 1fr);
+  grid-template-columns: var(--side) minmax(0, 1fr);
   min-height: 100dvh;
+  background: var(--bg);
   color: var(--ink);
   font-family: var(--font-body), system-ui, sans-serif;
 }
+
+.ds-shell[dir="rtl"] {
+  font-family: var(--font-cairo), var(--font-body), sans-serif;
+}
+
+/* ------------------------------------------------------------------ sidebar */
 
 .ds-side {
   position: sticky;
@@ -15,240 +26,449 @@
   align-self: start;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  width: 72px;
+  gap: 6px;
+  width: var(--side);
   height: 100dvh;
-  padding: 20px 0;
-  background: #1b1512;
+  padding: 20px 12px 14px;
+  overflow-y: auto;
+  background: var(--brand);
+  color: var(--sky);
 }
 
 .ds-logo {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 40px;
-  height: 40px;
-  margin-bottom: 16px;
-  border-radius: 12px;
-  background: #e4572e;
-  color: #1b1512;
-  font-family: var(--font-mono), ui-monospace, monospace;
-  font-size: 20px;
-  font-weight: 700;
+  display: block;
+  padding: 4px 10px 0;
+  color: var(--sky);
+  border-radius: 8px;
+}
+
+.ds-mark {
+  display: block;
+  width: 118px;
+  height: auto;
+}
+
+.ds-store {
+  margin: 6px 10px 10px;
+  font-size: 13px;
+  color: rgba(197, 226, 240, 0.72);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .ds-nav {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
+  display: grid;
+  gap: 14px;
+}
+
+.ds-group ul {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ds-gtitle {
+  margin: 0 10px 4px;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(197, 226, 240, 0.55);
+}
+
+.ds-shell[dir="rtl"] .ds-gtitle {
+  font-family: inherit;
+  letter-spacing: 0;
+  font-size: 12px;
 }
 
 .ds-link {
   position: relative;
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 12px;
-  color: #cfc7c0;
-  transition: background 0.15s ease, color 0.15s ease;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 42px;
+  padding: 0 10px;
+  border-radius: 10px;
+  color: rgba(197, 226, 240, 0.86);
+  font-size: 14.5px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
-.ds-link:hover,
-.ds-link:focus-visible {
+.ds-link:hover {
+  background: rgba(197, 226, 240, 0.1);
   color: #fff;
 }
 
 .ds-link[aria-current="page"] {
-  background: #3a2f29;
-  color: #fff;
+  background: var(--sky);
+  color: var(--brand);
+  font-weight: 700;
 }
 
 .ds-ico {
-  width: 22px;
-  height: 22px;
+  flex: none;
+  width: 20px;
+  height: 20px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.75;
+  stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
-.ds-divider {
-  width: 32px;
-  margin: 8px 0;
-  border: 0;
-  border-top: 1px solid #3a2f29;
+.ds-label {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-/* the number of waiting orders, on the Orders icon */
-.ds-badge {
-  position: absolute;
-  top: -4px;
-  right: -4px;
+/* the number of waiting orders, on Orders */
+.ds-badge,
+.ds-barbadge {
   display: grid;
   place-items: center;
-  min-width: 20px;
-  height: 20px;
-  padding: 0 6px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 7px;
   border-radius: 999px;
-  background: #e4572e;
-  color: #1b1512;
+  background: #f4b74a;
+  color: #3b2400;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 800;
   line-height: 1;
-}
-
-/* a name on hover, to the right of the rail */
-.ds-link::after {
-  content: attr(data-label);
-  position: absolute;
-  left: calc(100% + 12px);
-  top: 50%;
-  z-index: 20;
-  padding: 6px 10px;
-  border-radius: 8px;
-  background: #1b1512;
-  color: #fff;
-  font-size: 13px;
-  font-weight: 500;
-  white-space: nowrap;
-  pointer-events: none;
-  opacity: 0;
-  transform: translate(-4px, -50%);
-  transition: opacity 0.12s ease, transform 0.12s ease;
-}
-
-.ds-link:hover::after,
-.ds-link:focus-visible::after {
-  opacity: 1;
-  transform: translate(0, -50%);
 }
 
 .ds-link:focus-visible,
 .ds-logo:focus-visible,
-.ds-avatar:focus-visible {
-  outline: 2px solid #fff;
+.ds-avatar:focus-visible,
+.ds-burger:focus-visible,
+.ds-barlogo:focus-visible,
+.ds-barbadge:focus-visible {
+  outline: 3px solid var(--sky);
   outline-offset: 2px;
 }
 
-/* the signed-in person, at the bottom */
+.ds-link[aria-current="page"]:focus-visible {
+  outline-color: #fff;
+}
+
+/* ----------------------------------------------------- the signed-in person */
+
 .ds-me {
   position: relative;
   margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid rgba(197, 226, 240, 0.16);
 }
 
 .ds-avatar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--sky);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.ds-avatar:hover {
+  background: rgba(197, 226, 240, 0.1);
+}
+
+.ds-avatar i {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
-  border: 0;
+  flex: none;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
-  background: #f6f4f0;
-  color: #1b1512;
-  font: inherit;
+  background: var(--sky);
+  color: var(--brand);
+  font-style: normal;
   font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
+  font-weight: 800;
+}
+
+.ds-avatar span {
+  display: grid;
+  min-width: 0;
+}
+
+.ds-avatar b {
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ds-avatar small {
+  font-size: 12px;
+  color: rgba(197, 226, 240, 0.7);
 }
 
 .ds-menu {
   position: absolute;
-  bottom: 0;
-  left: calc(100% + 12px);
+  bottom: calc(100% + 8px);
+  inset-inline-start: 0;
   z-index: 30;
   display: grid;
   gap: 2px;
-  min-width: 200px;
+  width: 240px;
   padding: 14px;
   border: 1px solid var(--line);
   border-radius: 14px;
   background: #fff;
-  box-shadow: 0 12px 32px -12px rgba(27, 21, 18, 0.3);
+  color: var(--ink);
+  box-shadow: 0 16px 40px -16px rgba(36, 20, 26, 0.35);
 }
 
-.ds-menu b {
+.ds-menu > b {
   font-size: 15px;
-  font-weight: 700;
 }
 
-.ds-menu span {
-  margin-bottom: 10px;
+.ds-menu > span {
+  margin-bottom: 8px;
   font-size: 13px;
   color: var(--muted);
 }
 
-.ds-menu button {
+.ds-langtitle {
+  margin: 4px 0 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.ds-langs {
+  display: grid;
+  gap: 4px;
+}
+
+.ds-langs button,
+.ds-signout {
   min-height: 40px;
   padding: 0 12px;
-  border: 1px solid var(--line-strong);
+  border: 1px solid var(--line);
   border-radius: 10px;
   background: #fff;
   color: var(--ink);
   font: inherit;
   font-size: 14px;
-  font-weight: 500;
+  text-align: start;
   cursor: pointer;
 }
 
-.ds-menu button:hover {
+.ds-langs button[lang="ar"] {
+  font-family: var(--font-cairo), sans-serif;
+}
+
+.ds-langs button[aria-checked="true"] {
+  border-color: var(--brand);
+  background: var(--sky-soft);
+  color: var(--brand);
+  font-weight: 700;
+}
+
+.ds-langnote {
+  margin: 4px 0 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.ds-signout:hover,
+.ds-langs button:hover {
   background: var(--bg);
 }
 
 .ds-menu button:focus-visible {
-  outline: 2px solid var(--ink);
-  outline-offset: 2px;
+  outline: 3px solid var(--brand);
+  outline-offset: 1px;
 }
+
+/* -------------------------------------------------------------- workspace */
 
 .ds-main {
   min-width: 0;
-  padding: 32px;
+  padding: 32px clamp(20px, 3vw, 40px) 48px;
 }
 
-/* narrow screens: the rail becomes a bar across the top */
-@media (max-width: 900px) {
+/* the top bar and scrim only exist on narrow screens */
+.ds-bar,
+.ds-scrim {
+  display: none;
+}
+
+@media (max-width: 960px) {
   .ds-shell {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto 1fr;
   }
-  .ds-side {
+
+  .ds-bar {
     position: sticky;
-    z-index: 10;
-    flex-direction: row;
-    width: 100%;
-    height: auto;
-    padding: 10px 14px;
-    overflow-x: auto;
+    top: 0;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 60px;
+    padding: 8px 14px;
+    background: var(--brand);
+    color: var(--sky);
   }
-  .ds-logo {
-    margin: 0 8px 0 0;
+
+  .ds-barlogo {
+    color: var(--sky);
   }
-  .ds-nav {
-    flex-direction: row;
+
+  .ds-barlogo .ds-mark {
+    width: 92px;
   }
-  .ds-divider {
-    width: 0;
+
+  .ds-where {
+    flex: 1;
+    min-width: 0;
+    font-size: 15px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .ds-barbadge {
+    min-width: 32px;
     height: 32px;
-    margin: 0 8px;
-    border-top: 0;
-    border-left: 1px solid #3a2f29;
+    text-decoration: none;
   }
-  .ds-link::after {
+
+  .ds-burger {
+    position: relative;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border: 1px solid rgba(197, 226, 240, 0.3);
+    border-radius: 12px;
+    background: transparent;
+    color: var(--sky);
+    cursor: pointer;
+  }
+
+  .ds-burger span,
+  .ds-burger span::before,
+  .ds-burger span::after {
+    position: absolute;
+    left: 12px;
+    width: 18px;
+    height: 2px;
+    border-radius: 2px;
+    background: currentColor;
+    transition: transform 0.2s ease, background-color 0.2s ease;
+  }
+
+  .ds-burger span {
+    top: 20px;
+  }
+
+  .ds-burger span::before,
+  .ds-burger span::after {
+    content: "";
+    left: 0;
+  }
+
+  .ds-burger span::before {
+    top: -6px;
+  }
+
+  .ds-burger span::after {
+    top: 6px;
+  }
+
+  .ds-shell[data-drawer="true"] .ds-burger span {
+    background: transparent;
+  }
+
+  .ds-shell[data-drawer="true"] .ds-burger span::before {
+    transform: translateY(6px) rotate(45deg);
+  }
+
+  .ds-shell[data-drawer="true"] .ds-burger span::after {
+    transform: translateY(-6px) rotate(-45deg);
+  }
+
+  .ds-side {
+    position: fixed;
+    top: 60px;
+    bottom: 0;
+    inset-inline-start: 0;
+    z-index: 35;
+    width: min(300px, 86vw);
+    height: auto;
+    transform: translateX(-104%);
+    transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+    visibility: hidden;
+  }
+
+  .ds-shell[dir="rtl"] .ds-side {
+    transform: translateX(104%);
+  }
+
+  .ds-shell[data-drawer="true"] .ds-side {
+    transform: none;
+    visibility: visible;
+  }
+
+  .ds-side > .ds-logo {
     display: none;
   }
-  .ds-me {
-    margin: 0 0 0 auto;
+
+  .ds-scrim {
+    position: fixed;
+    inset: 60px 0 0;
+    z-index: 34;
+    display: block;
+    background: rgba(36, 20, 26, 0.4);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
   }
-  .ds-menu {
-    top: calc(100% + 10px);
-    bottom: auto;
-    right: 0;
-    left: auto;
+
+  .ds-shell[data-drawer="true"] .ds-scrim {
+    opacity: 1;
+    pointer-events: auto;
   }
+
   .ds-main {
-    padding: 20px 16px;
+    padding: 20px 16px 40px;
   }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ds-side,
+  .ds-scrim,
+  .ds-link,
+  .ds-burger span,
+  .ds-burger span::before,
+  .ds-burger span::after {
+    transition: none;
+  }
+}
+
+/* the assistant button waits while the navigation drawer is open */
+.ds-shell[data-drawer="true"] .ai-fab,
+.ds-shell[data-drawer="true"] .ai-panel {
+  display: none;
 }

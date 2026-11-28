@@ -1,4 +1,4 @@
-/* QReader: shows the "order ready" push and opens the order page when tapped.
+/* alocup: shows the "order ready" push and opens the order page when tapped.
  * Payload from the backend: { title, body, order_number, url }. */
 
 self.addEventListener("install", () => self.skipWaiting());
@@ -11,7 +11,7 @@ self.addEventListener("push", (event) => {
   } catch {
     data = { body: event.data ? event.data.text() : "" };
   }
-  const title = data.title || "QReader";
+  const title = data.title || "alocup";
   event.waitUntil(
     self.registration.showNotification(title, {
       body: data.body || "",

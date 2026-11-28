@@ -41,6 +41,8 @@ export async function POST(request: Request) {
         phone,
         password,
         timezone: typeof body?.timezone === "string" ? body.timezone : undefined,
+        // The language chosen on the website becomes this owner's dashboard language.
+        language: ["tr", "en", "ar"].includes(body?.language) ? body.language : undefined,
       }),
     });
   } catch {

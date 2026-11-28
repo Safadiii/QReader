@@ -1,4 +1,5 @@
 import { backend, staffAtLeast } from "@/lib/backend";
+import { problem } from "@/lib/problem";
 
 const json = (body: unknown, status = 200) =>
   Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
@@ -14,6 +15,7 @@ export async function GET(request: Request) {
   const days = RANGES.has(asked) ? asked : "30";
   try {
     const res = await backend(`/orders/analytics?store_id=${store}&days=${days}`);
+    if (res.status === 402) return json({ error: await problem(res), plan: true }, 402);
     if (!res.ok) return json({ error: `Analytics request failed (${res.status}).` }, 502);
     return json(await res.json());
   } catch {

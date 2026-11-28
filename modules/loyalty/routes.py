@@ -21,6 +21,8 @@ from .schemas import (
 )
 from .services import LoyaltyService
 
+from modules.billing import plans
+
 router = APIRouter(tags=["Loyalty"])
 
 
@@ -64,6 +66,8 @@ def get_program(store_id: UUID, actor_id: UUID, db: Session = Depends(get_db)):
 @router.put("/stores/{store_id}/loyalty", response_model=ProgramResponse)
 def save_program(store_id: UUID, actor_id: UUID, body: ProgramBody, db: Session = Depends(get_db)):
     require_actor(db, store_id, actor_id, UserRole.MANAGER)
+    if body.enabled:
+        plans.require(db, store_id, "loyalty")
     return LoyaltyService(db).save_program(store_id, body)
 
 

@@ -123,6 +123,18 @@ class Store(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=text("NOW()")
     )
+    # The plan this store pays for (or was given). See modules/billing/plans.py for what each plan includes.
+    plan: Mapped[str] = mapped_column(String(16), nullable=False, server_default=text("'free'"))
+    # Given by the alocup team for free (no billing): the plan above applies without a trial or payment.
+    plan_comp: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
+    # New stores try Pro until this moment, then fall back to `plan`.
+    trial_ends_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    plan_updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # An owner's "I want this plan" while online payment is not connected; the alocup team acts on it.
+    plan_requested: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    plan_requested_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # The owner's setup guide: steps skipped or confirmed by hand, and whether the guide is hidden.
+    setup_state: Mapped[dict] = mapped_column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
 
     users: Mapped[list["User"]] = relationship(back_populates="store")
     orders: Mapped[list["Order"]] = relationship(back_populates="store")
@@ -192,6 +204,9 @@ class User(Base):
     name: Mapped[str] = mapped_column(String(150), nullable=False)
     # Staff sign in with their phone number, in international form: +9613123456.
     phone: Mapped[str] = mapped_column(String(20), nullable=False, unique=True)
+    # This person's own dashboard language ("tr", "en", "ar"); None follows the browser.
+    # Separate from the venue's guest language in store_settings.default_language.
+    ui_language: Mapped[str | None] = mapped_column(String(8), nullable=True)
     email: Mapped[str | None] = mapped_column(String(255), unique=True)
     password_hash: Mapped[str] = mapped_column(Text, nullable=False)
     role: Mapped[UserRole] = mapped_column(user_role_enum, nullable=False)
@@ -450,7 +465,7 @@ class StoreSettings(Base):
     google_review_url: Mapped[str | None] = mapped_column(Text)
 
     # Order page design.
-    theme: Mapped[str] = mapped_column(String(16), nullable=False, server_default=text("'graphite'"))
+    theme: Mapped[str] = mapped_column(String(16), nullable=False, server_default=text("'alocup'"))
     brand_color: Mapped[str | None] = mapped_column(String(7))
     card_color: Mapped[str | None] = mapped_column(String(7))
     number_color: Mapped[str | None] = mapped_column(String(7))

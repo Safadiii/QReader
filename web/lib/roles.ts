@@ -9,8 +9,8 @@ export const isRole = (v: unknown): v is Role => v === "owner" || v === "manager
 export const atLeast = (role: string | null | undefined, min: Role) =>
   isRole(role) && RANK[role] >= RANK[min];
 
-export const ROLE_LABEL: Record<Role, { tr: string; en: string }> = {
-  owner: { tr: "Sahip", en: "Owner" },
-  manager: { tr: "Yönetici", en: "Manager" },
-  staff: { tr: "Personel", en: "Staff" },
+export const ROLE_LABEL: Record<Role, { tr: string; en: string; ar: string }> = {
+  owner: { tr: "Sahip", en: "Owner", ar: "المالك" },
+  manager: { tr: "Yönetici", en: "Manager", ar: "المدير" },
+  staff: { tr: "Personel", en: "Staff", ar: "موظف" },
 };

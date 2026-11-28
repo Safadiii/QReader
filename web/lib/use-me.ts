@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import type { Role } from "@/lib/roles";
 
-export type Me = { id: string; role: Role; name: string; phone: string; store: string };
+export type Me = { id: string; role: Role; name: string; phone: string; store: string; language?: "tr" | "en" | "ar" | null };
 
 /** The signed-in member (null while loading or when signed out). */
 export function useMe() {

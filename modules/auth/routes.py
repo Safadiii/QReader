@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
 from database.init_db import get_db
-from .schemas import LoginBody, SignupBody, StaffResponse
+from .schemas import LanguageBody, LoginBody, SignupBody, StaffResponse
 from .services import AuthService
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
@@ -26,3 +26,16 @@ def signup(body: SignupBody, db: Session = Depends(get_db)):
 def current_member(user_id: UUID, db: Session = Depends(get_db)):
     """404 when the member was removed, so their old session stops working."""
     return AuthService(db).current(user_id)
+
+
+@router.put("/members/{user_id}/language", response_model=StaffResponse)
+def set_language(user_id: UUID, body: LanguageBody, db: Session = Depends(get_db)):
+    """The member's own dashboard language. The web app only sends the signed-in member's id."""
+    service = AuthService(db)
+    service.current(user_id)  # 404 for removed members
+    from database.schema import User
+
+    user = db.get(User, user_id)
+    user.ui_language = body.language
+    db.commit()
+    return service.current(user_id)

@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { QueueJoin } from "@/components/branches/QueueJoin";
 
 export const metadata: Metadata = {
-  title: "Your number · QReader",
+  title: "Your number · alocup",
   robots: { index: false, follow: false },
   referrer: "no-referrer",
 };

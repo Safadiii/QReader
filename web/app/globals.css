@@ -8,26 +8,35 @@
 :root {
   color-scheme: light;
 
-  --bg: #f6f4f0; /* flat page */
+  /* alocup brand */
+  --brand: #421d2c; /* burgundy: sidebar, primary buttons, big titles */
+  --brand-2: #5a2a3d; /* burgundy, hover */
+  --sky: #c5e2f0; /* baby blue: the active page, selected options, highlights */
+  --sky-soft: #e4f1f8;
+  --ivory: #f7f2e8;
+
+  --bg: #f7f2e8; /* the workspace: warm ivory */
   --bg-deep: #ffffff; /* the fill of inputs */
   --panel: #ffffff;
   --raise: #ffffff;
-  --raise-2: #efece7;
-  --line: #e7e3dc;
-  --line-strong: #cfc9c1; /* inputs and secondary buttons */
-  --ink: #1b1512;
-  --muted: #6b625b;
+  --raise-2: #f0e9dc;
+  --line: #e8dfd0;
+  --line-strong: #d4c8b5; /* inputs and secondary buttons */
+  --ink: #24141a;
+  --muted: #6c5a5f;
   --accent: #e4572e; /* orange: the logo tile, the Orders badge, Preparing */
   --on-ink: #ffffff;
-  --new: #6b625b;
+  --new: #4b5b70; /* slate */
   --prep: #b93a0e;
   --ready: #17683f;
   --ok: var(--ready);
-  --warn: #b93a0e;
+  --warn: #b45309;
+  --error: #b42318;
 
   --shadow: 0 1px 2px rgba(27, 21, 18, 0.05);
   --metal: #f6f4f0; /* screens that used the brushed metal are flat now */
-  --graphite: #1b1512; /* dark buttons */
+  --graphite: var(--brand); /* dark buttons */
+  --font-display-ui: var(--font-archivo), "Arial Black", sans-serif;
 
   --background: var(--bg);
   --foreground: var(--ink);
@@ -43,4 +52,9 @@ body {
   background: var(--bg);
   color: var(--foreground);
   font-family: var(--font-body), system-ui, sans-serif;
+}
+
+/* Staff screens in Arabic (lib/i18n sets dir on <html>): a face that has the letters. */
+html[dir="rtl"] body {
+  font-family: var(--font-cairo), var(--font-body), system-ui, sans-serif;
 }

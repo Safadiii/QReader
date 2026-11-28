@@ -24,6 +24,8 @@ from .schemas import (
 )
 from .services import MobileService
 
+from modules.billing import plans
+
 router = APIRouter(tags=["Mobile orders and menu"])
 
 
@@ -81,6 +83,8 @@ def get_mobile(store_id: UUID, actor_id: UUID, db: Session = Depends(get_db)):
 @router.put("/stores/{store_id}/mobile-orders", response_model=MobileSettingsResponse)
 def save_mobile(store_id: UUID, actor_id: UUID, body: MobileSettings, db: Session = Depends(get_db)):
     require_actor(db, store_id, actor_id, UserRole.MANAGER)
+    if body.enabled and (body.car_enabled or body.table_enabled or body.collect_enabled):
+        plans.require(db, store_id, "mobile_orders")
     return MobileService(db).save_settings(store_id, body)
 
 
@@ -99,6 +103,8 @@ def get_menu(store_id: UUID, actor_id: UUID, db: Session = Depends(get_db)):
 @router.put("/stores/{store_id}/menu", response_model=MenuResponse)
 def save_menu(store_id: UUID, actor_id: UUID, body: MenuBody, db: Session = Depends(get_db)):
     require_actor(db, store_id, actor_id, UserRole.MANAGER)
+    if body.enabled:
+        plans.require(db, store_id, "menu")
     return MobileService(db).save_menu(store_id, body)
 
 
@@ -111,6 +117,7 @@ def get_photo(store_id: UUID, item_id: UUID, db: Session = Depends(get_db)):
 @router.put("/stores/{store_id}/menu/items/{item_id}/photo", response_model=MenuResponse)
 async def put_photo(store_id: UUID, item_id: UUID, actor_id: UUID, request: Request, db: Session = Depends(get_db)):
     require_actor(db, store_id, actor_id, UserRole.MANAGER)
+    plans.require(db, store_id, "menu")
     return MobileService(db).put_photo(store_id, item_id, await request.body())
 
 

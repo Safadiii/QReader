@@ -25,7 +25,7 @@ export async function storeProxy(
       headers: init?.body !== undefined ? { "Content-Type": "application/json" } : undefined,
       body: init?.body !== undefined ? JSON.stringify(init.body) : undefined,
     });
-    if (!res.ok) return json({ error: await problem(res) }, [403, 404, 409, 422].includes(res.status) ? res.status : 502);
+    if (!res.ok) return json({ error: await problem(res) }, [402, 403, 404, 409, 422].includes(res.status) ? res.status : 502);
     return json(await res.json());
   } catch {
     return json({ error: "Backend unreachable." }, 502);

@@ -25,6 +25,7 @@ from database.schema import (
     User,
 )
 
+from modules.billing import plans
 from .schemas import (
     CardLookup,
     CardState,
@@ -181,7 +182,8 @@ class LoyaltyService:
     def claim(self, order: Order, device: str) -> CardState:
         """The customer's phone opened this order: give them the card and the stamp it earns."""
         program = self.program(order.store_id)
-        if program is None or not program.enabled:
+        # The plan decides whether guests get a card; the saved program stays as it is.
+        if program is None or not program.enabled or not plans.has(self.db, order.store_id, "loyalty"):
             return CardState(enabled=False)
         try:
             card = self._card_for(order.store_id, device)
@@ -219,7 +221,8 @@ class LoyaltyService:
         """First time for this number: save this phone's card to it. A number already saved:
         the PIN proves it is theirs, and this phone's card joins the saved one."""
         program = self.program(order.store_id)
-        if program is None or not program.enabled:
+        # The plan decides whether guests get a card; the saved program stays as it is.
+        if program is None or not program.enabled or not plans.has(self.db, order.store_id, "loyalty"):
             return CardState(enabled=False)
         phone = normalize_phone(raw_phone)
         try:
@@ -281,7 +284,8 @@ class LoyaltyService:
         """Give the card with this code to this phone. If the phone already started a new card,
         its stamps and rewards move onto the restored one, so nothing is lost either way."""
         program = self.program(order.store_id)
-        if program is None or not program.enabled:
+        # The plan decides whether guests get a card; the saved program stays as it is.
+        if program is None or not program.enabled or not plans.has(self.db, order.store_id, "loyalty"):
             return CardState(enabled=False)
         try:
             code = normalize_code(raw_code)

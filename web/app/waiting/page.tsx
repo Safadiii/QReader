@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { WaitingScreen } from "@/components/waiting/WaitingScreen";
 
 export const metadata: Metadata = {
-  title: "Ready orders · QReader",
+  title: "Ready orders · alocup",
   robots: { index: false, follow: false },
 };
 

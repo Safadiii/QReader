@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { KitchenScreen } from "@/components/kitchen/KitchenScreen";
 
 export const metadata: Metadata = {
-  title: "Kitchen · QReader",
+  title: "Kitchen · alocup",
   robots: { index: false, follow: false },
 };
 

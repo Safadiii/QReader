@@ -18,6 +18,8 @@ class SignupBody(BaseModel):
     phone: str
     password: str = Field(min_length=10, max_length=200)
     timezone: str | None = Field(default=None, max_length=64)
+    # The language picked on the website, kept as this person's dashboard language.
+    language: str | None = Field(default=None, pattern="^(tr|en|ar)$")
 
     @field_validator("phone")
     @classmethod
@@ -40,3 +42,9 @@ class StaffResponse(BaseModel):
     name: str
     phone: str
     role: UserRole
+    # This person's own dashboard language; None means "not chosen yet".
+    ui_language: str | None = None
+
+
+class LanguageBody(BaseModel):
+    language: str = Field(pattern="^(tr|en|ar)$")

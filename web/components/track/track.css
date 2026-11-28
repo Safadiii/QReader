@@ -383,3 +383,92 @@
   0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 55%, transparent); }
   100% { box-shadow: 0 0 0 18px transparent; }
 }
+
+/* ================================================================ alocup look
+ * The guest's phone in the alocup style: the order is a ticket with scalloped edges,
+ * headlines in the wide heavy cut, Alo on the slip. Colours still come from the café's
+ * theme (--bg, --ink, --paper, --paper-ink, --ok), so every theme gets the same shape.
+ */
+.qt-stage {
+  --bg: #421d2c;
+  --ink: #c5e2f0;
+  --muted: #a3bccb;
+  --ok: #c5e2f0;
+  --on-ok: #421d2c;
+  --paper: #c5e2f0;
+  --paper-ink: #421d2c;
+  --qt-display: var(--font-archivo, "Arial Black"), "Arial Black", Impact, sans-serif;
+  --qt-mono: var(--font-mono), ui-monospace, monospace;
+  --qt-soft: color-mix(in srgb, var(--paper-ink) 62%, var(--paper));
+}
+
+.qt-stage .rc-slot { background: color-mix(in srgb, var(--bg) 55%, #000); height: 12px; border-radius: 0 0 8px 8px; }
+.qt-stage .rc-paper { color: var(--paper-ink); filter: drop-shadow(0 20px 30px rgba(0, 0, 0, 0.28)); }
+.qt-stage .rc-receipt {
+  --r: calc(var(--w) / 46);
+  background: var(--paper);
+  -webkit-mask:
+    radial-gradient(var(--r) at 50% 0, #0000 98%, #000) top / calc(var(--r) * 2.6) 51% repeat-x,
+    radial-gradient(var(--r) at 50% 100%, #0000 98%, #000) bottom / calc(var(--r) * 2.6) 51% repeat-x;
+  mask:
+    radial-gradient(var(--r) at 50% 0, #0000 98%, #000) top / calc(var(--r) * 2.6) 51% repeat-x,
+    radial-gradient(var(--r) at 50% 100%, #0000 98%, #000) bottom / calc(var(--r) * 2.6) 51% repeat-x;
+  -webkit-mask-composite: source-over;
+  mask-composite: add;
+}
+.qt-stage .rc-store, .qt-stage .rc-number { font-family: var(--qt-display); font-stretch: 125%; font-weight: 900; }
+.qt-stage .rc-store { font-size: 1.3em; letter-spacing: 0.02em; }
+.qt-stage .rc-number { font-size: 4.4em; letter-spacing: 0; line-height: 0.95; }
+.qt-stage .rc-sub, .qt-stage .rc-numberLabel, .qt-stage .rc-meta { color: var(--qt-soft); }
+.qt-stage .rc-rule { border-top-color: color-mix(in srgb, var(--paper-ink) 40%, transparent); }
+.qt-stage .rc-logo { filter: none; }
+.qt-stage .rc-thanks { font-family: var(--qt-display); font-stretch: 125%; font-weight: 900; letter-spacing: 0.06em; }
+
+/* Alo on the slip */
+.qt-stage .alo-mini { position: relative; display: block; aspect-ratio: 420 / 368; }
+.qt-stage .alo-mini img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: contain; opacity: 0; }
+.qt-stage .alo-mini img.on { opacity: 1; }
+.qt-alo { width: 44%; margin: 0.2em auto 0.3em; }
+
+.qt-stage .qt-status { font-family: var(--qt-display); font-stretch: 125%; font-weight: 900; text-transform: uppercase; font-size: 1.45em; line-height: 1.05; padding: 0.18em 0.5em; border-radius: 0.3em; }
+.qt-stage[data-status="ready"] .qt-status { background: var(--paper-ink); color: var(--paper); }
+.qt-stage .qt-statusAlt { color: var(--qt-soft); margin-top: 0.3em; }
+.qt-stage .qt-steps li { background: color-mix(in srgb, var(--paper-ink) 18%, transparent); }
+.qt-stage .qt-steps li[data-done="true"] { background: var(--paper-ink); }
+
+/* buttons */
+.qt-stage .qt-button { border: 2px solid color-mix(in srgb, var(--ink) 40%, transparent); background: transparent; font-weight: 600; }
+.qt-stage .qt-button[data-on="true"] { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 12%, transparent); }
+.qt-stage .qt-primary { border: 0; background: var(--ok); color: var(--on-ok); font-family: var(--qt-display); font-stretch: 125%; font-weight: 900; text-transform: uppercase; letter-spacing: 0.02em; }
+.qt-stage .qt-hint { font-family: var(--qt-mono); font-size: 12px; }
+
+/* the stamp card as a ticket stub */
+.qt-stage .sc-card {
+  --sc-ink: var(--paper-ink);
+  --sc-bg: var(--paper);
+  --sc-ok: var(--paper-ink);
+  --sc-line: color-mix(in srgb, var(--paper-ink) 30%, transparent);
+  --sc-muted: var(--qt-soft);
+  --on-ok: var(--paper);
+  --r: 7px;
+  border: 0;
+  border-radius: 0;
+  background: var(--paper);
+  padding: 20px 18px 18px;
+  -webkit-mask: radial-gradient(var(--r) at 50% 0, #0000 98%, #000) top / 18px 51% repeat-x, radial-gradient(var(--r) at 50% 100%, #0000 98%, #000) bottom / 18px 51% repeat-x;
+  mask: radial-gradient(var(--r) at 50% 0, #0000 98%, #000) top / 18px 51% repeat-x, radial-gradient(var(--r) at 50% 100%, #0000 98%, #000) bottom / 18px 51% repeat-x;
+}
+.qt-stage .sc-main { font-family: var(--qt-display); font-stretch: 125%; font-weight: 900; text-transform: uppercase; font-size: 16px; }
+.qt-stage .sc-foot { border-top: 2px dashed var(--sc-line); }
+
+/* Add to Apple Wallet / Save to Google Wallet */
+.qt-wallets { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; width: min(100%, 360px); margin-top: 10px; }
+.qt-wallet { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 14px; border-radius: 12px; background: #000; color: #fff; text-decoration: none; font-weight: 600; font-size: 15px; line-height: 1.1; }
+.qt-wallet small { display: block; font-size: 11px; font-weight: 400; opacity: 0.8; }
+.qt-wallet .qt-icon { width: 24px; height: 24px; }
+.qt-wallet[aria-disabled="true"] { opacity: 0.85; pointer-events: none; }
+.qt-wallet:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+.qt-extras[data-has="false"] { display: none; }
+.qt-brand { position: relative; z-index: 1; margin-top: auto; display: flex; align-items: center; gap: 8px; padding: 18px 0 max(20px, env(safe-area-inset-bottom)); color: var(--muted); text-decoration: none; font: 400 11px/1 var(--qt-mono); letter-spacing: 0.06em; text-transform: uppercase; }
+.qt-brand svg { width: 64px; height: auto; color: var(--ink); opacity: 0.8; }

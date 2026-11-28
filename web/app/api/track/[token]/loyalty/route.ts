@@ -1,6 +1,7 @@
 import { backend } from "@/lib/backend";
 import { cardCookie, cardSecret } from "@/lib/card-cookie";
 import { clientKey, limiter } from "@/lib/ratelimit";
+import { appleWalletReady, googleWalletReady } from "@/lib/wallet";
 
 const headers = { "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" };
 const tooMany = limiter(30, 60_000);
@@ -21,7 +22,9 @@ export async function POST(request: Request, ctx: RouteContext<"/api/track/[toke
     const out = await res.json().catch(() => ({}));
     if (!res.ok) return Response.json({ error: "unavailable" }, { status: res.status, headers });
     // `device` goes back so the page can refill its own copy if the browser wiped it.
-    return Response.json({ ...out, device }, { headers: { ...headers, "Set-Cookie": cardCookie(device, request) } });
+    // `wallet` says which "Add to Wallet" buttons this server can serve.
+    const wallet = { apple: appleWalletReady(), google: googleWalletReady() };
+    return Response.json({ ...out, device, wallet }, { headers: { ...headers, "Set-Cookie": cardCookie(device, request) } });
   } catch {
     return Response.json({ error: "unavailable" }, { status: 502, headers });
   }

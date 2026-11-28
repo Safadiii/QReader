@@ -1,3 +1,4 @@
+import { problem } from "@/lib/problem";
 import { backend, staffSession, staffStore, SIGN_IN } from "@/lib/backend";
 
 /*
@@ -59,6 +60,7 @@ export async function POST(request: Request) {
     });
     if (res.status === 409) return json({ error: "That number is already used today." }, 409);
     if (res.status === 422) return json({ error: "Pick one of your branches." }, 422);
+    if (res.status === 402) return json({ error: await problem(res), plan: true }, 402);
     if (!res.ok) return json({ error: `Could not create the order (${res.status}).` }, 502);
     return json({ order: await res.json() }, 201);
   } catch {

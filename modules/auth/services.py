@@ -11,6 +11,7 @@ from database.schema import Store, User, UserRole
 from .passwords import DUMMY_HASH, hash_password, verify_password
 from .phone import normalize_phone
 from .schemas import SignupBody, StaffResponse
+from modules.billing.plans import start_trial
 
 MAX_FAILURES = 5
 LOCK_SECONDS = 15 * 60
@@ -33,6 +34,7 @@ class AuthService:
             name=user.name,
             phone=user.phone,
             role=user.role,
+            ui_language=user.ui_language,
         )
 
     def current(self, user_id) -> StaffResponse:
@@ -75,11 +77,13 @@ class AuthService:
             except (ZoneInfoNotFoundError, ValueError):
                 pass
         store = Store(name=body.store_name, timezone=zone)
+        start_trial(store)
         self.db.add(store)
         self.db.flush()
         user = User(
             store_id=store.id, name=body.name, phone=body.phone,
             password_hash=hash_password(body.password), role=UserRole.OWNER,
+            ui_language=body.language,
         )
         self.db.add(user)
         self.db.commit()

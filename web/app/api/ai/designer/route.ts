@@ -4,7 +4,7 @@ import { clientKey, limiter } from "@/lib/ratelimit";
 
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 const tooMany = limiter(15, 60_000);
-const THEMES = ["graphite", "amber", "espresso", "ocean", "forest", "plum", "wine", "paper"];
+const THEMES = ["alocup", "graphite", "amber", "espresso", "ocean", "forest", "plum", "wine", "paper"];
 const HEX = /^#[0-9a-fA-F]{6}$/;
 
 type Look = { theme?: string; brand_color?: string; card_color?: string; number_color?: string; why?: string };

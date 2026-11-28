@@ -69,11 +69,12 @@ function minutesSince(iso: string, now: number, lang: Lang) {
 /** 95 -> "1m" (en) / "1 dk" (tr), 6060 -> "1h 41m" / "1 sa 41 dk". */
 export function duration(seconds: number | null, lang: Lang = "en") {
   if (seconds === null) return "—";
-  const tr = lang === "tr";
+  const u = { tr: ["sn", "dk", "sa"], en: ["s", "m", "h"], ar: [" ث", " د", " س"] }[lang];
+  const gap = lang === "en" ? "" : " ";
   const mins = Math.round(seconds / 60);
-  if (mins < 1) return tr ? `${Math.round(seconds)} sn` : `${Math.round(seconds)}s`;
-  if (mins < 60) return tr ? `${mins} dk` : `${mins}m`;
-  return tr ? `${Math.floor(mins / 60)} sa ${mins % 60} dk` : `${Math.floor(mins / 60)}h ${mins % 60}m`;
+  if (mins < 1) return `${Math.round(seconds)}${gap}${u[0].trim()}`;
+  if (mins < 60) return `${mins}${gap}${u[1].trim()}`;
+  return `${Math.floor(mins / 60)}${gap}${u[2].trim()} ${mins % 60}${gap}${u[1].trim()}`;
 }
 
 const clock = (iso: string) =>

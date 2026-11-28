@@ -14,7 +14,7 @@ async function forward(request: Request, id: string, init: RequestInit) {
   const { storeId, userId } = auth.member;
   try {
     const res = await backend(`/stores/${storeId}/menu/items/${id}/photo?actor_id=${userId}`, init);
-    if (!res.ok) return json({ error: await problem(res) }, [403, 404, 413, 415].includes(res.status) ? res.status : 502);
+    if (!res.ok) return json({ error: await problem(res) }, [402, 403, 404, 413, 415].includes(res.status) ? res.status : 502);
     return json(await res.json());
   } catch {
     return json({ error: "Backend unreachable." }, 502);

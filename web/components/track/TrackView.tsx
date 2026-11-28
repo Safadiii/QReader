@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import {
   LINK_KINDS,
@@ -16,7 +17,7 @@ import { StampCard, type CardState } from "@/components/loyalty/StampCard";
 import { SaveStamps } from "@/components/loyalty/SaveStamps";
 import { deviceSecret, rememberDevice } from "@/lib/device";
 import { DeliveryPick } from "@/components/mobile/DeliveryPick";
-import { TurkishPlate } from "@/components/mobile/TurkishPlate";
+import { AloMini, type Pose } from "@/components/site/alocup/HeroDemo";
 import "./track.css";
 
 type Status = "pending" | "preparing" | "ready" | "collected" | "cancelled";
@@ -55,6 +56,15 @@ const PROBLEMS: Record<Problem, { tr: string; en: string }> = {
 };
 
 const STEPS: Status[] = ["pending", "preparing", "ready"];
+
+/** What Alo does on the slip while the order moves along. */
+const ALO: Record<Status, { frames: Pose[]; every: number }> = {
+  pending: { frames: ["wait", "check"], every: 1600 },
+  preparing: { frames: ["wait", "check"], every: 1600 },
+  ready: { frames: ["alert", "wait"], every: 260 },
+  collected: { frames: ["collect"], every: 1000 },
+  cancelled: { frames: ["wait"], every: 1000 },
+};
 
 type Reply = { order: Order } | { problem: Problem };
 
@@ -95,39 +105,11 @@ type Props = {
   token: string;
   /** Inside the dashboard's designer: no backend, the design arrives by postMessage. */
   preview?: boolean;
-  /** The website's try-it lab: a throwaway order that lives on the demo API, shown with the real order page. */
-  demo?: { id: string; lang: Language };
-  /** The website's showcase: a fixed order in one state, optionally with the car details a customer gave. */
-  sample?: { status: Status; shop: string; num: number; lang: Language; car?: { plate: string; color: string; model: string } };
 };
 
-/** A plain default look for demo orders. */
-export const demoDesign = (shop: string, lang: Language): Design => ({
-  store_id: "demo",
-  name: shop,
-  default_language: lang,
-  alert_sound: "pager",
-  alert_title_tr: null,
-  alert_text_tr: null,
-  alert_title_en: null,
-  alert_text_en: null,
-  ask_rating: false,
-  google_min_stars: 4,
-  google_review_url: null,
-  theme: "graphite",
-  brand_color: null,
-  card_color: null,
-  number_color: null,
-  links: {},
-  banner_url: null,
-  assets: {},
-});
-
-export function TrackView({ token, preview = false, demo, sample }: Props) {
-  /** Preview and demo never talk to the real backend. */
-  const inert = preview || !!demo || !!sample;
-  const demoId = demo?.id;
-  const demoLang = demo?.lang;
+export function TrackView({ token, preview = false }: Props) {
+  /** The dashboard preview never talks to the real backend. */
+  const inert = preview;
   const ringerRef = useRef<Ringer | null>(null);
 
   const [order, setOrder] = useState<Order | null>(null);
@@ -264,64 +246,6 @@ export function TrackView({ token, preview = false, demo, sample }: Props) {
     };
   }, [token, inert]);
 
-  /* Sample: a fixed order for the website's pictures. */
-  const sampleKey = sample ? `${sample.status}|${sample.shop}|${sample.num}|${sample.lang}` : null;
-  useEffect(() => {
-    if (!sample) return;
-    const id = setTimeout(() => {
-      setOrder({
-        storeName: sample.shop,
-        orderNumber: sample.num,
-        status: sample.status,
-        coming: false,
-        ringKey: "first",
-        rating: null,
-        design: demoDesign(sample.shop, sample.lang),
-      });
-      setPrintedAt((t) => t ?? new Date());
-    }, 0);
-    return () => clearTimeout(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- sampleKey stands for the fields used
-  }, [sampleKey]);
-
-  /* Demo: follow the throwaway order on the demo API. */
-  useEffect(() => {
-    if (!demoId || !demoLang) return;
-    let stopped = false;
-    let first = true;
-    const tick = async () => {
-      try {
-        const res = await fetch(`/api/demo/${demoId}${first ? "?seen=1" : ""}`, { cache: "no-store" });
-        first = false;
-        if (stopped) return;
-        if (!res.ok) {
-          setProblem("invalid");
-          return;
-        }
-        const b = await res.json();
-        setProblem(null);
-        setOrder({
-          storeName: b.shop,
-          orderNumber: b.num,
-          status: b.ready ? "ready" : "preparing",
-          coming: false,
-          ringKey: "first",
-          rating: null,
-          design: demoDesign(b.shop, demoLang),
-        });
-        setPrintedAt((t) => t ?? new Date());
-      } catch {
-        /* offline for a moment: try again */
-      }
-    };
-    void tick();
-    const iv = setInterval(tick, 1200);
-    return () => {
-      stopped = true;
-      clearInterval(iv);
-    };
-  }, [demoId, demoLang]);
-
   /* Once the order is ready and this page is on screen, tell the kitchen it was seen. */
   useEffect(() => {
     if (inert || order?.status !== "ready") return;
@@ -419,6 +343,7 @@ export function TrackView({ token, preview = false, demo, sample }: Props) {
   return (
     <main
       className="qt-stage"
+      lang={lang}
       data-status={order?.status}
       data-ringing={ringing}
       style={design ? designStyle(design) : undefined}
@@ -436,6 +361,7 @@ export function TrackView({ token, preview = false, demo, sample }: Props) {
             {order && copy && (
               <Receipt store={order.storeName} logo={logo} number={order.orderNumber} when={printedAt}>
                 <hr className="rc-rule" />
+                <AloMini className="qt-alo" frames={ALO[order.status].frames} every={ALO[order.status].every} />
                 <div className="qt-status" aria-live="polite">
                   {copy.main}
                 </div>
@@ -455,18 +381,6 @@ export function TrackView({ token, preview = false, demo, sample }: Props) {
 
           {!inert && order && ["pending", "preparing", "ready"].includes(order.status) && (
             <DeliveryPick token={token} lang={lang} />
-          )}
-
-          {sample?.car && order && (
-            <section className="dp" aria-label="car">
-              <div className="dp-done">
-                <div>
-                  <small>{sample.lang === "tr" ? "Arabama getirin" : "Bring it to my car"}</small>
-                  <TurkishPlate value={sample.car.plate} size="md" />
-                  <p>{sample.car.color} · {sample.car.model}</p>
-                </div>
-              </div>
-            </section>
           )}
 
           {/* "I'm coming" sits right above the stamp card so it is the first thing under the slip. */}
@@ -515,6 +429,36 @@ export function TrackView({ token, preview = false, demo, sample }: Props) {
             <div className="qt-loyalty">
               <StampCard card={card} lang={lang} />
               {/* Stamps follow the customer, not the browser: a phone number and a PIN. */}
+              {(inert || card.wallet?.apple || card.wallet?.google) && (
+                <div className="qt-wallets">
+                  {(inert || card.wallet?.apple) && (
+                    <a
+                      className="qt-wallet"
+                      href={inert ? undefined : `/api/track/${encodeURIComponent(token)}/wallet/apple`}
+                      aria-disabled={inert || undefined}
+                    >
+                      <WalletIcon />
+                      <span>
+                        <small>{lang === "tr" ? "Ekle" : "Add to"}</small>
+                        {lang === "tr" ? "Apple Cüzdan" : "Apple Wallet"}
+                      </span>
+                    </a>
+                  )}
+                  {(inert || card.wallet?.google) && (
+                    <a
+                      className="qt-wallet"
+                      href={inert ? undefined : `/api/track/${encodeURIComponent(token)}/wallet/google`}
+                      aria-disabled={inert || undefined}
+                    >
+                      <WalletIcon />
+                      <span>
+                        <small>{lang === "tr" ? "Kaydet" : "Save to"}</small>
+                        {lang === "tr" ? "Google Cüzdan" : "Google Wallet"}
+                      </span>
+                    </a>
+                  )}
+                </div>
+              )}
               {!inert && !card.phone_saved && <SaveStamps token={token} lang={lang} card={card} onDone={setCard} />}
             </div>
           )}
@@ -591,7 +535,7 @@ export function TrackView({ token, preview = false, demo, sample }: Props) {
           </footer>
 
           {open && design && (
-            <div className="qt-extras">
+            <div className="qt-extras" data-has={!!banner || links.length > 0}>
               {banner &&
                 (design.banner_url ? (
                   <a className="qt-banner" href={design.banner_url} target="_blank" rel="noreferrer">
@@ -618,6 +562,19 @@ export function TrackView({ token, preview = false, demo, sample }: Props) {
         </>
       )}
 
+      <Link className="qt-brand" href="/" aria-label="alocup">
+        <span>{lang === "tr" ? "Sizi arayan:" : "Calling you:"}</span>
+        <svg viewBox="0 0 1572 252" aria-hidden>
+          <g fill="currentColor">
+            <path fillRule="evenodd" transform="translate(0 4)" d="M0 240 87 0H191L280 240H184L176 216H99L90 240Z M127 142H153L140 96Z" />
+            <path transform="translate(294 4)" d="M0 0H91V151H190V240H0Z" />
+            <path transform="translate(498 4)" d="M140-4C52-4 0 29 0 120S52 244 140 244 280 211 280 120 228-4 140-4Z" />
+            <path transform="translate(792 4)" d="M265 45C237 14 199-4 145-4 57-4 0 44 0 120S57 244 145 244C198 244 238 225 265 194L201 145C188 160 174 168 153 168 126 168 108 148 108 120S126 72 153 72C174 72 188 80 201 95Z" />
+            <path transform="translate(1086 4)" d="M0 0H92V136C92 157 101 168 120 168S148 157 148 136V0H240V137C240 205 194 244 120 244S0 205 0 137Z" />
+            <path transform="translate(1340 4)" d="M0 0H115C192 0 232 37 232 88S192 174 115 174H90V240H0Z" />
+          </g>
+        </svg>
+      </Link>
     </main>
   );
 }
@@ -628,6 +585,15 @@ function BellIcon({ on }: { on: boolean }) {
       <path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z" />
       <path d="M10 20.5a2 2 0 0 0 4 0" />
       {!on && <path d="M4 4l16 16" />}
+    </svg>
+  );
+}
+
+function WalletIcon() {
+  return (
+    <svg className="qt-icon" viewBox="0 0 24 24" aria-hidden>
+      <rect x="3" y="6" width="18" height="13" rx="3" />
+      <path d="M3 10h18M15 14.5h3" />
     </svg>
   );
 }

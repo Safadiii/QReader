@@ -1,3 +1,4 @@
+import { problem } from "@/lib/problem";
 import { backend, staffAtLeast } from "@/lib/backend";
 
 const KINDS = new Set(["logo", "background", "banner"]);
@@ -14,7 +15,7 @@ async function forward(request: Request, kind: string, init: RequestInit) {
   try {
     const res = await backend(`/stores/${store}/assets/${kind}`, init);
     const body = await res.json().catch(() => ({}));
-    if (!res.ok) return json({ error: body.detail ?? `Request failed (${res.status}).` }, res.status);
+    if (!res.ok) return json({ error: typeof body.detail === "string" && body.detail.startsWith("plan_") ? await problem(new Response(JSON.stringify(body), { status: res.status })) : (body.detail ?? `Request failed (${res.status}).`) }, res.status);
     return json(body);
   } catch {
     return json({ error: "Backend unreachable." }, 502);

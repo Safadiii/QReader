@@ -11,7 +11,7 @@ export async function GET(request: Request) {
   const { storeId, userId, role } = auth.member;
   try {
     const res = await backend(`/stores/${storeId}/team?actor_id=${userId}`);
-    if (!res.ok) return json({ error: await problem(res) }, res.status === 403 ? 403 : 502);
+    if (!res.ok) return json({ error: await problem(res) }, res.status === 403 || res.status === 402 ? res.status : 502);
     return json({ members: await res.json(), me: userId, myRole: role });
   } catch {
     return json({ error: "Backend unreachable." }, 502);

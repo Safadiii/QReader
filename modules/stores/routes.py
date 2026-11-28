@@ -9,6 +9,8 @@ from database.init_db import get_db
 from .schemas import StoreSettingsBody, StoreSettingsResponse
 from .services import MAX_ASSET_BYTES, StoreService
 
+from modules.billing import plans
+
 router = APIRouter(prefix="/stores", tags=["Stores"])
 
 
@@ -19,7 +21,15 @@ def get_settings(store_id: UUID, db: Session = Depends(get_db)):
 
 @router.put("/{store_id}/settings", response_model=StoreSettingsResponse)
 def update_settings(store_id: UUID, body: StoreSettingsBody, db: Session = Depends(get_db)):
-    return StoreService(db).update_settings(store_id, body)
+    saved = StoreService(db).update_settings(store_id, body)
+    # The setup guide's "venue details" step: ticked by a real save from the dashboard.
+    from database.schema import Store
+
+    store = db.get(Store, store_id)
+    if store is not None and not (store.setup_state or {}).get("venue_saved"):
+        store.setup_state = {**(store.setup_state or {}), "venue_saved": True}
+        db.commit()
+    return saved
 
 
 @router.get("/{store_id}/assets/{kind}", response_class=Response)
@@ -38,6 +48,7 @@ def get_asset(store_id: UUID, kind: str, db: Session = Depends(get_db)):
 
 @router.put("/{store_id}/assets/{kind}", response_model=StoreSettingsResponse)
 async def put_asset(store_id: UUID, kind: str, request: Request, db: Session = Depends(get_db)):
+    plans.require(db, store_id, "branding")
     # Read at most one byte over the limit, so an oversized upload is refused early.
     data = b""
     async for chunk in request.stream():

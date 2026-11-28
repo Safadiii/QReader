@@ -17,6 +17,8 @@ export type CardState = {
   /** Saved to a phone number; only the end of it comes back, e.g. "+90 ••• 099". */
   phone_saved?: boolean;
   phone_hint?: string;
+  /** Which "Add to Wallet" buttons the server can serve (set by the order page's loyalty route). */
+  wallet?: { apple: boolean; google: boolean };
 };
 
 const CUP = "M5 8h12v6a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5V8zM17 10h1.5a2 2 0 0 1 0 4H17M9 3v2M13 3v2";

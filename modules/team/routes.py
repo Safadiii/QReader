@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from database.init_db import get_db
 from .schemas import MemberCreate, MemberUpdate, MemberWithPassword, TeamMember
 from .services import TeamService
+from modules.billing import plans
 
 # `actor_id` is the signed-in member, sent by the web app; the backend checks their role itself.
 router = APIRouter(prefix="/stores/{store_id}/team", tags=["Team"])
@@ -18,6 +19,7 @@ def list_team(store_id: UUID, actor_id: UUID, db: Session = Depends(get_db)):
 
 @router.post("", response_model=MemberWithPassword, status_code=201)
 def add_member(store_id: UUID, actor_id: UUID, body: MemberCreate, db: Session = Depends(get_db)):
+    plans.require_room(db, store_id, "staff")
     return TeamService(db).add(store_id, actor_id, body)
 
 
