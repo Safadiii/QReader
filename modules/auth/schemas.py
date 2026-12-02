@@ -11,6 +11,15 @@ class LoginBody(BaseModel):
     password: str = Field(min_length=1, max_length=200)
 
 
+class CodeRequestBody(BaseModel):
+    phone: str = Field(min_length=5, max_length=40)
+
+
+class CodeLoginBody(BaseModel):
+    phone: str = Field(min_length=5, max_length=40)
+    code: str = Field(pattern=r"^\d{6}$")
+
+
 class SignupBody(BaseModel):
     """A new business: its first store and the owner who runs it."""
     store_name: str = Field(min_length=1, max_length=150)

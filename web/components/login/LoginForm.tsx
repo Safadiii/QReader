@@ -15,6 +15,9 @@ function safeNext(next: string | null) {
   return next && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\") ? next : "/dashboard";
 }
 
+/** The WhatsApp code option stays hidden until the WhatsApp Business setup is done (NEXT_PUBLIC_WHATSAPP_LOGIN=1). */
+const CODE_LOGIN = process.env.NEXT_PUBLIC_WHATSAPP_LOGIN === "1";
+
 const PAID = new Set(["basic", "pro", "custom"]);
 
 /** The website and sign-in share one language choice. */
@@ -51,6 +54,14 @@ const T = {
   err429: { tr: "Çok fazla deneme. 15 dakika sonra tekrar deneyin.", en: "Too many attempts. Try again in 15 minutes.", ar: "محاولات كثيرة. حاول بعد 15 دقيقة." },
   errNet: { tr: "Sunucuya ulaşılamıyor. Tekrar deneyin.", en: "Can't reach the server. Try again.", ar: "تعذّر الوصول إلى الخادم. حاول مجدداً." },
   errAny: { tr: "Bir sorun oluştu. Tekrar deneyin.", en: "Something went wrong. Try again.", ar: "حدث خطأ. حاول مجدداً." },
+  viaCode: { tr: "WhatsApp koduyla giriş yap", en: "Sign in with a WhatsApp code", ar: "الدخول برمز واتساب" },
+  viaPass: { tr: "Şifreyle giriş yap", en: "Use my password instead", ar: "استخدم كلمة المرور" },
+  sendCode: { tr: "WhatsApp'a kod gönder", en: "Send code on WhatsApp", ar: "أرسل الرمز عبر واتساب" },
+  sentTo: { tr: "6 haneli kodu WhatsApp'a gönderdik. 10 dakika geçerli.", en: "We sent a 6-digit code to your WhatsApp. It works for 10 minutes.", ar: "أرسلنا رمزاً من 6 أرقام إلى واتساب. صالح لمدة 10 دقائق." },
+  code: { tr: "Kod", en: "Code", ar: "الرمز" },
+  resend: { tr: "Kodu tekrar gönder", en: "Send the code again", ar: "أعد إرسال الرمز" },
+  errCode: { tr: "Kod yanlış ya da süresi dolmuş.", en: "That code is wrong or has expired.", ar: "الرمز خاطئ أو منتهي الصلاحية." },
+  errSend: { tr: "Kod gönderilemedi. Biraz sonra tekrar deneyin.", en: "Could not send the code. Try again in a moment.", ar: "تعذّر إرسال الرمز. حاول بعد قليل." },
   short: { tr: "Şifre en az 10 karakter olmalı.", en: "Use a password of at least 10 characters.", ar: "استخدم كلمة مرور من 10 أحرف على الأقل." },
 } satisfies Record<string, Text>;
 
@@ -64,6 +75,9 @@ export function LoginForm({ initial = "signin" }: { initial?: "signin" | "signup
   const [busy, setBusy] = useState(false);
   const [mode, setMode] = useState(initial);
   const [phone, setPhone] = useState("");
+  // Sign-in by a code sent to the person's WhatsApp, as an alternative to the password.
+  const [viaCode, setViaCode] = useState(false);
+  const [codeSent, setCodeSent] = useState(false);
   const onPhone = useCallback((value: string) => setPhone(value), []);
   const signup = mode === "signup";
   const say = (x: Text) => x[lang];
@@ -86,9 +100,47 @@ export function LoginForm({ initial = "signin" }: { initial?: "signin" | "signup
     rememberSiteLang(l);
   };
 
+  const sendCode = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/auth/code/request", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone }),
+      });
+      if (res.ok) setCodeSent(true);
+      else setError(say(res.status === 429 ? T.err429 : res.status === 422 ? T.err422 : T.errSend));
+    } catch {
+      setError(say(T.errNet));
+    }
+    setBusy(false);
+  };
+
   const submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
+    if (!signup && viaCode) {
+      if (!codeSent) return void sendCode();
+      setBusy(true);
+      setError(null);
+      try {
+        const res = await fetch("/api/auth/code/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ phone, code: form.get("code") }),
+        });
+        if (res.ok) {
+          reloadTo(next);
+          return;
+        }
+        setError(say(res.status === 401 || res.status === 422 ? T.errCode : T.errAny));
+      } catch {
+        setError(say(T.errNet));
+      }
+      setBusy(false);
+      return;
+    }
     if (signup && String(form.get("password") ?? "").length < 10) return setError(say(T.short));
     setBusy(true);
     setError(null);
@@ -192,28 +244,56 @@ export function LoginForm({ initial = "signin" }: { initial?: "signin" | "signup
             </>
           )}
           <PhoneField key={mode} label={say(T.phone)} countryLabel={say(T.country)} onChange={onPhone} autoFocus={!signup} />
-          <label className="lg-field">
-            <span>
-              {say(T.password)}
-              {signup && <small> · {say(T.min)}</small>}
-            </span>
-            <input
-              name="password"
-              type="password"
-              dir="ltr"
-              autoComplete={signup ? "new-password" : "current-password"}
-              minLength={signup ? 10 : undefined}
-              required
-            />
-          </label>
+          {!signup && viaCode ? (
+            codeSent && (
+              <label className="lg-field">
+                <span>{say(T.code)}</span>
+                <input name="code" dir="ltr" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required autoFocus />
+                <small className="lg-note">{say(T.sentTo)}</small>
+              </label>
+            )
+          ) : (
+            <label className="lg-field">
+              <span>
+                {say(T.password)}
+                {signup && <small> · {say(T.min)}</small>}
+              </span>
+              <input
+                name="password"
+                type="password"
+                dir="ltr"
+                autoComplete={signup ? "new-password" : "current-password"}
+                minLength={signup ? 10 : undefined}
+                required
+              />
+            </label>
+          )}
 
           <p className="lg-error" role="alert">
             {error}
           </p>
 
           <button className="lg-submit" type="submit" disabled={busy}>
-            {busy ? "…" : signup ? say(T.signup) : say(T.signin)}
+            {busy ? "…" : signup ? say(T.signup) : viaCode && !codeSent ? say(T.sendCode) : say(T.signin)}
           </button>
+          {!signup && CODE_LOGIN && (
+            <button
+              className="lg-alt"
+              type="button"
+              onClick={() => {
+                setViaCode((v) => !v);
+                setCodeSent(false);
+                setError(null);
+              }}
+            >
+              {viaCode ? say(T.viaPass) : say(T.viaCode)}
+            </button>
+          )}
+          {!signup && viaCode && codeSent && (
+            <button className="lg-alt" type="button" disabled={busy} onClick={() => void sendCode()}>
+              {say(T.resend)}
+            </button>
+          )}
         </form>
         <Link className="lg-back" href="/">
           {say(T.back)}

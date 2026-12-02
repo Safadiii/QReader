@@ -76,7 +76,7 @@ export type HomeCopy = {
   };
   faq: { eyebrow: string; h2: string; items: { q: string; a: string }[] };
   cafe: Ticket & { form: { cafe: string; phone: string; city: string; cities: string[]; send: string; done: string; demo: string } };
-  foot: { tag: string; login: string; dashboard: string };
+  foot: { tag: string; login: string; dashboard: string; wa: string; waMsg: string };
   free: string;
   menuSec: {
     eyebrow: string;
@@ -91,17 +91,27 @@ export type HomeCopy = {
     demo: string;
   };
   loyaltySec: { eyebrow: string; demoNote: string; reward: string };
-  rail: {
+  signal: {
     eyebrow: string;
-    h2: string;
-    p: [string, string];
-    replay: string;
-    ring: string;
-    reset: string;
-    slip: string;
-    stamp: [string, string];
+    h2: [string, string];
+    p: string;
+    send: string;
+    again: string;
+    caption: string;
+    line: string;
+    ways: [string, string, string];
+    cupLabel: string;
+    phoneLabel: string;
+    alo: string;
+    cafe: string;
+    order: string;
+    item: string;
+    where: string;
+    status: [string, string];
+    msg: [string, string];
     notif: [string, string];
-    note: string;
+    reply: string;
+    live: string;
   };
 };
 
@@ -260,7 +270,7 @@ const en: HomeCopy = {
     stub: ["Book a demo", "15 min"],
     form: { cafe: "Café name", phone: "Phone", city: "City", cities: ["Istanbul", "Ankara", "Izmir", "Other"], send: "Call me back", done: "Thanks. We'll call you. Alo!", demo: "Setup same day" },
   },
-  foot: { tag: "We'll call you.", login: "Café login", dashboard: "Dashboard" },
+  foot: { tag: "We'll call you.", login: "Café login", dashboard: "Dashboard", wa: "Text us on WhatsApp", waMsg: "Hi alocup! I'd like to know more." },
   free: "FREE",
   menuSec: {
     eyebrow: "Digital menu",
@@ -279,7 +289,28 @@ const en: HomeCopy = {
     demo: "Demo menu",
   },
   loyaltySec: { eyebrow: "Loyalty card", demoNote: "Demo card. It doesn't change anyone's real stamps.", reward: "Free coffee" },
-  rail: { eyebrow: "Pickup rail", h2: "From rush to ready.", p: ["Three ways to order. One calm counter.", "We'll call when it's your turn."], replay: "Replay arrivals", ring: "Ring order #07", reset: "Reset", slip: "Order slip", stamp: ["ALO!", "READY TO COLLECT"], notif: ["Alo! Order #07 is ready.", "Collect it at the counter."], note: "Illustration with sample orders" },
+  signal: {
+    eyebrow: "The Alo Signal",
+    h2: ["One little Alo.", "And they know."],
+    p: "From the coffee on your counter to the phone in their pocket.",
+    send: "Send an Alo",
+    again: "Send another Alo",
+    caption: "Sample order · tap to preview",
+    line: "A calmer counter starts with one little Alo.",
+    ways: ["Counter", "Car", "Table"],
+    cupLabel: "At your counter.",
+    phoneLabel: "In their pocket.",
+    alo: "alo!",
+    cafe: "Kahve Durağı",
+    order: "Order",
+    item: "Latte",
+    where: "Counter",
+    status: ["Being prepared", "Ready for pickup"],
+    msg: ["Take a seat. We'll give you an Alo.", "Your latte is waiting at the counter."],
+    notif: ["ALOCUP · JUST NOW", "Your latte's ready."],
+    reply: "On my way ✓",
+    live: "Alo sent. The guest's phone says: your latte's ready.",
+  },
 };
 
 const tr: HomeCopy = {
@@ -437,7 +468,7 @@ const tr: HomeCopy = {
     stub: ["Demo iste", "15 dk"],
     form: { cafe: "Kafe adı", phone: "Telefon", city: "Şehir", cities: ["İstanbul", "Ankara", "İzmir", "Diğer"], send: "Beni arayın", done: "Teşekkürler. Sizi arayacağız. Alo!", demo: "Aynı gün kurulum" },
   },
-  foot: { tag: "Biz sizi ararız.", login: "Kafe girişi", dashboard: "Panel" },
+  foot: { tag: "Biz sizi ararız.", login: "Kafe girişi", dashboard: "Panel", wa: "WhatsApp'tan yazın", waMsg: "Merhaba alocup! Daha fazla bilgi almak istiyorum." },
   free: "BEDAVA",
   menuSec: {
     eyebrow: "Dijital menü",
@@ -456,7 +487,28 @@ const tr: HomeCopy = {
     demo: "Demo menü",
   },
   loyaltySec: { eyebrow: "Sadakat kartı", demoNote: "Demo kart. Kimsenin gerçek damgalarını değiştirmez.", reward: "Bedava kahve" },
-  rail: { eyebrow: "Teslim rayı", h2: "Telaştan hazıra.", p: ["Üç sipariş yolu. Tek, sakin bir tezgâh.", "Sıranız gelince biz ararız."], replay: "Gelişleri tekrar oynat", ring: "#07 siparişini çaldır", reset: "Sıfırla", slip: "Sipariş fişi", stamp: ["ALO!", "TESLİME HAZIR"], notif: ["Alo! #07 siparişiniz hazır.", "Kasadan alabilirsiniz."], note: "Örnek siparişlerle illüstrasyon" },
+  signal: {
+    eyebrow: "Alo Sinyali",
+    h2: ["Küçük bir Alo.", "Ve haberleri olur."],
+    p: "Tezgâhınızdaki kahveden, onların cebindeki telefona.",
+    send: "Alo gönder",
+    again: "Bir Alo daha gönder",
+    caption: "Örnek sipariş · denemek için dokunun",
+    line: "Daha sakin bir tezgâh, küçük bir Alo ile başlar.",
+    ways: ["Tezgâh", "Araba", "Masa"],
+    cupLabel: "Tezgâhınızda.",
+    phoneLabel: "Onların cebinde.",
+    alo: "alo!",
+    cafe: "Kahve Durağı",
+    order: "Sipariş",
+    item: "Latte",
+    where: "Tezgâh",
+    status: ["Hazırlanıyor", "Teslime hazır"],
+    msg: ["Oturun. Size bir Alo vereceğiz.", "Latte'niz tezgâhta bekliyor."],
+    notif: ["ALOCUP · ŞİMDİ", "Latte'niz hazır."],
+    reply: "Geliyorum ✓",
+    live: "Alo gönderildi. Misafirin telefonunda: latte'niz hazır.",
+  },
 };
 
 const ar: HomeCopy = {
@@ -614,7 +666,7 @@ const ar: HomeCopy = {
     stub: ["احجز عرضاً", "15 د"],
     form: { cafe: "اسم المقهى", phone: "الهاتف", city: "المدينة", cities: ["إسطنبول", "أنقرة", "إزمير", "أخرى"], send: "اتصلوا بي", done: "شكراً. سنتصل بك. ألو!", demo: "إعداد في اليوم نفسه" },
   },
-  foot: { tag: "سنتصل بك.", login: "دخول المقهى", dashboard: "لوحة التحكم" },
+  foot: { tag: "سنتصل بك.", login: "دخول المقهى", dashboard: "لوحة التحكم", wa: "راسلنا على واتساب", waMsg: "مرحباً alocup! أريد معرفة المزيد." },
   free: "مجاناً",
   menuSec: {
     eyebrow: "القائمة الرقمية",
@@ -633,7 +685,28 @@ const ar: HomeCopy = {
     demo: "قائمة تجريبية",
   },
   loyaltySec: { eyebrow: "بطاقة الولاء", demoNote: "بطاقة تجريبية. لا تغيّر أختام أي ضيف حقيقي.", reward: "قهوة مجانية" },
-  rail: { eyebrow: "سكة الاستلام", h2: "من الزحمة إلى الجاهزية.", p: ["ثلاث طرق للطلب. كاونتر واحد هادئ.", "سنتصل بك عندما يحين دورك."], replay: "أعد مشهد الوصول", ring: "رنّ الطلب #07", reset: "إعادة", slip: "إيصال الطلب", stamp: ["ألو!", "جاهز للاستلام"], notif: ["ألو! الطلب #07 جاهز.", "استلمه من الكاونتر."], note: "رسم توضيحي بطلبات تجريبية" },
+  signal: {
+    eyebrow: "إشارة ألو",
+    h2: ["ألو صغيرة.", "وهم يعرفون."],
+    p: "من القهوة على كاونترك إلى الهاتف في جيبهم.",
+    send: "أرسل ألو",
+    again: "أرسل ألو أخرى",
+    caption: "طلب تجريبي · اضغط للمعاينة",
+    line: "كاونتر أهدأ يبدأ بألو صغيرة.",
+    ways: ["الكاونتر", "السيارة", "الطاولة"],
+    cupLabel: "على الكاونتر.",
+    phoneLabel: "في جيبهم.",
+    alo: "ألو!",
+    cafe: "Kahve Durağı",
+    order: "طلب",
+    item: "لاتيه",
+    where: "الكاونتر",
+    status: ["قيد التحضير", "جاهز للاستلام"],
+    msg: ["تفضّل بالجلوس. سنرسل لك ألو.", "لاتيهك بانتظارك على الكاونتر."],
+    notif: ["ALOCUP · الآن", "لاتيهك جاهز."],
+    reply: "في الطريق ✓",
+    live: "أُرسلت ألو. على هاتف الضيف: لاتيهك جاهز.",
+  },
 };
 
 export const HOME_COPY: Record<HomeLang, HomeCopy> = { en, tr, ar };

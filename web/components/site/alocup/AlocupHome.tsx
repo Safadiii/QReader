@@ -3,10 +3,10 @@
 import { useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { gsap, MQ, ScrollTrigger, useGsap } from "@/lib/gsap";
-import { CURRENCY, FEATURED, PRICES, demoHref, signupHref, type PlanId } from "@/lib/site";
+import { CURRENCY, FEATURED, PRICES, demoHref, signupHref, waHref, type PlanId } from "@/lib/site";
 import { HOME_COPY, HOME_LANGS, HOME_LANG_COOKIE, type HomeCopy, type HomeLang } from "./copy";
 import { AloMini, AloSwap, CheckGlyph, HeroDemo, POSES, poseSrc, useSlider, type Pose } from "./HeroDemo";
-import { PickupRail } from "./PickupRail";
+import { AloSignal } from "./AloSignal";
 import "./alocup.css";
 
 /* The ALO / CUP letterforms from the brand kit (filled paths, no font). */
@@ -170,11 +170,16 @@ export function AlocupHome({ lang }: { lang: HomeLang }) {
 
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
-    // TODO: send the lead somewhere (WhatsApp / email / API). For now it only confirms on screen.
+    // The lead goes to our WhatsApp Business chat, ready typed. Without a number it only confirms on screen.
+    const f = new FormData(e.currentTarget as HTMLFormElement);
+    const link = waHref(`alocup demo: ${f.get("cafe")} · ${f.get("phone")} · ${f.get("city")}`);
+    if (link) window.open(link, "_blank", "noopener");
     setSent(true);
   };
 
   const close = () => setMenu(false);
+  // "Text us on WhatsApp": a chat with a ready-typed first message, hidden until a number is set.
+  const waText = waHref(t.foot.waMsg);
 
   return (
     <div className="alo-site" ref={root} lang={lang} dir={rtl ? "rtl" : "ltr"} data-lang={lang} onKeyDown={onMenuKey}>
@@ -411,13 +416,18 @@ export function AlocupHome({ lang }: { lang: HomeLang }) {
                   <button className="btn ink" type="submit">{t.cafe.form.send}</button>
                   <p className="done" role="status">{sent ? t.cafe.form.done : ""}</p>
                 </form>
+                {waText && (
+                  <a className="btn line wa-text" href={waText} target="_blank" rel="noopener noreferrer">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.2 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.2-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.2.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.1 1 2.1 1.3 2.4 1.5.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.6-.1l2 1c.3.1.5.2.5.3.1.1.1.6-.1 1.2Z"/></svg> {t.foot.wa}
+                  </a>
+                )}
               </div>
             </article>
           </div>
         </section>
 
-        {/* ---------------- 9. closing scene: the pickup rail */}
-        <PickupRail t={t} rtl={rtl} />
+        {/* ---------------- 9. closing scene: the Alo Signal */}
+        <AloSignal t={t} rtl={rtl} />
       </main>
 
       <footer>
@@ -434,7 +444,10 @@ export function AlocupHome({ lang }: { lang: HomeLang }) {
           </svg>
           <div className="foot-row">
             <span>alocup.com · {t.foot.tag}</span>
-            <span><a href="/login">{t.foot.login}</a> · <a href="/dashboard">{t.foot.dashboard}</a></span>
+            <span>
+              {waText && <><a href={waText} target="_blank" rel="noopener noreferrer">{t.foot.wa}</a> · </>}
+              <a href="/login">{t.foot.login}</a> · <a href="/dashboard">{t.foot.dashboard}</a>
+            </span>
           </div>
         </div>
       </footer>

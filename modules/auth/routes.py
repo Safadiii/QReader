@@ -4,7 +4,8 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
 from database.init_db import get_db
-from .schemas import LanguageBody, LoginBody, SignupBody, StaffResponse
+from .codes import check_code, request_code
+from .schemas import CodeLoginBody, CodeRequestBody, LanguageBody, LoginBody, SignupBody, StaffResponse
 from .services import AuthService
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
@@ -14,6 +15,19 @@ router = APIRouter(prefix="/auth", tags=["Auth"])
 def login(body: LoginBody, db: Session = Depends(get_db)):
     """Checks a staff member's password. The web app keeps the session, not this API."""
     return AuthService(db).login(body.phone, body.password)
+
+
+@router.post("/code/request", status_code=202)
+def code_request(body: CodeRequestBody, db: Session = Depends(get_db)):
+    """Sends a one-time sign-in code on WhatsApp. The answer is the same for every number."""
+    request_code(db, body.phone)
+    return {"sent": True}
+
+
+@router.post("/code/login", response_model=StaffResponse)
+def code_login(body: CodeLoginBody, db: Session = Depends(get_db)):
+    """Signs a member in with the code from WhatsApp. The web app keeps the session."""
+    return AuthService(db)._response(check_code(db, body.phone, body.code))
 
 
 @router.post("/signup", response_model=StaffResponse, status_code=201)

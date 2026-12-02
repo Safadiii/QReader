@@ -238,6 +238,30 @@
   cursor: default;
 }
 
+.lg-alt {
+  border: 0;
+  background: none;
+  color: var(--graphite);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  padding: 6px;
+}
+
+.lg-alt:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.lg-note {
+  color: var(--muted, #6b6770);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
 .lg-card :is(input, button):focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 2px;
