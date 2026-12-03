@@ -1,0 +1,10 @@
+.git
+.venv
+web
+ios
+tests
+__pycache__
+*.pyc
+.env
+.env.*
+.claude

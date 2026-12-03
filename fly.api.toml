@@ -1,0 +1,32 @@
+# Backend on Fly.io. Deploy from the repo root:  fly deploy -c fly.api.toml
+# "alocup-api" must be unique on Fly; if it is taken, change it here and in web/fly.toml (QREADER_API_URL).
+app = "alocup-api"
+primary_region = "fra" # Frankfurt: close to Turkey and the Gulf
+
+[build]
+  dockerfile = "Dockerfile.api"
+
+[env]
+  QR_TTL_MINUTES = "1440"
+  TRACKING_BASE_URL = "https://alocup.com/track"
+  ALOCUP_ENV = "production"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  # Free-tier setting: the machine stops when idle and wakes on the next request (a few seconds slower).
+  # Before real cafés use it, set min_machines_running = 1 so the first ring is never late.
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [[http_service.checks]]
+    method = "GET"
+    path = "/health"
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "20s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"
