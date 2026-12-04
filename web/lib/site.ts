@@ -15,7 +15,7 @@ export const signupHref = (plan: string, lang?: string) => `/signup?plan=${plan}
  * (digits with country code, e.g. "905321234567"). While it's empty every WhatsApp button stays hidden
  * and "Demo" falls back to email.
  */
-export const SUPPORT = { whatsapp: process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? "", phone: "", email: "hello@qreader.app" };
+export const SUPPORT = { whatsapp: process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? "", phone: "", email: "hello@alocup.com" };
 
 /** wa.me link with a ready-typed first message, or null while no number is set. */
 export const waHref = (text: string) =>
