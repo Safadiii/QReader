@@ -24,3 +24,6 @@ export const waHref = (text: string) =>
 /** "Book a demo": WhatsApp when we have a number (what Turkish owners use), email otherwise. */
 export const demoHref = (text: string, subject: string) =>
   waHref(text) ?? `mailto:${SUPPORT.email}?subject=${encodeURIComponent(subject)}`;
+
+/** Social profiles for the footer. Leave a link empty until it exists: the icon shows but isn't clickable. */
+export const SOCIAL = { instagram: "", tiktok: "" };

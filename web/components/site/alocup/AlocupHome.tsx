@@ -7,17 +7,9 @@ import { CURRENCY, FEATURED, PRICES, demoHref, signupHref, waHref, type PlanId }
 import { HOME_COPY, HOME_LANGS, HOME_LANG_COOKIE, type HomeCopy, type HomeLang } from "./copy";
 import { AloMini, AloSwap, CheckGlyph, HeroDemo, POSES, poseSrc, useSlider, type Pose } from "./HeroDemo";
 import { AloSignal } from "./AloSignal";
+import { SiteFooter } from "./SiteFooter";
+import { L } from "./marks";
 import "./alocup.css";
-
-/* The ALO / CUP letterforms from the brand kit (filled paths, no font). */
-const L = {
-  A: "M0 240 87 0H191L280 240H184L176 216H99L90 240Z M127 142H153L140 96Z",
-  L: "M0 0H91V151H190V240H0Z",
-  O: "M140-4C52-4 0 29 0 120S52 244 140 244 280 211 280 120 228-4 140-4Z",
-  C: "M265 45C237 14 199-4 145-4 57-4 0 44 0 120S57 244 145 244C198 244 238 225 265 194L201 145C188 160 174 168 153 168 126 168 108 148 108 120S126 72 153 72C174 72 188 80 201 95Z",
-  U: "M0 0H92V136C92 157 101 168 120 168S148 157 148 136V0H240V137C240 205 194 244 120 244S0 205 0 137Z",
-  P: "M0 0H115C192 0 232 37 232 88S192 174 115 174H90V240H0Z",
-};
 
 const PLAN_ORDER: PlanId[] = ["free", "basic", "pro", "custom"];
 
@@ -430,27 +422,7 @@ export function AlocupHome({ lang }: { lang: HomeLang }) {
         <AloSignal t={t} rtl={rtl} />
       </main>
 
-      <footer>
-        <div className="wrap">
-          <svg className="bigmark" viewBox="0 -4 780 540" role="img" aria-label="alocup">
-            <g fill="currentColor">
-              <path fillRule="evenodd" transform="translate(0 4)" d={L.A} />
-              <path transform="translate(294 4)" d={L.L} />
-              <path transform="translate(498 4)" d={L.O} />
-              <path transform="translate(0 290)" d={L.C} />
-              <path transform="translate(294 290)" d={L.U} />
-              <path transform="translate(548 290)" d={L.P} />
-            </g>
-          </svg>
-          <div className="foot-row">
-            <span>alocup.com · {t.foot.tag}</span>
-            <span>
-              {waText && <><a href={waText} target="_blank" rel="noopener noreferrer">{t.foot.wa}</a> · </>}
-              <a href="/login">{t.foot.login}</a> · <a href="/dashboard">{t.foot.dashboard}</a>
-            </span>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter lang={lang} />
     </div>
   );
 }

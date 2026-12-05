@@ -252,7 +252,7 @@ export const AR: Record<string, string> = {
   "QR not scanned": "لم يُمسح رمز QR",
   "QR scanned": "مُسح رمز QR",
   "Rating after pickup": "التقييم بعد الاستلام",
-  "Reach us on WhatsApp or by phone.": "تواصل معنا عبر واتساب أو الهاتف.",
+  "Reach us on WhatsApp or by email.": "تواصل معنا عبر واتساب أو البريد الإلكتروني.",
   "Reading…": "جارٍ القراءة…",
   "Recent rewards": "آخر المكافآت",
   Remove: "إزالة",

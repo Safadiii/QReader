@@ -76,7 +76,30 @@ export type HomeCopy = {
   };
   faq: { eyebrow: string; h2: string; items: { q: string; a: string }[] };
   cafe: Ticket & { form: { cafe: string; phone: string; city: string; cities: string[]; send: string; done: string; demo: string } };
-  foot: { tag: string; login: string; dashboard: string; wa: string; waMsg: string };
+  foot: {
+    tag: string;
+    login: string;
+    dashboard: string;
+    wa: string;
+    waMsg: string;
+    blurb: string;
+    follow: string;
+    product: string;
+    company: string;
+    legal: string;
+    how: string;
+    order: string;
+    menu: string;
+    loyalty: string;
+    pricing: string;
+    contact: string;
+    demo: string;
+    privacy: string;
+    terms: string;
+    refunds: string;
+    copy: string;
+    place: string;
+  };
   free: string;
   menuSec: {
     eyebrow: string;
@@ -270,7 +293,7 @@ const en: HomeCopy = {
     stub: ["Book a demo", "15 min"],
     form: { cafe: "Café name", phone: "Phone", city: "City", cities: ["Istanbul", "Ankara", "Izmir", "Other"], send: "Call me back", done: "Thanks. We'll call you. Alo!", demo: "Setup same day" },
   },
-  foot: { tag: "We'll call you.", login: "Café login", dashboard: "Dashboard", wa: "Text us on WhatsApp", waMsg: "Hi alocup! I'd like to know more." },
+  foot: { tag: "We'll call you.", login: "Café login", dashboard: "Dashboard", wa: "Text us on WhatsApp", waMsg: "Hi alocup! I'd like to know more.", blurb: "A pager alternative for cafés: guests scan, sit, and their phone rings when the order is ready.", follow: "Follow us", product: "Product", company: "Company", legal: "Legal", how: "How it works", order: "Ways to order", menu: "Digital menu", loyalty: "Loyalty card", pricing: "Pricing", contact: "Contact", demo: "Book a demo", privacy: "Privacy", terms: "Terms", refunds: "Cancellation and refunds", copy: "© 2026 Alocup. All rights reserved.", place: "Turkey" },
   free: "FREE",
   menuSec: {
     eyebrow: "Digital menu",
@@ -468,7 +491,7 @@ const tr: HomeCopy = {
     stub: ["Demo iste", "15 dk"],
     form: { cafe: "Kafe adı", phone: "Telefon", city: "Şehir", cities: ["İstanbul", "Ankara", "İzmir", "Diğer"], send: "Beni arayın", done: "Teşekkürler. Sizi arayacağız. Alo!", demo: "Aynı gün kurulum" },
   },
-  foot: { tag: "Biz sizi ararız.", login: "Kafe girişi", dashboard: "Panel", wa: "WhatsApp'tan yazın", waMsg: "Merhaba alocup! Daha fazla bilgi almak istiyorum." },
+  foot: { tag: "Biz sizi ararız.", login: "Kafe girişi", dashboard: "Panel", wa: "WhatsApp'tan yazın", waMsg: "Merhaba alocup! Daha fazla bilgi almak istiyorum.", blurb: "Kafeler için çağrı cihazına alternatif: misafir okutur, oturur, siparişi hazır olunca telefonu çalar.", follow: "Bizi takip edin", product: "Ürün", company: "Şirket", legal: "Yasal", how: "Nasıl çalışır", order: "Sipariş yolları", menu: "Dijital menü", loyalty: "Sadakat kartı", pricing: "Fiyatlar", contact: "İletişim", demo: "Demo ayarla", privacy: "Gizlilik", terms: "Kullanım koşulları", refunds: "İptal ve iade", copy: "© 2026 Alocup. Tüm hakları saklıdır.", place: "Türkiye" },
   free: "BEDAVA",
   menuSec: {
     eyebrow: "Dijital menü",
@@ -666,7 +689,7 @@ const ar: HomeCopy = {
     stub: ["احجز عرضاً", "15 د"],
     form: { cafe: "اسم المقهى", phone: "الهاتف", city: "المدينة", cities: ["إسطنبول", "أنقرة", "إزمير", "أخرى"], send: "اتصلوا بي", done: "شكراً. سنتصل بك. ألو!", demo: "إعداد في اليوم نفسه" },
   },
-  foot: { tag: "سنتصل بك.", login: "دخول المقهى", dashboard: "لوحة التحكم", wa: "راسلنا على واتساب", waMsg: "مرحباً alocup! أريد معرفة المزيد." },
+  foot: { tag: "سنتصل بك.", login: "دخول المقهى", dashboard: "لوحة التحكم", wa: "راسلنا على واتساب", waMsg: "مرحباً alocup! أريد معرفة المزيد.", blurb: "بديل لجهاز النداء في المقاهي: يمسح الضيف الرمز ويجلس، ويرنّ هاتفه عندما يصبح طلبه جاهزاً.", follow: "تابعنا", product: "المنتج", company: "الشركة", legal: "قانوني", how: "كيف يعمل", order: "طرق الطلب", menu: "القائمة الرقمية", loyalty: "بطاقة الولاء", pricing: "الأسعار", contact: "تواصل معنا", demo: "احجز عرضاً تجريبياً", privacy: "الخصوصية", terms: "الشروط", refunds: "الإلغاء والاسترداد", copy: "© 2026 Alocup. جميع الحقوق محفوظة.", place: "تركيا" },
   free: "مجاناً",
   menuSec: {
     eyebrow: "القائمة الرقمية",

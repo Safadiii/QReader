@@ -28,13 +28,12 @@ export function HelpView() {
       <section className="fm-card">
         <h2>{t("Bir insanla konuş", "Talk to a person")}</h2>
         <p className="fm-help">
-          {wa || SUPPORT.phone
-            ? t("Bize WhatsApp'tan veya telefonla ulaşabilirsin.", "Reach us on WhatsApp or by phone.")
+          {wa
+            ? t("Bize WhatsApp'tan veya e-posta ile ulaşabilirsin.", "Reach us on WhatsApp or by email.")
             : t("Destek numarası yakında burada olacak. O zamana kadar e-posta ile yazabilirsin.", "Our support number will appear here soon. Until then, email us.")}
         </p>
         <div className="hp-contact">
           {wa && <a className="fm-primary hp-btn" href={`https://wa.me/${wa}`} target="_blank" rel="noreferrer">WhatsApp</a>}
-          {SUPPORT.phone && <a className="fm-ghost hp-btn" href={`tel:${SUPPORT.phone}`}>{SUPPORT.phone}</a>}
           <a className="fm-ghost hp-btn" href={`mailto:${SUPPORT.email}?subject=alocup`}>{SUPPORT.email}</a>
         </div>
       </section>
