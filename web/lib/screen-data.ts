@@ -7,10 +7,13 @@ const SHOWABLE = new Set(["pending", "preparing", "ready"]);
 const json = (body: unknown, status = 200) =>
   Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 
-/** The order the till (iPad) screen should show right now: the store's newest one, with its QR. */
+/**
+ * The order the till (iPad) screen should show right now: the newest one the cashier typed, with its QR.
+ * Phone orders (menu, table, car) are left out, so one arriving never pushes the counter's QR off the screen.
+ */
 export async function loadDisplay(storeId: string, request: Request, branchId: string | null = null) {
   try {
-    const ordersRes = await backend(`/orders/?store_id=${storeId}${branchId ? `&branch_id=${branchId}` : ""}`);
+    const ordersRes = await backend(`/orders/?store_id=${storeId}&counter_only=true${branchId ? `&branch_id=${branchId}` : ""}`);
     if (!ordersRes.ok) return json({ error: `Orders request failed (${ordersRes.status}).` }, 502);
     const orders = (await ordersRes.json()) as BackendOrder[];
     const order = orders[0];

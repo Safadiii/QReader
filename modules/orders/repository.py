@@ -2,10 +2,10 @@ import uuid
 from datetime import date
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import exists, select
 from sqlalchemy.orm import Session, selectinload
 
-from database.schema import Store, Order, OrderRating, OrderStatusHistory
+from database.schema import MobileOrder, Store, Order, OrderRating, OrderStatusHistory
 
 class OrderRepository:
     def __init__(self, db: Session):
@@ -17,10 +17,13 @@ class OrderRepository:
     def get_by_id(self, order_id: uuid.UUID) -> Order | None:
         return self.db.get(Order, order_id)
 
-    def get_all(self, store_id: uuid.UUID, branch_id: uuid.UUID | None = None):
+    def get_all(self, store_id: uuid.UUID, branch_id: uuid.UUID | None = None, counter_only: bool = False):
         statement = select(Order).where(Order.store_id == store_id)
         if branch_id is not None:
             statement = statement.where(Order.branch_id == branch_id)
+        if counter_only:
+            # Orders the cashier typed. Phone orders (menu, table, car) have a mobile_orders row.
+            statement = statement.where(~exists().where(MobileOrder.order_id == Order.id))
         statement = statement.order_by(Order.created_at.desc()).limit(100)
         return self.db.scalars(statement).all()
 

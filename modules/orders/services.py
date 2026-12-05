@@ -73,8 +73,8 @@ class OrderService:
 
         return order
 
-    def get_orders(self, store_id: uuid.UUID, branch_id: uuid.UUID | None = None):
-        return self.repository.get_all(store_id, branch_id)
+    def get_orders(self, store_id: uuid.UUID, branch_id: uuid.UUID | None = None, counter_only: bool = False):
+        return self.repository.get_all(store_id, branch_id, counter_only)
 
     def update_status(
         self, order_id: uuid.UUID, new_status: OrderStatus, store_id: uuid.UUID | None = None
