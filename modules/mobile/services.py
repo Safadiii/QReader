@@ -58,7 +58,7 @@ class MobileService:
         if row is None:
             return MobileSettingsResponse(
                 store_id=store_id, enabled=False, collect_enabled=True, car_enabled=False,
-                table_enabled=False, table_count=0, hours_mode="always", opens="08:00", closes="22:00",
+                table_enabled=False, ask_counter=False, table_count=0, hours_mode="always", opens="08:00", closes="22:00",
             )
         return MobileSettingsResponse.model_validate(row, from_attributes=True)
 
@@ -88,6 +88,10 @@ class MobileService:
         s = self.get_settings(order.store_id)
         row = self.db.get(OrderDelivery, order.id)
         on = s.enabled and self._open_now(order.store_id, s)
+        # An order the cashier typed has no mobile_orders row. Unless the café asks counter customers
+        # too, they get no choice: they just collect.
+        if not s.ask_counter and self.db.get(MobileOrder, order.id) is None:
+            on = False
         return DeliveryState(
             available=on and (s.collect_enabled or s.car_enabled or s.table_enabled),
             collect=on and s.collect_enabled,

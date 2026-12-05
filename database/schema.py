@@ -680,6 +680,8 @@ class MobileOrderSettings(Base):
     collect_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("TRUE"))
     car_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("FALSE"))
     table_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("FALSE"))
+    # Ask customers who ordered at the counter how they want it too (off: they just collect).
+    ask_counter: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("FALSE"))
     # How many tables there are, to print a QR for each (0 = not set).
     table_count: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
     # "always", or "custom" with opens/closes as HH:MM in the store's timezone.

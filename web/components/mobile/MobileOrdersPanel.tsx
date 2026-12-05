@@ -11,6 +11,7 @@ type Settings = {
   collect_enabled: boolean;
   car_enabled: boolean;
   table_enabled: boolean;
+  ask_counter: boolean;
   table_count: number;
   hours_mode: "always" | "custom";
   opens: string;
@@ -45,8 +46,8 @@ export function MobileOrdersPanel() {
       const res = await fetch("/api/kitchen/mobile-orders", { cache: "no-store" });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(body.error ?? "Could not load.");
-      const { enabled, collect_enabled, car_enabled, table_enabled, table_count, hours_mode, opens, closes } = body;
-      const s = { enabled, collect_enabled, car_enabled, table_enabled, table_count, hours_mode, opens, closes };
+      const { enabled, collect_enabled, car_enabled, table_enabled, ask_counter, table_count, hours_mode, opens, closes } = body;
+      const s = { enabled, collect_enabled, car_enabled, table_enabled, ask_counter: Boolean(ask_counter), table_count, hours_mode, opens, closes };
       setSaved(s);
       setForm(s);
       const l = await fetch("/api/menu-link", { cache: "no-store" });
@@ -79,8 +80,8 @@ export function MobileOrdersPanel() {
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(body.error ?? t("Kaydedilemedi.", "Could not save."));
-      const { enabled, collect_enabled, car_enabled, table_enabled, table_count, hours_mode, opens, closes } = body;
-      const s = { enabled, collect_enabled, car_enabled, table_enabled, table_count, hours_mode, opens, closes };
+      const { enabled, collect_enabled, car_enabled, table_enabled, ask_counter, table_count, hours_mode, opens, closes } = body;
+      const s = { enabled, collect_enabled, car_enabled, table_enabled, ask_counter: Boolean(ask_counter), table_count, hours_mode, opens, closes };
       setSaved(s);
       setForm(s);
       setNote({ kind: "ok", text: t("Kaydedildi", "Saved") });
@@ -297,6 +298,37 @@ export function MobileOrdersPanel() {
                 </li>
               );
             })}
+          </ul>
+
+          <h3 className="mo-h">{t("Tezgâh siparişleri", "Counter orders")}</h3>
+          <ul className="mo-ways">
+            <li className="mo-way" data-on={form.ask_counter}>
+              <div className="mo-wayTop">
+                <span className="mo-ico" aria-hidden>
+                  <svg viewBox="0 0 24 24"><path d="M4 9h16M5 9v10h14V9M7 9V6h10v3" /></svg>
+                </span>
+                <div className="mo-wayText">
+                  <b>{t("Tezgâh müşterisine de sor", "Ask counter customers how they want it")}</b>
+                  <span>
+                    {t(
+                      "Kapalıyken tezgâhtan sipariş veren müşteri sadece sırasını görür ve gelip alır. Açıkken o da gel-al, araba veya masa seçebilir.",
+                      "Off: a customer who ordered at the counter just sees their order and collects it. On: they can also choose collect, car or table.",
+                      "مغلق: العميل الذي طلب من الكاونتر يرى طلبه فقط ويستلمه. مفعّل: يمكنه أيضاً اختيار الاستلام أو السيارة أو الطاولة.",
+                    )}
+                  </span>
+                </div>
+                <label className="ex-switch mo-mini">
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    checked={form.ask_counter}
+                    onChange={(e) => setForm({ ...form, ask_counter: e.target.checked })}
+                    aria-label={t("Tezgâh müşterisine de sor", "Ask counter customers how they want it")}
+                  />
+                  <span aria-hidden />
+                </label>
+              </div>
+            </li>
           </ul>
 
           <h3 className="mo-h">{t("Sipariş saatleri", "Order hours")}</h3>

@@ -17,6 +17,7 @@ class MobileSettings(BaseModel):
     collect_enabled: bool
     car_enabled: bool
     table_enabled: bool
+    ask_counter: bool = False
     table_count: int = Field(default=0, ge=0, le=200)
     hours_mode: str = Field(pattern="^(always|custom)$")
     opens: str

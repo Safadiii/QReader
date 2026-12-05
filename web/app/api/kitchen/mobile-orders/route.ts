@@ -15,6 +15,7 @@ export async function PUT(request: Request) {
       collect_enabled: Boolean(b.collect_enabled),
       car_enabled: Boolean(b.car_enabled),
       table_enabled: Boolean(b.table_enabled),
+      ask_counter: Boolean(b.ask_counter),
       table_count: Math.max(0, Math.min(200, Math.round(Number(b.table_count) || 0))),
       hours_mode: b.hours_mode === "custom" ? "custom" : "always",
       opens: String(b.opens ?? "08:00"),
