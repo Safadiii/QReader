@@ -238,8 +238,7 @@ html:has(.alo-site) { scroll-behavior: smooth; background: #421d2c; scroll-paddi
 .alo-site .facts .l, .alo-site .items .l { flex: 0 1 auto; min-width: 0; }
 .alo-site .dots { flex: 1 1 20px; min-width: 14px; border-bottom: 2px dotted var(--paper-line); transform: translateY(-4px); }
 .alo-site .facts .v, .alo-site .items .v { flex: none; font: 700 13px/1.3 var(--f-mono); text-align: end; }
-.alo-site .plate { display: inline-block; position: relative; padding: 3px 8px 3px 20px; border: 1.5px solid var(--ink); border-radius: 5px; background: #fff; color: var(--ink); font: 700 12px/1 var(--f-mono); letter-spacing: 0.06em; }
-.alo-site .plate::before { content: "TR"; position: absolute; left: 0; top: 0; bottom: 0; width: 14px; background: #1d3f9e; color: #fff; font-size: 6px; display: grid; place-items: center; border-radius: 3px 0 0 3px; }
+.alo-site .plate { display: inline-block; position: relative; padding: 3px 8px; border: 1.5px solid var(--ink); border-radius: 5px; background: #fff; color: var(--ink); font: 700 12px/1 var(--f-mono); letter-spacing: 0.06em; }
 
 /* ---------- digital menu ---------- */
 .alo-site .dmenu-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 440px); gap: clamp(32px, 6vw, 88px); align-items: center; padding-block: clamp(64px, 8vw, 96px); }

@@ -75,7 +75,7 @@ export type HomeCopy = {
     plans: Record<"free" | "basic" | "pro" | "custom", PlanCopy>;
   };
   faq: { eyebrow: string; h2: string; items: { q: string; a: string }[] };
-  cafe: Ticket & { form: { cafe: string; phone: string; city: string; cities: string[]; send: string; done: string; demo: string } };
+  cafe: Ticket & { form: { cafe: string; phone: string; city: string; cafeHint: string; phoneHint: string; cityHint: string; send: string; done: string; demo: string } };
   foot: {
     tag: string;
     login: string;
@@ -98,7 +98,6 @@ export type HomeCopy = {
     terms: string;
     refunds: string;
     copy: string;
-    place: string;
   };
   free: string;
   menuSec: {
@@ -145,7 +144,7 @@ const en: HomeCopy = {
   },
   nav: { scan: "QR Scan", car: "QR Car", table: "QR Table", loyalty: "Loyalty", how: "How it works", features: "Features", order: "Ways to order", dmenu: "Digital menu", pricing: "Pricing", faq: "FAQ", cta: "Start free", demo: "Book a demo", menu: "Menu", close: "Close menu", lang: "Language" },
   hero: {
-    eyebrow: "For cafés · Istanbul",
+    eyebrow: "For cafés",
     h1: ["Your coffee", "calls you."],
     lede: "Guests scan a QR and sit down. When the order is ready, your staff tap Ready and the guest's phone rings. No buzzers, no shouting names.",
     cta: "Start free",
@@ -156,7 +155,7 @@ const en: HomeCopy = {
     aria: "Interactive demo: tap Ready on the barista screen and the guest's phone rings.",
     modes: { scan: "Counter", car: "Car", table: "Table" },
     bar: "Barista screen",
-    shop: "Kahve Durağı",
+    shop: "Coffee Stop",
     preparing: "Preparing",
     ready: "Ready",
     readyBtn: "Ready",
@@ -165,7 +164,7 @@ const en: HomeCopy = {
     tapHint: "Tap Ready",
     order: "Order",
     items: ["Flat white", "2× Çay", "Latte"],
-    where: { scan: "Counter", car: "34 ALO 07", table: "Table 12" },
+    where: { scan: "Counter", car: "ALO 07", table: "Table 12" },
     phPrep: "Being prepared",
     phPrepSub: "Sit down. We'll ring this phone.",
     phReady: "Alo! It's ready.",
@@ -213,7 +212,7 @@ const en: HomeCopy = {
       items: [
         { l: "Scan the QR on the parking sign", v: "from the seat" },
         { l: "Order, add the plate, pay", v: "1 min" },
-        { l: "Barista walks it out", v: "34 ALO 07" },
+        { l: "Barista walks it out", v: "ALO 07" },
       ],
       total: { l: "Times you leave the car", v: "0" },
       thanks: "Curbside, sorted.",
@@ -274,7 +273,7 @@ const en: HomeCopy = {
       { q: "How does the phone ring?", a: "While the order page is open, it rings and vibrates when the barista taps Ready. Guests can also turn on notifications, so it alerts them with the screen locked." },
       { q: "Do I need to buy hardware?", a: "No. The barista screen runs on any phone, tablet or laptop, and your current receipt printer prints the QR." },
       { q: "Can guests save the loyalty card to Apple Wallet or Google Wallet?", a: "Yes. One tap adds the stamp card to Apple Wallet on iPhone or Google Wallet on Android. The cashier scans it to give the free coffee." },
-      { q: "Which languages does it speak?", a: "The guest page speaks Turkish and English, and this website speaks Turkish, English and Arabic." },
+      { q: "Which languages does it speak?", a: "The guest page speaks English and Turkish, and this website speaks English, Arabic and Turkish." },
       { q: "How long does setup take?", a: "Usually the same day. We set up your menu and QRs, and show your team the barista screen in 15 minutes." },
       { q: "Is there a contract?", a: "No. Pay monthly or yearly per branch, and stop whenever you want." },
     ],
@@ -286,14 +285,14 @@ const en: HomeCopy = {
     items: [
       { l: "QR stickers and table cards", v: "included" },
       { l: "Barista screen on any device", v: "browser" },
-      { l: "Guest page in Turkish and English", v: "TR / EN" },
+      { l: "Guest page in English and Turkish", v: "EN / TR" },
     ],
-    total: { l: "Hardware to buy", v: "0 ₺" },
+    total: { l: "Hardware to buy", v: "0" },
     thanks: "",
     stub: ["Book a demo", "15 min"],
-    form: { cafe: "Café name", phone: "Phone", city: "City", cities: ["Istanbul", "Ankara", "Izmir", "Other"], send: "Call me back", done: "Thanks. We'll call you. Alo!", demo: "Setup same day" },
+    form: { cafe: "Café name", phone: "Phone", city: "City", cafeHint: "Coffee Stop", phoneHint: "+ country code and number", cityHint: "City, country", send: "Call me back", done: "Thanks. We'll call you. Alo!", demo: "Setup same day" },
   },
-  foot: { tag: "We'll call you.", login: "Café login", dashboard: "Dashboard", wa: "Text us on WhatsApp", waMsg: "Hi alocup! I'd like to know more.", blurb: "A pager alternative for cafés: guests scan, sit, and their phone rings when the order is ready.", follow: "Follow us", product: "Product", company: "Company", legal: "Legal", how: "How it works", order: "Ways to order", menu: "Digital menu", loyalty: "Loyalty card", pricing: "Pricing", contact: "Contact", demo: "Book a demo", privacy: "Privacy", terms: "Terms", refunds: "Cancellation and refunds", copy: "© 2026 Alocup. All rights reserved.", place: "Turkey" },
+  foot: { tag: "We'll call you.", login: "Café login", dashboard: "Dashboard", wa: "Text us on WhatsApp", waMsg: "Hi alocup! I'd like to know more.", blurb: "A pager alternative for cafés: guests scan, sit, and their phone rings when the order is ready.", follow: "Follow us", product: "Product", company: "Company", legal: "Legal", how: "How it works", order: "Ways to order", menu: "Digital menu", loyalty: "Loyalty card", pricing: "Pricing", contact: "Contact", demo: "Book a demo", privacy: "Privacy", terms: "Terms", refunds: "Cancellation and refunds", copy: "© 2026 Alocup. All rights reserved." },
   free: "FREE",
   menuSec: {
     eyebrow: "Digital menu",
@@ -301,9 +300,9 @@ const en: HomeCopy = {
     p: "Photos, prices and categories on the guest's phone. Change an item once and every QR shows it. It's where car and table orders start.",
     points: ["Photos and prices", "Categories guests can tap", "Edit once, live on every QR"],
     cats: [
-      { name: "Coffee", items: [{ n: "Latte", d: "Double shot, oat or cow", p: "95 ₺" }, { n: "Flat white", d: "Smooth and strong", p: "90 ₺" }, { n: "Filter", d: "Today's single origin", p: "75 ₺" }] },
-      { name: "Tea", items: [{ n: "Çay", d: "Fresh brewed, in a glass", p: "30 ₺" }, { n: "Matcha latte", d: "Ceremonial grade", p: "110 ₺" }] },
-      { name: "Bakery", items: [{ n: "Simit", d: "Baked this morning", p: "35 ₺" }, { n: "Croissant", d: "Butter, flaky", p: "85 ₺" }, { n: "San Sebastian", d: "Burnt cheesecake slice", p: "160 ₺" }] },
+      { name: "Coffee", items: [{ n: "Latte", d: "Double shot, oat or cow", p: "4.50" }, { n: "Flat white", d: "Smooth and strong", p: "4.25" }, { n: "Filter", d: "Today's single origin", p: "3.50" }] },
+      { name: "Tea", items: [{ n: "Black tea", d: "Fresh brewed", p: "2.00" }, { n: "Matcha latte", d: "Ceremonial grade", p: "5.00" }] },
+      { name: "Bakery", items: [{ n: "Cookie", d: "Baked this morning", p: "2.50" }, { n: "Croissant", d: "Butter, flaky", p: "3.75" }, { n: "San Sebastian", d: "Burnt cheesecake slice", p: "6.50" }] },
     ],
     add: "Add",
     inOrder: "{n} in your order",
@@ -324,7 +323,7 @@ const en: HomeCopy = {
     cupLabel: "At your counter.",
     phoneLabel: "In their pocket.",
     alo: "alo!",
-    cafe: "Kahve Durağı",
+    cafe: "Coffee Stop",
     order: "Order",
     item: "Latte",
     where: "Counter",
@@ -343,7 +342,7 @@ const tr: HomeCopy = {
   },
   nav: { scan: "QR Okut", car: "QR Araba", table: "QR Masa", loyalty: "Sadakat", how: "Nasıl çalışır", features: "Özellikler", order: "Sipariş yolları", dmenu: "Dijital menü", pricing: "Fiyatlar", faq: "SSS", cta: "Ücretsiz başla", demo: "Demo iste", menu: "Menü", close: "Menüyü kapat", lang: "Dil" },
   hero: {
-    eyebrow: "Kafeler için · İstanbul",
+    eyebrow: "Kafeler için",
     h1: ["Kahveniz", "sizi arar."],
     lede: "Misafir QR'ı okutur ve oturur. Sipariş hazır olunca ekibiniz Hazır'a dokunur, misafirin telefonu çalar. Çağrı cihazı yok, isim bağırmak yok.",
     cta: "Ücretsiz başla",
@@ -363,7 +362,7 @@ const tr: HomeCopy = {
     tapHint: "Hazır'a dokun",
     order: "Sipariş",
     items: ["Flat white", "2× Çay", "Latte"],
-    where: { scan: "Kasa", car: "34 ALO 07", table: "Masa 12" },
+    where: { scan: "Kasa", car: "ALO 07", table: "Masa 12" },
     phPrep: "Hazırlanıyor",
     phPrepSub: "Oturun. Bu telefonu çaldıracağız.",
     phReady: "Alo! Hazır.",
@@ -411,7 +410,7 @@ const tr: HomeCopy = {
       items: [
         { l: "Otopark tabelasındaki QR'ı okut", v: "koltuktan" },
         { l: "Sipariş ver, plakayı yaz, öde", v: "1 dk" },
-        { l: "Barista arabaya getirir", v: "34 ALO 07" },
+        { l: "Barista arabaya getirir", v: "ALO 07" },
       ],
       total: { l: "Arabadan inme sayısı", v: "0" },
       thanks: "Kapıya teslim.",
@@ -486,12 +485,12 @@ const tr: HomeCopy = {
       { l: "Her cihazda barista ekranı", v: "tarayıcı" },
       { l: "Türkçe ve İngilizce misafir sayfası", v: "TR / EN" },
     ],
-    total: { l: "Alınacak cihaz", v: "0 ₺" },
+    total: { l: "Alınacak cihaz", v: "0" },
     thanks: "",
     stub: ["Demo iste", "15 dk"],
-    form: { cafe: "Kafe adı", phone: "Telefon", city: "Şehir", cities: ["İstanbul", "Ankara", "İzmir", "Diğer"], send: "Beni arayın", done: "Teşekkürler. Sizi arayacağız. Alo!", demo: "Aynı gün kurulum" },
+    form: { cafe: "Kafe adı", phone: "Telefon", city: "Şehir", cafeHint: "Kahve Durağı", phoneHint: "+ ülke kodu ve numara", cityHint: "Şehir, ülke", send: "Beni arayın", done: "Teşekkürler. Sizi arayacağız. Alo!", demo: "Aynı gün kurulum" },
   },
-  foot: { tag: "Biz sizi ararız.", login: "Kafe girişi", dashboard: "Panel", wa: "WhatsApp'tan yazın", waMsg: "Merhaba alocup! Daha fazla bilgi almak istiyorum.", blurb: "Kafeler için çağrı cihazına alternatif: misafir okutur, oturur, siparişi hazır olunca telefonu çalar.", follow: "Bizi takip edin", product: "Ürün", company: "Şirket", legal: "Yasal", how: "Nasıl çalışır", order: "Sipariş yolları", menu: "Dijital menü", loyalty: "Sadakat kartı", pricing: "Fiyatlar", contact: "İletişim", demo: "Demo ayarla", privacy: "Gizlilik", terms: "Kullanım koşulları", refunds: "İptal ve iade", copy: "© 2026 Alocup. Tüm hakları saklıdır.", place: "Türkiye" },
+  foot: { tag: "Biz sizi ararız.", login: "Kafe girişi", dashboard: "Panel", wa: "WhatsApp'tan yazın", waMsg: "Merhaba alocup! Daha fazla bilgi almak istiyorum.", blurb: "Kafeler için çağrı cihazına alternatif: misafir okutur, oturur, siparişi hazır olunca telefonu çalar.", follow: "Bizi takip edin", product: "Ürün", company: "Şirket", legal: "Yasal", how: "Nasıl çalışır", order: "Sipariş yolları", menu: "Dijital menü", loyalty: "Sadakat kartı", pricing: "Fiyatlar", contact: "İletişim", demo: "Demo ayarla", privacy: "Gizlilik", terms: "Kullanım koşulları", refunds: "İptal ve iade", copy: "© 2026 Alocup. Tüm hakları saklıdır." },
   free: "BEDAVA",
   menuSec: {
     eyebrow: "Dijital menü",
@@ -499,9 +498,9 @@ const tr: HomeCopy = {
     p: "Fotoğraflar, fiyatlar ve kategoriler misafirin telefonunda. Bir ürünü bir kez değiştirin, her QR'da güncellensin. Araba ve masa siparişleri buradan başlar.",
     points: ["Fotoğraf ve fiyatlar", "Dokunulabilir kategoriler", "Bir kez düzenle, her QR'da canlı"],
     cats: [
-      { name: "Kahve", items: [{ n: "Latte", d: "Duble shot, yulaf ya da inek sütü", p: "95 ₺" }, { n: "Flat white", d: "Yumuşak ve sert", p: "90 ₺" }, { n: "Filtre", d: "Günün tek kökenli kahvesi", p: "75 ₺" }] },
-      { name: "Çay", items: [{ n: "Çay", d: "Taze demlenmiş, ince belli", p: "30 ₺" }, { n: "Matcha latte", d: "Seremonik kalite", p: "110 ₺" }] },
-      { name: "Fırın", items: [{ n: "Simit", d: "Bu sabah pişti", p: "35 ₺" }, { n: "Kruvasan", d: "Tereyağlı, katmer katmer", p: "85 ₺" }, { n: "San Sebastian", d: "Yanık cheesecake dilimi", p: "160 ₺" }] },
+      { name: "Kahve", items: [{ n: "Latte", d: "Duble shot, yulaf ya da inek sütü", p: "4.50" }, { n: "Flat white", d: "Yumuşak ve sert", p: "4.25" }, { n: "Filtre", d: "Günün tek kökenli kahvesi", p: "3.50" }] },
+      { name: "Çay", items: [{ n: "Siyah çay", d: "Taze demlenmiş", p: "2.00" }, { n: "Matcha latte", d: "Seremonik kalite", p: "5.00" }] },
+      { name: "Fırın", items: [{ n: "Kurabiye", d: "Bu sabah pişti", p: "2.50" }, { n: "Kruvasan", d: "Tereyağlı, katmer katmer", p: "3.75" }, { n: "San Sebastian", d: "Yanık cheesecake dilimi", p: "6.50" }] },
     ],
     add: "Ekle",
     inOrder: "Siparişte {n} ürün",
@@ -541,7 +540,7 @@ const ar: HomeCopy = {
   },
   nav: { scan: "مسح QR", car: "QR السيارة", table: "QR الطاولة", loyalty: "الولاء", how: "كيف يعمل", features: "الميزات", order: "طرق الطلب", dmenu: "القائمة الرقمية", pricing: "الأسعار", faq: "الأسئلة", cta: "ابدأ مجاناً", demo: "احجز عرضاً", menu: "القائمة", close: "إغلاق القائمة", lang: "اللغة" },
   hero: {
-    eyebrow: "للمقاهي · إسطنبول",
+    eyebrow: "للمقاهي",
     h1: ["قهوتك", "تتصل بك."],
     lede: "يمسح الضيف رمز QR ويجلس. عندما يجهز الطلب يضغط فريقك «جاهز» فيرن هاتف الضيف. لا أجهزة نداء، ولا مناداة بالأسماء.",
     cta: "ابدأ مجاناً",
@@ -552,7 +551,7 @@ const ar: HomeCopy = {
     aria: "عرض تفاعلي: اضغط «جاهز» على شاشة الباريستا فيرن هاتف الضيف.",
     modes: { scan: "الكاونتر", car: "السيارة", table: "الطاولة" },
     bar: "شاشة الباريستا",
-    shop: "Kahve Durağı",
+    shop: "محطة القهوة",
     preparing: "قيد التحضير",
     ready: "جاهز",
     readyBtn: "جاهز",
@@ -561,7 +560,7 @@ const ar: HomeCopy = {
     tapHint: "اضغط «جاهز»",
     order: "الطلب",
     items: ["فلات وايت", "2× شاي", "لاتيه"],
-    where: { scan: "الكاونتر", car: "34 ALO 07", table: "طاولة 12" },
+    where: { scan: "الكاونتر", car: "ALO 07", table: "طاولة 12" },
     phPrep: "قيد التحضير",
     phPrepSub: "اجلس. سنرنّ هذا الهاتف.",
     phReady: "ألو! طلبك جاهز.",
@@ -609,7 +608,7 @@ const ar: HomeCopy = {
       items: [
         { l: "امسح رمز QR على لوحة الموقف", v: "من المقعد" },
         { l: "اطلب، أضف اللوحة، ادفع", v: "دقيقة" },
-        { l: "يوصله الباريستا إليك", v: "34 ALO 07" },
+        { l: "يوصله الباريستا إليك", v: "ALO 07" },
       ],
       total: { l: "مرات النزول من السيارة", v: "0" },
       thanks: "حتى باب السيارة.",
@@ -684,12 +683,12 @@ const ar: HomeCopy = {
       { l: "شاشة الباريستا على أي جهاز", v: "المتصفح" },
       { l: "صفحة الضيف بالتركية والإنجليزية", v: "TR / EN" },
     ],
-    total: { l: "أجهزة للشراء", v: "0 ₺" },
+    total: { l: "أجهزة للشراء", v: "0" },
     thanks: "",
     stub: ["احجز عرضاً", "15 د"],
-    form: { cafe: "اسم المقهى", phone: "الهاتف", city: "المدينة", cities: ["إسطنبول", "أنقرة", "إزمير", "أخرى"], send: "اتصلوا بي", done: "شكراً. سنتصل بك. ألو!", demo: "إعداد في اليوم نفسه" },
+    form: { cafe: "اسم المقهى", phone: "الهاتف", city: "المدينة", cafeHint: "محطة القهوة", phoneHint: "رمز الدولة ثم الرقم", cityHint: "المدينة، الدولة", send: "اتصلوا بي", done: "شكراً. سنتصل بك. ألو!", demo: "إعداد في اليوم نفسه" },
   },
-  foot: { tag: "سنتصل بك.", login: "دخول المقهى", dashboard: "لوحة التحكم", wa: "راسلنا على واتساب", waMsg: "مرحباً alocup! أريد معرفة المزيد.", blurb: "بديل لجهاز النداء في المقاهي: يمسح الضيف الرمز ويجلس، ويرنّ هاتفه عندما يصبح طلبه جاهزاً.", follow: "تابعنا", product: "المنتج", company: "الشركة", legal: "قانوني", how: "كيف يعمل", order: "طرق الطلب", menu: "القائمة الرقمية", loyalty: "بطاقة الولاء", pricing: "الأسعار", contact: "تواصل معنا", demo: "احجز عرضاً تجريبياً", privacy: "الخصوصية", terms: "الشروط", refunds: "الإلغاء والاسترداد", copy: "© 2026 Alocup. جميع الحقوق محفوظة.", place: "تركيا" },
+  foot: { tag: "سنتصل بك.", login: "دخول المقهى", dashboard: "لوحة التحكم", wa: "راسلنا على واتساب", waMsg: "مرحباً alocup! أريد معرفة المزيد.", blurb: "بديل لجهاز النداء في المقاهي: يمسح الضيف الرمز ويجلس، ويرنّ هاتفه عندما يصبح طلبه جاهزاً.", follow: "تابعنا", product: "المنتج", company: "الشركة", legal: "قانوني", how: "كيف يعمل", order: "طرق الطلب", menu: "القائمة الرقمية", loyalty: "بطاقة الولاء", pricing: "الأسعار", contact: "تواصل معنا", demo: "احجز عرضاً تجريبياً", privacy: "الخصوصية", terms: "الشروط", refunds: "الإلغاء والاسترداد", copy: "© 2026 Alocup. جميع الحقوق محفوظة." },
   free: "مجاناً",
   menuSec: {
     eyebrow: "القائمة الرقمية",
@@ -697,9 +696,9 @@ const ar: HomeCopy = {
     p: "الصور والأسعار والأقسام على هاتف الضيف. عدّل الصنف مرة واحدة فيظهر في كل رمز QR. ومنها تبدأ طلبات السيارة والطاولة.",
     points: ["صور وأسعار", "أقسام يلمسها الضيف", "عدّل مرة، ويظهر في كل QR"],
     cats: [
-      { name: "القهوة", items: [{ n: "لاتيه", d: "جرعة مزدوجة، حليب شوفان أو بقر", p: "95 ₺" }, { n: "فلات وايت", d: "ناعمة وقوية", p: "90 ₺" }, { n: "قهوة مقطّرة", d: "محصول اليوم", p: "75 ₺" }] },
-      { name: "الشاي", items: [{ n: "شاي تركي", d: "طازج في كأس", p: "30 ₺" }, { n: "ماتشا لاتيه", d: "درجة فاخرة", p: "110 ₺" }] },
-      { name: "المخبوزات", items: [{ n: "سميت", d: "مخبوز هذا الصباح", p: "35 ₺" }, { n: "كرواسون", d: "بالزبدة، هشّ", p: "85 ₺" }, { n: "سان سباستيان", d: "شريحة تشيز كيك محروقة", p: "160 ₺" }] },
+      { name: "القهوة", items: [{ n: "لاتيه", d: "جرعة مزدوجة، حليب شوفان أو بقر", p: "4.50" }, { n: "فلات وايت", d: "ناعمة وقوية", p: "4.25" }, { n: "قهوة مقطّرة", d: "محصول اليوم", p: "3.50" }] },
+      { name: "الشاي", items: [{ n: "شاي أسود", d: "طازج", p: "2.00" }, { n: "ماتشا لاتيه", d: "درجة فاخرة", p: "5.00" }] },
+      { name: "المخبوزات", items: [{ n: "كوكيز", d: "مخبوز هذا الصباح", p: "2.50" }, { n: "كرواسون", d: "بالزبدة، هشّ", p: "3.75" }, { n: "سان سباستيان", d: "شريحة تشيز كيك محروقة", p: "6.50" }] },
     ],
     add: "أضف",
     inOrder: "{n} في طلبك",
@@ -720,7 +719,7 @@ const ar: HomeCopy = {
     cupLabel: "على الكاونتر.",
     phoneLabel: "في جيبهم.",
     alo: "ألو!",
-    cafe: "Kahve Durağı",
+    cafe: "محطة القهوة",
     order: "طلب",
     item: "لاتيه",
     where: "الكاونتر",

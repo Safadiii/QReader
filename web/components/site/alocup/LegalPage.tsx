@@ -13,7 +13,7 @@ const cairo = Cairo({ variable: "--font-cairo", subsets: ["arabic", "latin"], we
 
 const HOME_LABEL: Record<HomeLang, string> = { tr: "Ana sayfa", en: "Home", ar: "الرئيسية" };
 
-/** Same pick as the home page: the visitor's cookie, else the browser language we speak, else Turkish. */
+/** Same pick as the home page: the visitor's cookie, else the browser language we speak, else English. */
 async function pageLang(): Promise<HomeLang> {
   const saved = (await cookies()).get(HOME_LANG_COOKIE)?.value;
   if (isHomeLang(saved)) return saved;
@@ -22,7 +22,7 @@ async function pageLang(): Promise<HomeLang> {
     const code = part.trim().slice(0, 2).toLowerCase();
     if (isHomeLang(code)) return code;
   }
-  return "tr";
+  return "en";
 }
 
 export async function legalMetadata(doc: LegalDoc): Promise<Metadata> {

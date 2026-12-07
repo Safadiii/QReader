@@ -75,7 +75,7 @@ export function SiteFooter({ lang }: { lang: HomeLang }) {
         </div>
 
         <div className="foot-row">
-          <span>{f.copy} · {f.place}</span>
+          <span>{f.copy}</span>
           <a href={`mailto:${SUPPORT.email}`} dir="ltr">{SUPPORT.email}</a>
         </div>
       </div>

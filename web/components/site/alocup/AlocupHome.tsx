@@ -70,7 +70,7 @@ export function AlocupHome({ lang }: { lang: HomeLang }) {
   const root = useRef<HTMLDivElement>(null);
   const billing = useRef<HTMLDivElement>(null);
   useSlider(billing, yearly ? "y" : "m");
-  const money = (n: number) => `${n.toLocaleString("tr-TR")} ${CURRENCY}`;
+  const money = (n: number) => `${n.toLocaleString(lang === "tr" ? "tr-TR" : "en-US")} ${CURRENCY}`;
 
   /* ------------------------------------------------------------------ page motion */
   useGsap(root, () => {
@@ -397,13 +397,11 @@ export function AlocupHome({ lang }: { lang: HomeLang }) {
               <div className="t-stub">
                 <div className="stub-label"><span>{t.cafe.stub[0]}</span><span dir="ltr">{t.cafe.stub[1]}</span></div>
                 <form onSubmit={onSubmit}>
-                  <label htmlFor="f-cafe">{t.cafe.form.cafe}<input id="f-cafe" name="cafe" required autoComplete="organization" placeholder="Kahve Durağı" /></label>
-                  <label htmlFor="f-phone">{t.cafe.form.phone}<input id="f-phone" name="phone" type="tel" dir="ltr" required autoComplete="tel" placeholder="05xx xxx xx xx" /></label>
+                  <label htmlFor="f-cafe">{t.cafe.form.cafe}<input id="f-cafe" name="cafe" required autoComplete="organization" placeholder={t.cafe.form.cafeHint} /></label>
+                  <label htmlFor="f-phone">{t.cafe.form.phone}<input id="f-phone" name="phone" type="tel" dir="ltr" required autoComplete="tel" placeholder={t.cafe.form.phoneHint} /></label>
                   <label htmlFor="f-city">
                     {t.cafe.form.city}
-                    <select id="f-city" name="city" defaultValue={t.cafe.form.cities[0]}>
-                      {t.cafe.form.cities.map((c) => <option key={c}>{c}</option>)}
-                    </select>
+                    <input id="f-city" name="city" required autoComplete="address-level2" placeholder={t.cafe.form.cityHint} />
                   </label>
                   <button className="btn ink" type="submit">{t.cafe.form.send}</button>
                   <p className="done" role="status">{sent ? t.cafe.form.done : ""}</p>
@@ -452,7 +450,7 @@ function WayScene({ kind, t }: { kind: (typeof ORDER)[number]; t: HomeCopy }) {
           <circle cx="166" cy="64" r="14" fill="var(--ink)" /><circle cx="166" cy="64" r="5" fill="var(--paper)" />
         </svg></span>
         <span className="mini-road" />
-        <span className="mini-chip"><CheckGlyph /> {d.onWay} · <span dir="ltr">34 ALO 07</span></span>
+        <span className="mini-chip"><CheckGlyph /> {d.onWay} · <span dir="ltr">ALO 07</span></span>
       </div>
     );
   return (

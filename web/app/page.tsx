@@ -24,7 +24,7 @@ const cairo = Cairo({
   weight: ["400", "600", "800", "900"],
 });
 
-/** The visitor's pick (cookie), else the browser's first language we speak, else Turkish. */
+/** The visitor's pick (cookie), else the browser's first language we speak, else English. */
 async function homeLang(): Promise<HomeLang> {
   const saved = (await cookies()).get(HOME_LANG_COOKIE)?.value;
   if (isHomeLang(saved)) return saved;
@@ -33,7 +33,7 @@ async function homeLang(): Promise<HomeLang> {
     const code = part.trim().slice(0, 2).toLowerCase();
     if (isHomeLang(code)) return code;
   }
-  return "tr";
+  return "en";
 }
 
 export async function generateMetadata(): Promise<Metadata> {
