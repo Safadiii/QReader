@@ -23,7 +23,7 @@ enum OrderError: Error { case invalid, expired, offline }
 
 /// Talks to the Next.js site's /api/track routes (same ones the web phone page uses).
 struct OrderClient {
-    let base: URL      // e.g. https://qreader.example.com
+    let base: URL      // e.g. https://alocup.com
     let token: String
 
     private func url(_ action: String) -> URL {

@@ -8,7 +8,7 @@ struct QReaderApp: App {
         WindowGroup {
             VStack(spacing: 12) {
                 Image(systemName: "qrcode.viewfinder").font(.system(size: 64))
-                Text("QReader").font(.largeTitle.bold())
+                Text("alocup").font(.largeTitle.bold())
                 Text("Siparişinizin QR kodunu tarayın.\nScan your order's QR code.")
                     .multilineTextAlignment(.center)
             }.padding()
