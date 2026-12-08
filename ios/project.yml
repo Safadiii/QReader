@@ -24,7 +24,17 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.alocup.app
         INFOPLIST_KEY_CFBundleDisplayName: alocup
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_NSCameraUsageDescription: "The camera reads your order's QR code."
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        # Only standard HTTPS: no export paperwork needed.
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
         GENERATE_INFOPLIST_FILE: YES
+    entitlements:
+      path: App/QReader.entitlements
+      properties:
+        # Order links open straight in the full app once it is installed.
+        com.apple.developer.associated-domains: ["applinks:alocup.com"]
+        aps-environment: development
     dependencies:
       - target: QReaderClip
         embed: true
@@ -46,6 +56,8 @@ targets:
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        ITSAppUsesNonExemptEncryption: false
         NSAppClip:
           NSAppClipRequestEphemeralUserNotification: true
           NSAppClipRequestLocationConfirmation: false

@@ -8,17 +8,25 @@
 
 /* Begin PBXBuildFile section */
 		10C68659462037968B77E675 /* OrderClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1BE207E78B9A45F68A043D71 /* OrderClient.swift */; };
-		1E71F7E7D0EEDCE7EAD96175 /* marimba.caf in Resources */ = {isa = PBXBuildFile; fileRef = AE3514FF2BC041B4DF817764 /* marimba.caf */; };
-		2C38C916E3E80E64E2012386 /* crystal.caf in Resources */ = {isa = PBXBuildFile; fileRef = 6654F8F4A38E07BF17E8E143 /* crystal.caf */; };
+		10F57B6089B68271A54314B5 /* classic.caf in Resources */ = {isa = PBXBuildFile; fileRef = 6375CF685F6D6173FA824C17 /* classic.caf */; };
+		147139DFED57DF7D80081351 /* OrderModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97E53B8D0F9D3F6ECBA408A7 /* OrderModel.swift */; };
+		398B7E7464B29E0C50C83BEE /* OrderModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97E53B8D0F9D3F6ECBA408A7 /* OrderModel.swift */; };
+		4380B58B9F195449B2E64B3D /* pager.caf in Resources */ = {isa = PBXBuildFile; fileRef = 3B674902B53488CC233E1F64 /* pager.caf */; };
 		498B2B992B7C390DE557CF4B /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 3EA4670820A36DD2FF86149B /* Assets.xcassets */; };
+		5E1BE63FB8D4C22B8B0BC4EC /* OrderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 55B67759CE70C90CD2CCB961 /* OrderView.swift */; };
+		5FA94148A66539DBB560C031 /* pager.caf in Resources */ = {isa = PBXBuildFile; fileRef = 3B674902B53488CC233E1F64 /* pager.caf */; };
 		82B49DEBE7DCD099CE6133FF /* QReaderApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE1D613866CC858FC248298F /* QReaderApp.swift */; };
-		9911C63017CF67373EAA93D8 /* classic.caf in Resources */ = {isa = PBXBuildFile; fileRef = 4420749711C9635081625DEF /* classic.caf */; };
+		9B31A8C462BF4C565FF1D337 /* classic.caf in Resources */ = {isa = PBXBuildFile; fileRef = 6375CF685F6D6173FA824C17 /* classic.caf */; };
 		A1F680760D184D554CF326E1 /* OrderClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1BE207E78B9A45F68A043D71 /* OrderClient.swift */; };
-		BFD483FEC003BAB3DD34B7F8 /* ClipView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F60CE669D11601D7B24BE01 /* ClipView.swift */; };
+		A9B138F57D4CC1B37B163325 /* crystal.caf in Resources */ = {isa = PBXBuildFile; fileRef = A39996E4D6FF2F3B759FB0CA /* crystal.caf */; };
 		C38339A7580B683332C65271 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 3EA4670820A36DD2FF86149B /* Assets.xcassets */; };
 		C4B23D307A046F8148F12573 /* ClipApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC9EEAA9052710AB8EADCDD0 /* ClipApp.swift */; };
-		E502B966C37993FF6E2EBE4F /* pager.caf in Resources */ = {isa = PBXBuildFile; fileRef = 54B801B853A609AE31FC6FDB /* pager.caf */; };
+		CC36F59CB3C250E063D41167 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 0F1A7810A0DF6905886A685D /* InfoPlist.strings */; };
+		ED9D461304F4E38ECA55AAA3 /* marimba.caf in Resources */ = {isa = PBXBuildFile; fileRef = E6702DC19C933F0B8067711A /* marimba.caf */; };
+		F141E6460B4A7C6EDB295BD7 /* crystal.caf in Resources */ = {isa = PBXBuildFile; fileRef = A39996E4D6FF2F3B759FB0CA /* crystal.caf */; };
+		F171CFF9FB1941DA7BFD8349 /* marimba.caf in Resources */ = {isa = PBXBuildFile; fileRef = E6702DC19C933F0B8067711A /* marimba.caf */; };
 		F30635CA32BB391B4FAED4CD /* QReaderClip.app in Embed App Clips */ = {isa = PBXBuildFile; fileRef = 13EC39602839C803D0001FD5 /* QReaderClip.app */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		FBBB6C4DE39029D91B3FC360 /* OrderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 55B67759CE70C90CD2CCB961 /* OrderView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -48,27 +56,32 @@
 /* Begin PBXFileReference section */
 		13EC39602839C803D0001FD5 /* QReaderClip.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = QReaderClip.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		1BE207E78B9A45F68A043D71 /* OrderClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrderClient.swift; sourceTree = "<group>"; };
+		3B674902B53488CC233E1F64 /* pager.caf */ = {isa = PBXFileReference; path = pager.caf; sourceTree = "<group>"; };
 		3EA4670820A36DD2FF86149B /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		4420749711C9635081625DEF /* classic.caf */ = {isa = PBXFileReference; path = classic.caf; sourceTree = "<group>"; };
-		54B801B853A609AE31FC6FDB /* pager.caf */ = {isa = PBXFileReference; path = pager.caf; sourceTree = "<group>"; };
+		55B67759CE70C90CD2CCB961 /* OrderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrderView.swift; sourceTree = "<group>"; };
+		5840453DBEBDC0C81F308CD3 /* tr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = tr; path = tr.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		5C050B7CD3221BE8B140A753 /* ar */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ar; path = ar.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		6112B04587052A558C02CD01 /* QReaderClip.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = QReaderClip.entitlements; sourceTree = "<group>"; };
-		6654F8F4A38E07BF17E8E143 /* crystal.caf */ = {isa = PBXFileReference; path = crystal.caf; sourceTree = "<group>"; };
-		8F60CE669D11601D7B24BE01 /* ClipView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipView.swift; sourceTree = "<group>"; };
-		AE3514FF2BC041B4DF817764 /* marimba.caf */ = {isa = PBXFileReference; path = marimba.caf; sourceTree = "<group>"; };
+		6375CF685F6D6173FA824C17 /* classic.caf */ = {isa = PBXFileReference; path = classic.caf; sourceTree = "<group>"; };
+		6C95C57A23FB3A4FAD4962B4 /* QReader.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = QReader.entitlements; sourceTree = "<group>"; };
+		97E53B8D0F9D3F6ECBA408A7 /* OrderModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrderModel.swift; sourceTree = "<group>"; };
+		9EB2B1D17040E7C61E7C6B1C /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		A39996E4D6FF2F3B759FB0CA /* crystal.caf */ = {isa = PBXFileReference; path = crystal.caf; sourceTree = "<group>"; };
 		C016596FA83F04A166F5514E /* QReader.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = QReader.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		CAE6E36E3ADA93AA72FE1FC1 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		E6702DC19C933F0B8067711A /* marimba.caf */ = {isa = PBXFileReference; path = marimba.caf; sourceTree = "<group>"; };
 		EC9EEAA9052710AB8EADCDD0 /* ClipApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipApp.swift; sourceTree = "<group>"; };
 		EE1D613866CC858FC248298F /* QReaderApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QReaderApp.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
-		4CDBF754288DBCB285D6B89F /* Sounds */ = {
+		66ED21A58E25D8D9DBA62943 /* Sounds */ = {
 			isa = PBXGroup;
 			children = (
-				4420749711C9635081625DEF /* classic.caf */,
-				6654F8F4A38E07BF17E8E143 /* crystal.caf */,
-				AE3514FF2BC041B4DF817764 /* marimba.caf */,
-				54B801B853A609AE31FC6FDB /* pager.caf */,
+				6375CF685F6D6173FA824C17 /* classic.caf */,
+				A39996E4D6FF2F3B759FB0CA /* crystal.caf */,
+				E6702DC19C933F0B8067711A /* marimba.caf */,
+				3B674902B53488CC233E1F64 /* pager.caf */,
 			);
 			path = Sounds;
 			sourceTree = "<group>";
@@ -86,7 +99,9 @@
 		C728E1F651C69939637EB1DD /* App */ = {
 			isa = PBXGroup;
 			children = (
+				6C95C57A23FB3A4FAD4962B4 /* QReader.entitlements */,
 				EE1D613866CC858FC248298F /* QReaderApp.swift */,
+				0F1A7810A0DF6905886A685D /* InfoPlist.strings */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -95,10 +110,8 @@
 			isa = PBXGroup;
 			children = (
 				EC9EEAA9052710AB8EADCDD0 /* ClipApp.swift */,
-				8F60CE669D11601D7B24BE01 /* ClipView.swift */,
 				CAE6E36E3ADA93AA72FE1FC1 /* Info.plist */,
 				6112B04587052A558C02CD01 /* QReaderClip.entitlements */,
-				4CDBF754288DBCB285D6B89F /* Sounds */,
 			);
 			path = Clip;
 			sourceTree = "<group>";
@@ -117,6 +130,9 @@
 			children = (
 				3EA4670820A36DD2FF86149B /* Assets.xcassets */,
 				1BE207E78B9A45F68A043D71 /* OrderClient.swift */,
+				97E53B8D0F9D3F6ECBA408A7 /* OrderModel.swift */,
+				55B67759CE70C90CD2CCB961 /* OrderView.swift */,
+				66ED21A58E25D8D9DBA62943 /* Sounds */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -186,7 +202,9 @@
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				Base,
+				ar,
 				en,
+				tr,
 			);
 			mainGroup = 6E5573B820514B362FC85AE6;
 			minimizedProjectReferenceProxies = 1;
@@ -207,10 +225,10 @@
 			buildActionMask = 2147483647;
 			files = (
 				C38339A7580B683332C65271 /* Assets.xcassets in Resources */,
-				9911C63017CF67373EAA93D8 /* classic.caf in Resources */,
-				2C38C916E3E80E64E2012386 /* crystal.caf in Resources */,
-				1E71F7E7D0EEDCE7EAD96175 /* marimba.caf in Resources */,
-				E502B966C37993FF6E2EBE4F /* pager.caf in Resources */,
+				10F57B6089B68271A54314B5 /* classic.caf in Resources */,
+				A9B138F57D4CC1B37B163325 /* crystal.caf in Resources */,
+				ED9D461304F4E38ECA55AAA3 /* marimba.caf in Resources */,
+				4380B58B9F195449B2E64B3D /* pager.caf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -219,6 +237,11 @@
 			buildActionMask = 2147483647;
 			files = (
 				498B2B992B7C390DE557CF4B /* Assets.xcassets in Resources */,
+				CC36F59CB3C250E063D41167 /* InfoPlist.strings in Resources */,
+				9B31A8C462BF4C565FF1D337 /* classic.caf in Resources */,
+				F141E6460B4A7C6EDB295BD7 /* crystal.caf in Resources */,
+				F171CFF9FB1941DA7BFD8349 /* marimba.caf in Resources */,
+				5FA94148A66539DBB560C031 /* pager.caf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -230,6 +253,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				A1F680760D184D554CF326E1 /* OrderClient.swift in Sources */,
+				147139DFED57DF7D80081351 /* OrderModel.swift in Sources */,
+				FBBB6C4DE39029D91B3FC360 /* OrderView.swift in Sources */,
 				82B49DEBE7DCD099CE6133FF /* QReaderApp.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -239,8 +264,9 @@
 			buildActionMask = 2147483647;
 			files = (
 				C4B23D307A046F8148F12573 /* ClipApp.swift in Sources */,
-				BFD483FEC003BAB3DD34B7F8 /* ClipView.swift in Sources */,
 				10C68659462037968B77E675 /* OrderClient.swift in Sources */,
+				398B7E7464B29E0C50C83BEE /* OrderModel.swift in Sources */,
+				5E1BE63FB8D4C22B8B0BC4EC /* OrderView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -253,6 +279,19 @@
 			targetProxy = 55B72E25CF1AB2AF15E99CF9 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
+
+/* Begin PBXVariantGroup section */
+		0F1A7810A0DF6905886A685D /* InfoPlist.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				5C050B7CD3221BE8B140A753 /* ar */,
+				9EB2B1D17040E7C61E7C6B1C /* en */,
+				5840453DBEBDC0C81F308CD3 /* tr */,
+			);
+			name = InfoPlist.strings;
+			sourceTree = "<group>";
+		};
+/* End PBXVariantGroup section */
 
 /* Begin XCBuildConfiguration section */
 		4F67F1C28365CE301F5D92D8 /* Release */ = {
@@ -291,10 +330,14 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = App/QReader.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = alocup;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_NSCameraUsageDescription = "The camera reads your order's QR code.";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -372,10 +415,14 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = App/QReader.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = alocup;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_NSCameraUsageDescription = "The camera reads your order's QR code.";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",

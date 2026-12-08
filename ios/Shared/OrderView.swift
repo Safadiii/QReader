@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// One language at a time, following the phone.
-private func say(_ en: String, _ tr: String, _ ar: String) -> String {
+func say(_ en: String, _ tr: String, _ ar: String) -> String {
     switch Locale.preferredLanguages.first?.prefix(2) {
     case "tr": tr
     case "ar": ar
@@ -9,11 +9,11 @@ private func say(_ en: String, _ tr: String, _ ar: String) -> String {
     }
 }
 
-private let burgundy = Color(red: 0x42 / 255, green: 0x1d / 255, blue: 0x2c / 255)
-private let blue = Color(red: 0xc5 / 255, green: 0xe2 / 255, blue: 0xf0 / 255)
+let burgundy = Color(red: 0x42 / 255, green: 0x1d / 255, blue: 0x2c / 255)
+let blue = Color(red: 0xc5 / 255, green: 0xe2 / 255, blue: 0xf0 / 255)
 
-struct ClipView: View {
-    @ObservedObject var model: ClipModel
+struct OrderView: View {
+    @ObservedObject var model: OrderModel
 
     private var title: String {
         switch model.order?.status {

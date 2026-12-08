@@ -2,6 +2,12 @@
 
 export const CURRENCY = "₺";
 
+/**
+ * The alocup app's number in the App Store, from App Store Connect. The App Clip comes first; while
+ * this is empty the order page does not mention the app at all.
+ */
+export const APP_STORE_ID = "";
+
 export type PlanId = "free" | "basic" | "pro" | "custom";
 /** Monthly price per branch; null = custom quote. */
 export const PRICES: Record<PlanId, number | null> = { free: 0, basic: 700, pro: 1300, custom: null };

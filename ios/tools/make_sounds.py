@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes Clip/Sounds/<name>.caf: the same four rings as web/lib/ringer.ts.
+"""Writes Shared/Sounds/<name>.caf: the same four rings as web/lib/ringer.ts.
 
 iOS plays a notification sound for at most 30 seconds, so each file repeats the
 phrase for just under that. Run from anywhere: python3 ios/tools/make_sounds.py
@@ -35,7 +35,7 @@ def phrase(notes):
         out.append(int(max(-1, min(1, v * .85)) * 32767))
     return out
 
-target = pathlib.Path(__file__).resolve().parent.parent / "Clip" / "Sounds"
+target = pathlib.Path(__file__).resolve().parent.parent / "Shared" / "Sounds"
 for name, notes in SOUNDS.items():
     with tempfile.TemporaryDirectory() as tmp:
         wav = pathlib.Path(tmp) / "ring.wav"

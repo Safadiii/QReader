@@ -12,6 +12,7 @@ import {
 } from "@/lib/design";
 import { Ringer } from "@/lib/ringer";
 import { currentPushState, enablePush, type PushState } from "@/lib/webpush";
+import { APP_STORE_ID } from "@/lib/site";
 import { Receipt, ReceiptPrinter } from "@/components/receipt/Receipt";
 import { StampCard, type CardState } from "@/components/loyalty/StampCard";
 import { SaveStamps } from "@/components/loyalty/SaveStamps";
@@ -466,6 +467,12 @@ export function TrackView({ token, preview = false }: Props) {
           <footer className="qt-actions">
             {order && (order.status === "pending" || order.status === "preparing") && (
               <>
+                {/* Second choice, for iPhones where the App Clip card doesn't appear. */}
+                {APP_STORE_ID && !inert && /iPhone|iPad|iPod/.test(navigator.userAgent) && (
+                  <a className="qt-link" href={`https://apps.apple.com/app/id${APP_STORE_ID}`}>
+                    {say("Kart çıkmadı mı? Uygulamayı indirin", "No card? Get the app")}
+                  </a>
+                )}
                 {pushState !== "unsupported" && (
                   <>
                     <button

@@ -1,5 +1,16 @@
 {
   "appclips": {
     "apps": ["AUQ5BTML2T.com.alocup.app.Clip"]
+  },
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["AUQ5BTML2T.com.alocup.app"],
+        "components": [
+          { "/": "/track/preview", "exclude": true },
+          { "/": "/track/*" }
+        ]
+      }
+    ]
   }
 }

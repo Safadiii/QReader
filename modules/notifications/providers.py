@@ -81,6 +81,15 @@ def _apns_provider_token() -> str:
     return token
 
 
+def _apns_reason(response: httpx.Response) -> str:
+    if response.status_code == 200:
+        return ""
+    try:
+        return response.json().get("reason", "")
+    except ValueError:
+        return ""
+
+
 def send_apns(
     device_token: str, environment: str, title: str, body: str, data: dict, sound: str = "default"
 ) -> PushResult:
@@ -99,29 +108,33 @@ def send_apns(
         },
         **data,
     }
+    # A token belongs to either the App Clip or the full app, and Apple says so when
+    # we guess wrong. APNS_BUNDLE_ID is the clip's; the app's is the same without ".Clip".
+    clip = _env("APNS_BUNDLE_ID")
+    topics = [clip, clip.removesuffix(".Clip")] if clip.endswith(".Clip") else [clip]
     try:
         with httpx.Client(http2=True, timeout=10) as client:
-            response = client.post(
-                f"{host}/3/device/{device_token}",
-                json=payload,
-                headers={
-                    "authorization": f"bearer {_apns_provider_token()}",
-                    "apns-topic": _env("APNS_BUNDLE_ID"),
-                    "apns-push-type": "alert",
-                    "apns-priority": "10",
-                    # If the phone is offline, keep trying for an hour, then give up.
-                    "apns-expiration": str(int(time.time()) + 3600),
-                },
-            )
+            for topic in topics:
+                response = client.post(
+                    f"{host}/3/device/{device_token}",
+                    json=payload,
+                    headers={
+                        "authorization": f"bearer {_apns_provider_token()}",
+                        "apns-topic": topic,
+                        "apns-push-type": "alert",
+                        "apns-priority": "10",
+                        # If the phone is offline, keep trying for an hour, then give up.
+                        "apns-expiration": str(int(time.time()) + 3600),
+                    },
+                )
+                if _apns_reason(response) != "DeviceTokenNotForTopic":
+                    break
     except (httpx.HTTPError, ValueError, jwt.PyJWTError) as exc:
         return PushResult(ok=False, error=f"APNs request failed: {exc}"[:500])
 
     if response.status_code == 200:
         return PushResult(ok=True)
-    try:
-        reason = response.json().get("reason", "")
-    except ValueError:
-        reason = ""
+    reason = _apns_reason(response)
     gone = response.status_code == 410 or reason in {"BadDeviceToken", "Unregistered", "DeviceTokenNotForTopic"}
     return PushResult(ok=False, gone=gone, error=f"APNs {response.status_code} {reason}".strip())
 
