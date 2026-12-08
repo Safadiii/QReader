@@ -11,6 +11,8 @@ export const metadata: Metadata = {
   // The URL is the customer's key to the order: keep it out of search engines.
   robots: { index: false, follow: false },
   referrer: "no-referrer",
+  // On iPhone, Safari shows the alocup App Clip card over this page (once the app is on the App Store).
+  other: { "apple-itunes-app": "app-clip-bundle-id=com.alocup.app.Clip, app-clip-display=card" },
 };
 
 async function Tracker({ params }: { params: PageProps<"/track/[token]">["params"] }) {

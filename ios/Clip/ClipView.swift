@@ -1,63 +1,120 @@
 import SwiftUI
 
+/// One language at a time, following the phone.
+private func say(_ en: String, _ tr: String, _ ar: String) -> String {
+    switch Locale.preferredLanguages.first?.prefix(2) {
+    case "tr": tr
+    case "ar": ar
+    default: en
+    }
+}
+
+private let burgundy = Color(red: 0x42 / 255, green: 0x1d / 255, blue: 0x2c / 255)
+private let blue = Color(red: 0xc5 / 255, green: 0xe2 / 255, blue: 0xf0 / 255)
+
 struct ClipView: View {
     @ObservedObject var model: ClipModel
 
     private var title: String {
         switch model.order?.status {
-        case .pending: "Sipariş alındı · Order received"
-        case .preparing: "Hazırlanıyor · Preparing"
-        case .ready: "Hazır! · Ready!"
-        case .collected: "Teslim edildi · Collected"
-        case .cancelled: "İptal edildi · Cancelled"
-        case nil: "Yükleniyor… · Loading…"
+        case .pending: say("Order received", "Sipariş alındı", "تم استلام الطلب")
+        case .preparing: say("Being prepared", "Hazırlanıyor", "قيد التحضير")
+        case .ready: say("Your order is ready!", "Siparişiniz hazır!", "طلبك جاهز!")
+        case .collected: say("Collected. Enjoy!", "Teslim edildi. Afiyet olsun!", "تم الاستلام. بالعافية!")
+        case .cancelled: say("Cancelled", "İptal edildi", "تم الإلغاء")
+        case nil: ""
+        }
+    }
+
+    private var drawing: String {
+        switch model.order?.status {
+        case .preparing: "alo-check"
+        case .ready: model.order?.coming == true ? "alo-walk" : "alo-alert"
+        case .collected: "alo-collect"
+        case .cancelled: "alo-wave"
+        default: "alo-wait"
         }
     }
 
     var body: some View {
-        VStack(spacing: 20) {
+        VStack(spacing: 18) {
             if let problem = model.problem, model.order == nil || problem != .offline {
-                Text(problem == .expired ? "Bu kodun süresi doldu · This code expired"
-                     : problem == .offline ? "Bağlanılamıyor · Can't connect"
-                     : "Geçersiz kod · Invalid code").font(.title3).multilineTextAlignment(.center)
+                Text(problem == .expired ? say("This code has expired", "Bu kodun süresi doldu", "انتهت صلاحية الرمز")
+                     : problem == .offline ? say("Can't connect", "Bağlanılamıyor", "تعذّر الاتصال")
+                     : say("Invalid code", "Geçersiz kod", "رمز غير صالح"))
+                    .font(.title3.bold()).multilineTextAlignment(.center)
             } else if let order = model.order {
-                Text(order.storeName).font(.headline)
-                Text(verbatim: String(order.orderNumber))
-                    .font(.system(size: 120, weight: .heavy, design: .rounded))
-                    .minimumScaleFactor(0.4).lineLimit(1)
-                Text(title).font(.title2.bold()).multilineTextAlignment(.center)
-
-                if order.status == .pending || order.status == .preparing {
-                    Button {
-                        Task { await model.turnOnPush() }
-                    } label: {
-                        Label(model.pushOn ? "Bildirim açık · Notifications on" : "Bildirim al · Notify me",
-                              systemImage: model.pushOn ? "bell.fill" : "bell")
-                    }
-                    .buttonStyle(.borderedProminent).controlSize(.large)
-                    .disabled(model.pushOn || model.pushDenied)
-                    if model.pushDenied {
-                        Text("Bildirimler kapalı. Ayarlardan izin verin. / Notifications are off. Allow them in Settings.")
-                            .font(.footnote).multilineTextAlignment(.center)
-                    } else if model.pushOn {
-                        Text("Ekran kilitliyken de haber vereceğiz. / We'll alert you even when the screen is locked.")
-                            .font(.footnote).multilineTextAlignment(.center)
-                    }
-                }
-                if order.status == .ready && !order.coming {
-                    Button("Geliyorum · I'm coming") { Task { await model.imComing() } }
-                        .buttonStyle(.borderedProminent).controlSize(.large)
-                }
-                if order.status == .ready && order.coming {
-                    Label("Yolda · On the way", systemImage: "checkmark.circle.fill")
-                }
+                slip(order)
+                actions(order)
             } else {
-                ProgressView()
+                ProgressView().tint(blue)
             }
         }
         .padding(24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(model.order?.status == .ready ? Color.green.opacity(0.25) : Color(.systemBackground))
+        .foregroundStyle(blue)
+        .background(burgundy.ignoresSafeArea())
         .animation(.easeInOut, value: model.order?.status)
+    }
+
+    /// The paper slip, as on the web page.
+    private func slip(_ order: Order) -> some View {
+        VStack(spacing: 8) {
+            Text(order.storeName).font(.headline)
+            Text(verbatim: String(order.orderNumber))
+                .font(.system(size: 96, weight: .black))
+                .minimumScaleFactor(0.4).lineLimit(1)
+            Image(drawing).resizable().scaledToFit().frame(maxHeight: 190)
+            Text(title).font(.title2.bold()).multilineTextAlignment(.center)
+        }
+        .padding(22)
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(burgundy)
+        .background(blue, in: RoundedRectangle(cornerRadius: 24))
+    }
+
+    @ViewBuilder
+    private func actions(_ order: Order) -> some View {
+        if order.status == .pending || order.status == .preparing {
+            switch model.push {
+            case .on:
+                note(say("We'll ring you when it's ready. You can lock your phone.",
+                         "Hazır olunca telefonunuz çalacak. Telefonu kilitleyebilirsiniz.",
+                         "سنرنّ عليك عندما يجهز. يمكنك قفل هاتفك."), icon: "bell.fill")
+            case .off:
+                button(say("Ring me when it's ready", "Hazır olunca çal", "رنّ عليّ عندما يجهز"), icon: "bell") {
+                    await model.askForPush()
+                }
+            case .denied:
+                note(say("Notifications are off. Allow them in Settings, or keep this open.",
+                         "Bildirimler kapalı. Ayarlardan izin verin ya da bu ekranı açık tutun.",
+                         "الإشعارات متوقفة. اسمح بها من الإعدادات أو أبقِ هذه الشاشة مفتوحة."), icon: "bell.slash")
+            }
+        }
+        if order.status == .ready {
+            if order.coming {
+                note(say("The café knows you're on your way.", "Geldiğinizi haber verdik.", "أبلغنا المقهى أنك في الطريق."),
+                     icon: "checkmark.circle.fill")
+            } else {
+                button(say("I'm coming", "Geliyorum", "أنا قادم"), icon: "figure.walk") { await model.imComing() }
+                if model.ringing {
+                    Button(say("Silence", "Sessize al", "كتم الرنين")) { model.stopRinging() }.tint(blue)
+                }
+            }
+        }
+    }
+
+    private func note(_ text: String, icon: String) -> some View {
+        Label(text, systemImage: icon).font(.subheadline).multilineTextAlignment(.center)
+    }
+
+    private func button(_ text: String, icon: String, action: @escaping () async -> Void) -> some View {
+        Button {
+            Task { await action() }
+        } label: {
+            Label(text, systemImage: icon).font(.headline).frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.borderedProminent).controlSize(.large)
+        .tint(blue).foregroundStyle(burgundy)
     }
 }

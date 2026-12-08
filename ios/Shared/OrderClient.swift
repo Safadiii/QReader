@@ -12,10 +12,19 @@ struct Order: Decodable, Equatable {
     var coming: Bool { customerComingAt != nil }
     /// Changes every time staff tap "Ring again".
     let ringRequestedAt: String?
+    var ringKey: String { ringRequestedAt ?? "first" }
+    let design: Design?
+    /// The ring the café picked in its settings.
+    var sound: String { design?.alertSound ?? "pager" }
+
+    struct Design: Decodable, Equatable {
+        let alertSound: String?
+        enum CodingKeys: String, CodingKey { case alertSound = "alert_sound" }
+    }
 
     enum CodingKeys: String, CodingKey {
         case storeName = "store_name", orderNumber = "order_number", status
-        case customerComingAt = "customer_coming_at", ringRequestedAt = "ring_requested_at"
+        case customerComingAt = "customer_coming_at", ringRequestedAt = "ring_requested_at", design
     }
 }
 
@@ -50,6 +59,11 @@ struct OrderClient {
 
     func fetch() async throws -> Order {
         try JSONDecoder().decode(Order.self, from: try await send("", method: "GET"))
+    }
+
+    /// Tells the café the customer scanned the code.
+    func markScanned() async throws {
+        _ = try await send("/scan", method: "POST", body: [:])
     }
 
     /// Tells the kitchen the customer has the app open on a ready order.

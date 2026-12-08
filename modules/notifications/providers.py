@@ -81,7 +81,9 @@ def _apns_provider_token() -> str:
     return token
 
 
-def send_apns(device_token: str, environment: str, title: str, body: str, data: dict) -> PushResult:
+def send_apns(
+    device_token: str, environment: str, title: str, body: str, data: dict, sound: str = "default"
+) -> PushResult:
     if not apns_configured():
         return PushResult(ok=False, error="APNs is not configured")
     # APNS_HOST exists so tests can point at a stand-in server.
@@ -89,8 +91,10 @@ def send_apns(device_token: str, environment: str, title: str, body: str, data: 
     payload = {
         "aps": {
             "alert": {"title": title, "body": body},
-            "sound": "default",
-            # Lets the alert through Focus modes: the order is waiting right now.
+            # A file inside the App Clip; iOS plays its default if there is none.
+            "sound": sound,
+            # Gets through Focus modes only for an app with the Time Sensitive permission;
+            # Xcode refused that permission for the App Clip.
             "interruption-level": "time-sensitive",
         },
         **data,

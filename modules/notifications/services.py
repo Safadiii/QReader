@@ -168,8 +168,12 @@ def deliver_for_order(order_id: UUID) -> None:
                 continue
             title, body = _message(db, order, note.type)
             if sub.provider == NotificationProvider.APNS:
+                sound = "default"
+                if note.type == NotificationType.ORDER_READY:
+                    # The café's chosen ring, about 28 seconds long, shipped in the App Clip.
+                    sound = f"{StoreService(db).get_settings(order.store_id).alert_sound}.caf"
                 result = providers.send_apns(
-                    sub.device_token, sub.apns_environment.value, title, body, data
+                    sub.device_token, sub.apns_environment.value, title, body, data, sound
                 )
             else:
                 result = providers.send_web_push(sub.endpoint, sub.p256dh, sub.auth_secret, title, body, data)
