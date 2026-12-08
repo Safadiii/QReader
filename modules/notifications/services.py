@@ -1,3 +1,5 @@
+import logging
+import time
 from datetime import datetime, timedelta, timezone
 from uuid import UUID
 
@@ -21,6 +23,9 @@ from modules.qr.services import QRService, build_tracking_url
 from modules.stores.services import StoreService
 from . import providers
 from .schemas import ApnsSubscription, PushConfig, SubscribeResponse, WebPushSubscription
+
+# uvicorn's logger, so the lines show up in the server logs.
+log = logging.getLogger("uvicorn.error")
 
 # An App Clip may notify for 8 hours after it was opened; Apple enforces this.
 APNS_LIFETIME = timedelta(hours=8)
@@ -167,6 +172,9 @@ def deliver_for_order(order_id: UUID) -> None:
                 note.error_message = "Subscription is no longer active"
                 continue
             title, body = _message(db, order, note.type)
+            started = time.monotonic()
+            # How long the push sat between being queued and being sent.
+            waited = (datetime.now(timezone.utc) - note.created_at).total_seconds()
             if sub.provider == NotificationProvider.APNS:
                 sound = "default"
                 if note.type == NotificationType.ORDER_READY:
@@ -178,6 +186,16 @@ def deliver_for_order(order_id: UUID) -> None:
             else:
                 result = providers.send_web_push(sub.endpoint, sub.p256dh, sub.auth_secret, title, body, data)
 
+            # No tokens or addresses in the log: only timing and the outcome.
+            log.info(
+                "push order=%s %s via %s: queued %.2fs, send %.2fs, %s",
+                order.order_number,
+                note.type.value,
+                sub.provider.value,
+                waited,
+                time.monotonic() - started,
+                "ok" if result.ok else result.error,
+            )
             if result.ok:
                 note.status = NotificationStatus.SENT
                 note.sent_at = datetime.now(timezone.utc)
