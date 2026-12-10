@@ -158,21 +158,13 @@ export function SettingsForm() {
                 onChange={(e) => change({ google_review_url: e.target.value || null })}
               />
             </label>
-            <div className="fm-field">
-              <span>{t("Şu puandan itibaren Google'a yönlendir", "Send to Google from rating")}</span>
-              <div className="fm-options">
-                {[5, 4, 3].map((n) => (
-                  <button
-                    key={n}
-                    className="fm-option"
-                    aria-pressed={draft.google_min_stars === n}
-                    onClick={() => change({ google_min_stars: n })}
-                  >
-                    ★ {n}
-                  </button>
-                ))}
-              </div>
-            </div>
+            <p className="fm-help">
+              {t(
+                "Google bağlantısı her müşteriye aynı şekilde gösterilir; puana göre filtrelenmez (Google kuralı).",
+                "The Google link is shown to every customer the same way, whatever their rating (Google's policy).",
+                "يظهر رابط جوجل لكل عميل بالطريقة نفسها بغض النظر عن تقييمه (سياسة جوجل).",
+              )}
+            </p>
           </section>
 
           <SaveBar dirty={dirty} busy={busy} justSaved={justSaved} error={error} onSave={() => void save()} />

@@ -336,10 +336,9 @@ export function TrackView({ token, preview = false }: Props) {
   const photo = design ? assetUrl(design, "background") : null;
   const banner = design ? assetUrl(design, "banner") : null;
   const links = design ? LINK_KINDS.filter((l) => design.links[l.kind]) : [];
-  const reviewUrl =
-    design?.google_review_url && order?.rating && order.rating >= design.google_min_stars
-      ? design.google_review_url
-      : null;
+  // Every guest gets the same Google link, whatever stars they gave. Showing it only to happy
+  // guests (review gating) breaks Google's review policy and consumer-protection rules.
+  const reviewUrl = design?.google_review_url || null;
 
   return (
     <main
