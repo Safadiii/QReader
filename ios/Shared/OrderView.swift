@@ -46,8 +46,13 @@ struct OrderView: View {
             } else if let order = model.order {
                 slip(order)
                 actions(order)
-            } else {
+            } else if model.linked {
                 ProgressView().tint(blue)
+            } else {
+                Text(say("Scan your order's QR code to follow it.",
+                         "Siparişinizi takip etmek için QR kodunu okutun.",
+                         "امسح رمز QR الخاص بطلبك لتتابعه."))
+                    .font(.title3.bold()).multilineTextAlignment(.center)
             }
         }
         .padding(24)

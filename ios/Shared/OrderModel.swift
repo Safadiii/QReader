@@ -52,6 +52,8 @@ enum PushState { case off, on, denied }
 final class OrderModel: ObservableObject {
     @Published var order: Order?
     @Published var problem: OrderError?
+    /// False until a link has been opened: a clip started without one has nothing to load.
+    @Published var linked = false
     @Published var push = PushState.off
     @Published var ringing = false
     /// The full app switches between its home screen and an order.
@@ -71,6 +73,7 @@ final class OrderModel: ObservableObject {
             silence()
         }
         client = OrderClient(base: base, token: token)
+        linked = true
         poll?.cancel()
         poll = Task { [weak self] in
             // Notifications first: the customer may leave within a second or two.
@@ -116,6 +119,7 @@ final class OrderModel: ObservableObject {
         poll?.cancel()
         isOpen = false
         client = nil
+        linked = false
         order = nil
         problem = nil
         silence()
