@@ -130,6 +130,13 @@ export function TrackView({ token, preview = false }: Props) {
   const [pushFailed, setPushFailed] = useState(false);
   /** This phone's stamp card at this cafe, when the cafe has one. */
   const [card, setCard] = useState<CardState | null>(null);
+  /** Inside the iPhone app or App Clip (?app=1): the app rings and notifies, so those buttons go. */
+  const [embedded, setEmbedded] = useState(false);
+  useEffect(() => {
+    // Read after mount so the server and first client render match.
+    const t = setTimeout(() => setEmbedded(new URLSearchParams(window.location.search).get("app") === "1"), 0);
+    return () => clearTimeout(t);
+  }, []);
 
   useEffect(() => {
     if (inert) return;
@@ -464,7 +471,7 @@ export function TrackView({ token, preview = false }: Props) {
           )}
 
           <footer className="qt-actions">
-            {order && (order.status === "pending" || order.status === "preparing") && (
+            {order && !embedded && (order.status === "pending" || order.status === "preparing") && (
               <>
                 {/* Second choice, for iPhones where the App Clip card doesn't appear. */}
                 {APP_STORE_ID && !inert && /iPhone|iPad|iPod/.test(navigator.userAgent) && (

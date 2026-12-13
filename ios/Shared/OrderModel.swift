@@ -65,6 +65,14 @@ final class OrderModel: ObservableObject {
     private var scanned = false
     private let ringer = Ringer()
 
+    /// The order's web page, told it is inside the app (?app=1) so it leaves ringing to us.
+    var pageURL: URL? {
+        guard let client else { return nil }
+        var c = URLComponents(url: client.base.appendingPathComponent("track/\(client.token)"), resolvingAgainstBaseURL: false)
+        c?.queryItems = [URLQueryItem(name: "app", value: "1")]
+        return c?.url
+    }
+
     func open(_ url: URL) {
         guard let (base, token) = OrderClient.parse(url) else { problem = .invalid; return }
         if client?.token != token {

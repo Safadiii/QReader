@@ -43,9 +43,10 @@ struct OrderView: View {
                      : problem == .offline ? say("Can't connect", "Bağlanılamıyor", "تعذّر الاتصال")
                      : say("Invalid code", "Geçersiz kod", "رمز غير صالح"))
                     .font(.title3.bold()).multilineTextAlignment(.center)
-            } else if let order = model.order {
-                slip(order)
-                actions(order)
+            } else if let order = model.order, let page = model.pageURL {
+                TrackWebView(url: page)
+                    .ignoresSafeArea()
+                    .safeAreaInset(edge: .bottom, spacing: 0) { bar(order) }
             } else if model.linked {
                 ProgressView().tint(blue)
             } else {
@@ -55,11 +56,31 @@ struct OrderView: View {
                     .font(.title3.bold()).multilineTextAlignment(.center)
             }
         }
-        .padding(24)
+        .padding(model.order == nil || model.problem != nil ? 24 : 0)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .foregroundStyle(blue)
         .background(burgundy.ignoresSafeArea())
         .animation(.easeInOut, value: model.order?.status)
+    }
+
+    /// What only the app can do, under the web page: ring the phone and ask for notifications.
+    @ViewBuilder
+    private func bar(_ order: Order) -> some View {
+        let showsPush = order.status == .pending || order.status == .preparing
+        let silence = order.status == .ready && !order.coming && model.ringing
+        if showsPush || silence {
+            VStack(spacing: 8) {
+                if showsPush { actions(order) }
+                if silence {
+                    Button(say("Silence", "Sessize al", "كتم الرنين")) { model.stopRinging() }
+                        .buttonStyle(.borderedProminent).controlSize(.large)
+                        .tint(blue).foregroundStyle(burgundy)
+                }
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity)
+            .background(burgundy.ignoresSafeArea(edges: .bottom))
+        }
     }
 
     /// The paper slip, as on the web page.

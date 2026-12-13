@@ -18,8 +18,8 @@ const privateNetworks = [
 const nextConfig: NextConfig = {
   /* config options here */
   allowedDevOrigins: [...lanAddresses, ...privateNetworks],
-  // Dev only: keeps the Next.js badge off the account avatar at the bottom of the rail.
-  devIndicators: { position: "bottom-right" },
+  // Dev only: hides the round Next.js "N" badge, so it never shows in screenshots or on test phones.
+  devIndicators: false,
   // The service worker must never be cached, or phones keep an old one.
   async headers() {
     return [
