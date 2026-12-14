@@ -15,6 +15,7 @@ const SITE_COOKIE = "alocup-lang"; // the language picked on the website
 const listeners = new Set<() => void>();
 let current: Lang = "tr";
 let started = false;
+let languageRevision = 0;
 
 export const isLang = (v: unknown): v is Lang => v === "tr" || v === "en" || v === "ar";
 
@@ -31,16 +32,30 @@ function apply(next: Lang) {
   listeners.forEach((fn) => fn());
 }
 
+/** Store a staff member's language on their account. */
+function writeLanguage(next: Lang) {
+  return fetch("/api/auth/language", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ language: next }),
+  });
+}
+
 /** Switches every staff screen at once. `save` also stores it on the signed-in person's account. */
 export function setLanguage(next: Lang, save = false) {
+  languageRevision += 1;
   if (next !== current) apply(next);
-  if (save) {
-    void fetch("/api/auth/language", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ language: next }),
-    }).catch(() => {});
+  if (save) void writeLanguage(next).catch(() => {});
+}
+
+/** Settings needs a checked save, not a fire-and-forget account update. */
+export async function saveLanguage(next: Lang): Promise<Response> {
+  const res = await writeLanguage(next);
+  if (res.ok) {
+    languageRevision += 1;
+    apply(next);
   }
+  return res;
 }
 
 const readCookie = (name: string) =>
@@ -60,10 +75,11 @@ function start() {
     /* ignore */
   }
   if (isLang(stored)) apply(stored);
+  const revision = languageRevision;
   fetch("/api/auth/me", { cache: "no-store" })
     .then((res) => (res.ok ? res.json() : null))
     .then(async (me) => {
-      if (!me) return; // signed out (the sign-in page): keep the browser's / website's choice
+      if (!me || revision !== languageRevision) return; // signed out (the sign-in page): keep the browser's / website's choice
       if (isLang(me.language)) return setLanguage(me.language);
       // Not chosen yet (accounts from before this setting): keep what this person saw until now,
       // which was this browser's language, else the website's, else the venue's, and save it once.
@@ -76,7 +92,7 @@ function start() {
           .catch(() => null);
         if (isLang(venue?.default_language)) first = venue.default_language;
       }
-      setLanguage(first ?? "tr", true);
+      if (revision === languageRevision) setLanguage(first ?? "tr", true);
     })
     .catch(() => {});
 }

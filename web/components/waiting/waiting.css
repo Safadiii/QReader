@@ -20,7 +20,7 @@
 }
 
 .wt-preparing {
-  border-left: 1px solid var(--line);
+  border-inline-start: 1px solid var(--line);
   background: rgba(40, 32, 22, 0.035);
 }
 
@@ -34,18 +34,18 @@
   font-size: clamp(28px, 4.5vw, 64px);
   line-height: 1;
   letter-spacing: 0.02em;
-  text-transform: uppercase;
 }
 
 .wt-ready .wt-heading {
   color: var(--ok);
 }
 
-.wt-heading span {
-  font-family: var(--font-mono), ui-monospace, monospace;
-  font-size: clamp(12px, 1.3vw, 18px);
-  letter-spacing: 0.06em;
-  color: var(--muted);
+/* Use the Arabic font already loaded by the application when available. */
+.wt-page[lang="ar"] .wt-heading,
+.wt-page[lang="ar"] .wt-offline {
+  font-family: var(--font-cairo, system-ui), sans-serif;
+  letter-spacing: normal;
+  line-height: 1.3;
 }
 
 .wt-numbers {
@@ -89,7 +89,7 @@
 
 .wt-foot {
   position: absolute;
-  right: 16px;
+  inset-inline-end: 16px;
   bottom: 16px;
   display: flex;
   align-items: center;
@@ -131,7 +131,7 @@
     padding-bottom: 72px;
   }
   .wt-preparing {
-    border-left: 0;
+    border-inline-start: 0;
     border-top: 1px solid var(--line);
   }
 }

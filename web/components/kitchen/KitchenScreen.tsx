@@ -92,10 +92,13 @@ export function KitchenScreen({ embedded = false }: Props) {
   const [offline, setOffline] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [query, setQuery] = useState("");
-  // Branches (if the venue has more than one location): which one takes new orders, and which to look at.
   const [branches, setBranches] = useState<{ id: string; name: string }[]>([]);
   const [branch, setBranch] = useState("");
   const [view, setView] = useState("");
+  const numberRef = useRef<HTMLInputElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const me = useMe();
+
   useEffect(() => {
     let live = true;
     fetch("/api/branches", { cache: "no-store" })
@@ -103,7 +106,6 @@ export function KitchenScreen({ embedded = false }: Props) {
       .then((b) => {
         if (!live || !b) return;
         setBranches(b.branches);
-        // With branches, every order belongs to one: remembered pick, else the first.
         let pick = b.branches[0]?.id ?? "";
         try {
           const saved = localStorage.getItem("qr-branch");
@@ -118,16 +120,14 @@ export function KitchenScreen({ embedded = false }: Props) {
       live = false;
     };
   }, []);
+
   const [typed, setTyped] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  const numberRef = useRef<HTMLInputElement>(null);
-  const me = useMe();
-  /** Orders whose customer has a free reward waiting, and what the reward is called. */
   const [rewards, setRewards] = useState<string[]>([]);
   const [rewardName, setRewardName] = useState("");
-  /** Where customers want their order: their car (with plate) or table. */
   const [deliveries, setDeliveries] = useState<Record<string, Delivery>>({});
   const [slip, setSlip] = useState<{ order: Order; x: number; y: number } | null>(null);
+
   const refresh = useCallback(async () => {
     try {
       const res = await fetch("/api/kitchen/orders", { cache: "no-store" });
@@ -167,8 +167,6 @@ export function KitchenScreen({ embedded = false }: Props) {
   }, [refresh]);
 
   const todays = (orders ?? []).filter((o) => o.order_date === today());
-  // Phone orders are numbered from 1001, so they must not push the till's numbers up.
-  // Each branch counts its own numbers from 1 (orders with no branch share one counter).
   const nextNumber =
     todays.reduce((max, o) => ((o.branch_id ?? "") === branch && o.order_number <= 1000 ? Math.max(max, o.order_number) : max), 0) + 1;
   const numberValue = typed ?? String(nextNumber);
@@ -186,13 +184,13 @@ export function KitchenScreen({ embedded = false }: Props) {
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) setNotice(body.error ?? tt("Sipariş oluşturulamadı.", "Could not create the order."));
-      else setTyped(null); // back to suggesting the next number
+      else setTyped(null);
     } catch {
       setNotice(tt("Sunucuya ulaşılamıyor.", "Can't reach the server."));
     }
     await refresh();
     setBusy(null);
-    numberRef.current?.focus(); // ready for the next order straight away
+    numberRef.current?.focus();
   };
 
   const move = async (order: Order, status: Status) => {
@@ -245,23 +243,13 @@ export function KitchenScreen({ embedded = false }: Props) {
   };
 
   const all = orders ?? [];
-  const waitingCount = all.filter((o) => o.status === "pending" || o.status === "preparing").length;
-  const readyCount = all.filter((o) => o.status === "ready").length;
   const needle = query.trim().replace(/^#/, "");
   const matches = (o: Order) =>
     (needle === "" || String(o.order_number).includes(needle)) && (view === "" || o.branch_id === view);
   const branchName = (id: string | null) => branches.find((b) => b.id === id)?.name ?? null;
 
-  // Average time from the order being taken to "ready", over today's orders that got there.
-  const prepTimes = todays
-    .filter((o) => o.ready_at)
-    .map((o) => (new Date(o.ready_at as string).getTime() - new Date(o.created_at).getTime()) / 60000)
-    .filter((m) => m >= 0);
-  const avgPrep = prepTimes.length ? Math.round(prepTimes.reduce((a, b) => a + b, 0) / prepTimes.length) : null;
-
   const done = todays.filter((o) => (o.status === "collected" || o.status === "cancelled") && matches(o));
 
-  /** One line saying where the customer is in the pickup. */
   const customerLine = (o: Order) => {
     if (o.status === "ready") {
       if (o.customer_coming_at) return { tone: "go", text: t("Müşteri yolda", "On the way"), at: o.customer_coming_at };
@@ -382,30 +370,57 @@ export function KitchenScreen({ embedded = false }: Props) {
   return (
     <main className="kd-page" data-embedded={embedded}>
       <header className="kd-top">
-        <div>
-          <h1 className="kd-title">{embedded ? t("Siparişler", "Orders") : t("Mutfak", "Kitchen")}</h1>
-          {orders !== null && (
-            <p className="kd-meta">
-              <span className="kd-open">
-                <i aria-hidden />
-                {me?.store ? `${me.store} · ` : ""}
-                {t("açık", "open")}
-              </span>
-              {" · "}
-              {t(`${waitingCount} bekliyor`, `${waitingCount} waiting`)} ·{" "}
-              {t(`${readyCount} hazır`, `${readyCount} ready`)} ·{" "}
-              {t(`bugün ${todays.length} sipariş`, `${todays.length} orders today`)}
-              {" · "}
-              {avgPrep === null
-                ? t("ort. hazırlık —", "avg. prep —")
-                : t(`ort. hazırlık ${avgPrep} dk`, `avg. prep ${avgPrep} min`)}
-            </p>
+        <div className="kd-headingRow">
+          <div className="kd-heading">
+            <h1 className="kd-title">{embedded ? t("Siparişler", "Orders") : t("Mutfak", "Kitchen")}</h1>
+            {me?.store && <p className="kd-cafeName">{me.store}</p>}
+          </div>
+
+          {embedded && (
+            <a className="kd-kitchenLink" href="/kitchen" target="_blank" rel="noreferrer">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false">
+                <rect x="3" y="4" width="18" height="13" rx="2" />
+                <path d="M12 17v4M8 21h8" />
+              </svg>
+              <span>{t("Mutfak ekranı", "Kitchen screen")}</span>
+              <svg className="kd-externalIcon" viewBox="0 0 24 24" aria-hidden focusable="false">
+                <path d="M13 5h6v6M19 5l-9 9" />
+                <path d="M19 14v4a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h4" />
+              </svg>
+            </a>
           )}
         </div>
 
-        <div className="kd-tools">
+        <div className="kd-toolbar">
+          <form className="kd-new" onSubmit={(e) => void addOrder(e)}>
+            <div className="kd-field kd-numberField">
+              <label className="kd-newLabel" htmlFor="kd-number">
+                {t("Sipariş no", "Order no.")}
+              </label>
+              <input
+                id="kd-number"
+                ref={numberRef}
+                autoFocus
+                onFocus={(e) => e.currentTarget.select()}
+                className="kd-input"
+                type="number"
+                inputMode="numeric"
+                min={1}
+                required
+                value={numberValue}
+                onChange={(e) => setTyped(e.target.value)}
+              />
+            </div>
+            <button className="kd-add" type="submit" disabled={busy !== null || orders === null}>
+              <svg viewBox="0 0 24 24" aria-hidden>
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+              {t("Yeni sipariş", "New order")}
+            </button>
+          </form>
+
           {branches.length > 0 && (
-            <label className="kd-branch">
+            <label className="kd-branch kd-field">
               <span className="kd-newLabel">{t("Şube", "Branch")}</span>
               <select
                 value={view}
@@ -419,70 +434,42 @@ export function KitchenScreen({ embedded = false }: Props) {
               </select>
             </label>
           )}
-          <label className="kd-search">
-            <svg viewBox="0 0 24 24" aria-hidden>
-              <path d="M10 17a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5" />
-            </svg>
-            <input
-              type="search"
-              inputMode="numeric"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={t("Sipariş no ara", "Find order no.")}
-              aria-label={t("Sipariş numarasına göre ara", "Search by order number")}
-            />
-          </label>
-          <form className="kd-new" onSubmit={(e) => void addOrder(e)}>
-            {branches.length > 0 && (
-              <select
-                className="kd-input kd-branchPick"
-                value={branch}
-                onChange={(e) => {
-                  setBranch(e.target.value);
-                  try {
-                    localStorage.setItem("qr-branch", e.target.value);
-                  } catch {
-                    /* fine */
-                  }
-                }}
-                aria-label={t("Siparişi hangi şube aldı", "Which branch took the order")}
-              >
-                {branches.map((b) => (
-                  <option key={b.id} value={b.id}>{b.name}</option>
-                ))}
-              </select>
-            )}
-            <label className="kd-newLabel" htmlFor="kd-number">
-              {t("Sipariş no", "Order no.")}
+
+          <div className="kd-field kd-searchField" role="search">
+            <label className="kd-newLabel" htmlFor="kd-search">
+              {t("Sipariş ara", "Search orders")}
             </label>
-            <input
-              id="kd-number"
-              ref={numberRef}
-              autoFocus
-              onFocus={(e) => e.currentTarget.select()}
-              className="kd-input"
-              type="number"
-              inputMode="numeric"
-              min={1}
-              required
-              value={numberValue}
-              onChange={(e) => setTyped(e.target.value)}
-            />
-            <button className="kd-add" type="submit" disabled={busy !== null || orders === null}>
-              <svg viewBox="0 0 24 24" aria-hidden>
-                <path d="M12 5v14M5 12h14" />
+            <div className="kd-search">
+              <svg viewBox="0 0 24 24" aria-hidden focusable="false">
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-4-4" />
               </svg>
-              {t("Yeni sipariş", "New order")}
-            </button>
-          </form>
-          {embedded && (
-            <a className="kd-kitchenLink" href="/kitchen" target="_blank" rel="noreferrer">
-              {t("Mutfak ekranı", "Kitchen screen")}
-              <svg viewBox="0 0 24 24" aria-hidden>
-                <path d="M7 17 17 7M8 7h9v9" />
-              </svg>
-            </a>
-          )}
+              <input
+                id="kd-search"
+                ref={searchInputRef}
+                type="search"
+                inputMode="numeric"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={t("Sipariş no ara", "Find order no.")}
+              />
+              {query !== "" && (
+                <button
+                  type="button"
+                  className="kd-searchClear"
+                  aria-label={t("Aramayı temizle", "Clear search")}
+                  onClick={() => {
+                    setQuery("");
+                    searchInputRef.current?.focus();
+                  }}
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden focusable="false">
+                    <path d="m6 6 12 12M18 6 6 18" />
+                  </svg>
+                </button>
+              )}
+            </div>
+          </div>
         </div>
       </header>
 
@@ -494,7 +481,6 @@ export function KitchenScreen({ embedded = false }: Props) {
 
       <section className="kd-board">
         {COLUMNS.map((col) => {
-          // Oldest first, so the order that has waited longest is on top.
           const list = all
             .filter((o) => o.status === col.status && matches(o))
             .sort((a, b) => a.created_at.localeCompare(b.created_at));

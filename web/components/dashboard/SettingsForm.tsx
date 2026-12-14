@@ -21,7 +21,7 @@ const SOUNDS: { value: AlertSound; label: string }[] = [
 ];
 
 export function SettingsForm() {
-  const { draft, change, save, error, busy, dirty, justSaved } = useSettings();
+  const { draft, change, save, error, busy, dirty, justSaved } = useSettings({ syncLanguage: true });
   const { t } = useLang();
 
   return (
@@ -44,7 +44,7 @@ export function SettingsForm() {
               />
             </label>
             <div className="fm-field">
-              <span>{t("Misafir sayfasının dili", "Guest page language", "لغة صفحة الضيف")}</span>
+              <span>{t("Uygulama dili", "Application language", "لغة التطبيق")}</span>
               <div className="fm-options">
                 {LANGUAGES.map((l) => (
                   <button

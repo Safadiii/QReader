@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Receipt, ReceiptPrinter } from "@/components/receipt/Receipt";
 import { QrCode } from "@/components/display/QrCode";
-import { tt } from "@/lib/i18n";
+import { useLang } from "@/lib/i18n";
 import "@/components/display/display.css";
 import "./qrslip.css";
 
@@ -19,6 +19,7 @@ type Props = {
 
 /** An order's QR on a slip, big enough to show across the counter. */
 export function QrSlip({ orderId, number, store, printedAt, origin, onClose }: Props) {
+  const { lang, t } = useLang();
   const stageRef = useRef<HTMLDivElement>(null);
   const [closing, setClosing] = useState(false);
   const close = useCallback(() => {
@@ -41,17 +42,23 @@ export function QrSlip({ orderId, number, store, printedAt, origin, onClose }: P
   }, [origin]);
 
   const [url, setUrl] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<"load" | "network" | null>(null);
 
   useEffect(() => {
     let stopped = false;
     fetch(`/api/kitchen/orders/${orderId}/qr`, { cache: "no-store" })
       .then(async (res) => {
         const body = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(body.error ?? tt("QR yüklenemedi.", "Can't load the QR."));
-        if (!stopped) setUrl(body.trackingUrl);
+        if (stopped) return;
+        if (!res.ok || typeof body.trackingUrl !== "string" || !body.trackingUrl) {
+          setError("load");
+          return;
+        }
+        setUrl(body.trackingUrl);
       })
-      .catch((err: Error) => !stopped && setError(err.message));
+      .catch(() => {
+        if (!stopped) setError("network");
+      });
     return () => {
       stopped = true;
     };
@@ -63,8 +70,14 @@ export function QrSlip({ orderId, number, store, printedAt, origin, onClose }: P
     return () => window.removeEventListener("keydown", onKey);
   }, [close]);
 
+  const message = error === "network"
+    ? t("Sunucuya ulaşılamıyor.", "Can't reach the server.")
+    : error === "load"
+      ? t("QR yüklenemedi.", "Can't load the QR.")
+      : t("Yükleniyor…", "Loading…");
+
   return (
-    <div className="qs-back" data-closing={closing} role="dialog" aria-modal="true" aria-label={tt(`Sipariş ${number} QR`, `Order ${number} QR`)} onClick={close}>
+    <div lang={lang} className="qs-back" data-closing={closing} role="dialog" aria-modal="true" aria-label={t(`Sipariş ${number} QR`, `Order ${number} QR`)} onClick={close}>
       <div
         ref={stageRef}
         className="qs-stage"
@@ -77,15 +90,16 @@ export function QrSlip({ orderId, number, store, printedAt, origin, onClose }: P
               {url ? (
                 <QrCode value={url} />
               ) : (
-                <div className="qs-wait">{error ?? tt("Yükleniyor…", "Loading…")}</div>
+                <div className="qs-wait">{message}</div>
               )}
             </div>
-            <div className="qd-prompt">Okutun, siparişiniz hazır olunca haber verelim</div>
-            <div className="qd-promptAlt">Scan and we&apos;ll buzz you when it&apos;s ready</div>
+            <div className="qd-prompt">
+              {t("Okutun, siparişiniz hazır olunca haber verelim", "Scan and we'll buzz you when it's ready")}
+            </div>
           </Receipt>
         </ReceiptPrinter>
         <button className="qs-close" onClick={close}>
-          {tt("Kapat", "Close")}
+          {t("Kapat", "Close")}
         </button>
       </div>
     </div>

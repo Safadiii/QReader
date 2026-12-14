@@ -1,10 +1,14 @@
+"use client";
+
 import type { ReactNode } from "react";
+import { useLang, type Lang } from "@/lib/i18n";
 import "./receipt.css";
 
 /** The date and time printed on the slip, in the viewer's own clock. */
-function stamp(date: Date) {
-  const day = date.toLocaleDateString("en-GB", { day: "2-digit", month: "2-digit", year: "numeric" });
-  const time = date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+function stamp(date: Date, lang: Lang) {
+  const locale = lang === "en" ? "en-GB" : lang === "tr" ? "tr-TR" : lang;
+  const day = date.toLocaleDateString(locale, { day: "2-digit", month: "2-digit", year: "numeric" });
+  const time = date.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
   return { day, time };
 }
 
@@ -42,35 +46,35 @@ type Props = {
 
 /** An order slip: black ink on white paper, torn at both ends. */
 export function Receipt({ store, logo, number, when, leaving = false, phase, children }: Props) {
-  const t = when ? stamp(when) : null;
+  const { lang, t } = useLang();
+  const printed = when ? stamp(when, lang) : null;
   return (
     <div className="rc-paper" data-leaving={leaving} data-phase={phase}>
-      <div className="rc-receipt">
+      <div className="rc-receipt" lang={lang}>
         {logo ? (
           // eslint-disable-next-line @next/next/no-img-element -- the store's own upload
           <img className="rc-logo" src={logo} alt={store} />
         ) : (
           <div className="rc-store">{store}</div>
         )}
-        <div className="rc-sub">Sipariş fişi · Order slip</div>
 
         <hr className="rc-rule" />
 
-        <div className="rc-numberLabel">Sipariş / Order</div>
+        <div className="rc-numberLabel">{t("Sipariş", "Order")}</div>
         <div className="rc-number">{number}</div>
 
         <hr className="rc-rule" />
 
         <div className="rc-meta">
-          <span>{t?.day}</span>
-          <span>{t?.time}</span>
+          <span>{printed?.day}</span>
+          <span>{printed?.time}</span>
         </div>
 
         {children}
 
         <hr className="rc-rule" />
 
-        <div className="rc-thanks">Teşekkürler · Thank you</div>
+        <div className="rc-thanks">{t("Teşekkürler", "Thank you")}</div>
       </div>
     </div>
   );
