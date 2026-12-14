@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   LINK_KINDS,
   assetUrl,
+  designColors,
   designStyle,
   fillTemplate,
   type Design,
@@ -137,6 +138,17 @@ export function TrackView({ token, preview = false }: Props) {
     const t = setTimeout(() => setEmbedded(new URLSearchParams(window.location.search).get("app") === "1"), 0);
     return () => clearTimeout(t);
   }, []);
+
+  // Safari and the app paint <body> behind the status bar and when overscrolled: match the stage.
+  const pageColor = order?.design ? designColors(order.design).bg : "#421d2c";
+  useEffect(() => {
+    if (inert) return;
+    const { style } = document.body;
+    style.background = pageColor;
+    return () => {
+      style.background = "";
+    };
+  }, [inert, pageColor]);
 
   useEffect(() => {
     if (inert) return;

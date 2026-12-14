@@ -58,9 +58,12 @@ struct HomeView: View {
                     Button {
                         model.close()
                     } label: {
+                        // Both colours set: with one, the X is a hole and vanishes over the slip.
                         Image(systemName: "xmark.circle.fill").font(.title)
+                            .symbolRenderingMode(.palette).foregroundStyle(burgundy, blue)
+                            .shadow(color: .black.opacity(0.3), radius: 4, y: 1)
                     }
-                    .tint(blue).padding()
+                    .padding()
                     .accessibilityLabel(say("Close", "Kapat", "إغلاق"))
                 }
         } else {

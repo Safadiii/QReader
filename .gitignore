@@ -6,3 +6,6 @@ ios/build/
 ios/*.xcodeproj/xcuserdata/
 node_modules/
 .next/
+.neon
+.DS_Store
+ios/*.xcodeproj/project.xcworkspace/xcuserdata/
