@@ -6,6 +6,7 @@ import {
   THEMES,
   assetUrl,
   designColors,
+  hasLowSharedColourContrast,
   type AssetKind,
   type Design,
   type ThemeName,
@@ -131,7 +132,8 @@ export function OrderPageDesigner() {
             : (body.error ?? t("Tasarlanamadı.", "Could not design that.")),
         );
       }
-      change({ theme: body.theme, brand_color: body.brand_color, card_color: body.card_color, number_color: body.number_color });
+      const shared = body.number_color ?? body.brand_color ?? null;
+      change({ theme: body.theme, background_color: null, brand_color: shared, card_color: body.card_color, number_color: shared });
       setAiNote({ kind: "ok", text: body.why || t("Önizlemede gör, beğenirsen Kaydet.", "See it in the preview, then Save.") });
     } catch (e) {
       setAiNote({ kind: "error", text: e instanceof Error ? e.message : t("Tasarlanamadı.", "Could not design that.") });
@@ -182,12 +184,12 @@ export function OrderPageDesigner() {
                       aria-pressed={draft.theme === name}
                       onClick={() =>
                         // A new look starts clean: drop the hand-picked colours.
-                        change({ theme: name, brand_color: null, card_color: null, number_color: null })
+                        change({ theme: name, background_color: null, brand_color: null, card_color: null, number_color: null })
                       }
                     >
                       <span className="od-swatch" style={{ background: theme.bg }}>
                         <i style={{ background: theme.card, color: theme.number }}>57</i>
-                        <b style={{ background: theme.accent }} />
+                        <b style={{ background: theme.number }} />
                       </span>
                       {t(theme.label, theme.label)}
                     </button>
@@ -201,21 +203,24 @@ export function OrderPageDesigner() {
               <div className="od-colors">
                 {(
                   [
-                    ["brand_color", t("Marka rengi", "Brand colour"), colors.accent],
-                    ["card_color", t("Kart rengi", "Card colour"), colors.card],
-                    ["number_color", t("Numara rengi", "Number colour"), colors.number],
+                    ["card_color", t("Fiş rengi", "Receipt colour", "لون الإيصال"), colors.card],
+                    ["number_color", t("Vurgu ve fiş yazı rengi", "Accent & receipt text colour", "لون التمييز ونص الإيصال"), colors.number],
+                    ["background_color", t("Arka plan rengi", "Background colour", "لون الخلفية"), colors.bg],
                   ] as const
                 ).map(([field, label, value]) => (
                   <label key={field} className="fm-field">
                     <span>{label}</span>
                     <span className="od-color">
-                      <input type="color" value={value} onChange={(e) => change({ [field]: e.target.value })} />
+                      <input type="color" value={value} onChange={(e) => {
+                        const value = e.target.value;
+                        change(field === "number_color" ? { number_color: value, brand_color: value } : { [field]: value });
+                      }} />
                       <button
                         className="fm-ghost"
-                        disabled={draft[field] === null}
+                        disabled={field === "number_color" ? draft.number_color == null && draft.brand_color == null : draft[field] == null}
                         onClick={(e) => {
                           e.preventDefault();
-                          change({ [field]: null });
+                          change(field === "number_color" ? { number_color: null, brand_color: null } : { [field]: null });
                         }}
                       >
                         {t("Sıfırla", "Reset")}
@@ -224,6 +229,26 @@ export function OrderPageDesigner() {
                   </label>
                 ))}
               </div>
+              {hasLowSharedColourContrast(colors) && (
+                <p className="fm-help" role="status">
+                  {t("Ortak renk fiş veya sayfa arka planında zor okunabilir. Daha fazla kontrast sağlayan renkler seçin.", "The shared colour may be hard to see against the receipt or page background. Choose colours with more contrast.", "قد يصعب رؤية اللون المشترك على خلفية الإيصال أو الصفحة. اختر ألواناً ذات تباين أعلى.")}
+                </p>
+              )}
+            </section>
+
+            <section className="fm-card">
+              <h2>{t("Animasyon", "Animation", "الرسوم المتحركة")}</h2>
+              <label className="fm-check">
+                <input
+                  type="checkbox"
+                  checked={draft.show_animated_logo !== false}
+                  onChange={(e) => change({ show_animated_logo: e.target.checked })}
+                />
+                {t("Hareketli Alo karakterini göster", "Show animated Alo mascot", "إظهار شخصية ألو المتحركة")}
+              </label>
+              <p className="fm-help">
+                {t("Sipariş fişindeki hareketli karakteri gösterir. Mekan logonuzu etkilemez.", "Shows the animated character on the order receipt. Does not affect your venue logo.", "يعرض الشخصية المتحركة على إيصال الطلب دون التأثير على شعار المكان.")}
+              </p>
             </section>
 
             {UPLOADS.map((item) => {

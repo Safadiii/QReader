@@ -469,6 +469,8 @@ class StoreSettings(Base):
     brand_color: Mapped[str | None] = mapped_column(String(7))
     card_color: Mapped[str | None] = mapped_column(String(7))
     number_color: Mapped[str | None] = mapped_column(String(7))
+    background_color: Mapped[str | None] = mapped_column(String(7), nullable=True)
+    show_animated_logo: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("TRUE"))
     links: Mapped[dict] = mapped_column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
     banner_url: Mapped[str | None] = mapped_column(Text)
 

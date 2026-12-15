@@ -395,7 +395,9 @@ export function TrackView({ token, preview = false }: Props) {
             {order && copy && (
               <Receipt store={order.storeName} logo={logo} number={order.orderNumber} when={printedAt} language={lang}>
                 <hr className="rc-rule" />
-                <AloMini className="qt-alo" frames={ALO[order.status].frames} every={ALO[order.status].every} />
+                {order.design.show_animated_logo !== false && (
+                  <AloMini className="qt-alo" frames={ALO[order.status].frames} every={ALO[order.status].every} />
+                )}
                 <div className="qt-status" aria-live="polite">
                   {copy.main}
                 </div>

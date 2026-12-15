@@ -201,7 +201,14 @@ class QRService:
         design = StoreService(self.db).get_settings(store_id)
         if plans.has(self.db, store_id, "branding"):
             return design
-        return design.model_copy(update={"brand_color": None, "card_color": None, "number_color": None, "assets": {}, "banner_url": None})
+        return design.model_copy(update={
+            "brand_color": None,
+            "card_color": None,
+            "number_color": None,
+            "background_color": None,
+            "assets": {},
+            "banner_url": None,
+        })
 
     def _public(self, order: Order) -> PublicOrderResponse:
         rating = self.repository.get_rating(order.id)

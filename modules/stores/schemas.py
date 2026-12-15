@@ -5,7 +5,10 @@ from pydantic import BaseModel, Field, StringConstraints, field_validator
 
 Language = Literal["tr", "en"]
 AlertSound = Literal["pager", "marimba", "crystal", "classic"]
-Theme = Literal["alocup", "graphite", "amber", "espresso", "ocean", "forest", "plum", "wine", "paper"]
+Theme = Literal[
+    "alocup", "graphite", "amber", "espresso", "ocean", "forest", "plum", "wine", "paper",
+    "bubblegum", "citrus", "poolside", "retro", "cosmic", "mistletoe", "gingerbread",
+]
 LinkKind = Literal["menu", "instagram", "tiktok", "snapchat", "x", "website", "map"]
 AssetKind = Literal["logo", "background", "banner"]
 
@@ -45,6 +48,8 @@ class StoreSettingsBody(BaseModel):
     brand_color: HexColor | None = None
     card_color: HexColor | None = None
     number_color: HexColor | None = None
+    background_color: HexColor | None = None
+    show_animated_logo: bool = True
     links: dict[LinkKind, str] = {}
     banner_url: str | None = None
 
