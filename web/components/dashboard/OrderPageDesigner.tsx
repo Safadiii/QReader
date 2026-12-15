@@ -16,6 +16,7 @@ import { useLang } from "@/lib/i18n";
 import { SaveBar } from "./SaveBar";
 import { useSettings } from "./useSettings";
 import "./forms.css";
+import "./ai-designer.css";
 
 type PreviewStatus = PreviewMessage["status"];
 
@@ -62,6 +63,16 @@ async function shrink(file: File, maxWidth: number, maxHeight: number, type: str
   bitmap.close();
   return new Promise((resolve, reject) =>
     canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("Could not read that image."))), type, 0.86),
+  );
+}
+
+/** A small, decorative AI mark shared by the pending and completed states. */
+function AiSparkles() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      <path d="M10 2.5 12.2 8.8 18.5 11 12.2 13.2 10 19.5 7.8 13.2 1.5 11 7.8 8.8 10 2.5Z" />
+      <path d="M19 2.5v5M16.5 5h5M19 16v5M16.5 18.5h5" />
+    </svg>
   );
 }
 
@@ -128,12 +139,16 @@ export function OrderPageDesigner() {
       if (!res.ok) {
         throw new Error(
           body.error === "not_configured"
-            ? t("Yapay zekâ henüz bağlı değil. Sunucuya ANTHROPIC_API_KEY eklenince çalışır.", "The AI isn't connected yet. It works once ANTHROPIC_API_KEY is set on the server.")
+            ? t("Yapay zekâ henüz bağlı değil. Sunucudaki NIM ayarlarını kontrol edin.", "The AI isn't connected yet. Check the server's NIM configuration.")
             : (body.error ?? t("Tasarlanamadı.", "Could not design that.")),
         );
       }
-      const shared = body.number_color ?? body.brand_color ?? null;
-      change({ theme: body.theme, background_color: null, brand_color: shared, card_color: body.card_color, number_color: shared });
+      const validHex = (value: unknown): value is string => typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value);
+      const shared = body.number_color ?? body.brand_color;
+      if (!Object.prototype.hasOwnProperty.call(THEMES, body.theme) || !validHex(shared) || !validHex(body.card_color) || !validHex(body.background_color)) {
+        throw new Error(t("Geçersiz tasarım yanıtı.", "Invalid design response."));
+      }
+      change({ theme: body.theme, background_color: body.background_color, brand_color: shared, card_color: body.card_color, number_color: shared });
       setAiNote({ kind: "ok", text: body.why || t("Önizlemede gör, beğenirsen Kaydet.", "See it in the preview, then Save.") });
     } catch (e) {
       setAiNote({ kind: "error", text: e instanceof Error ? e.message : t("Tasarlanamadı.", "Could not design that.") });
@@ -169,7 +184,33 @@ export function OrderPageDesigner() {
                   {aiBusy ? t("Tasarlanıyor…", "Designing…") : t("Tasarla", "Design")}
                 </button>
               </div>
-              {aiNote && <div className="fm-notice" data-kind={aiNote.kind}>{aiNote.text}</div>}
+              <div className="od-ai-feedback" aria-live="polite" aria-atomic="true">
+                {aiBusy ? (
+                  <div className="od-ai-result" data-state="generating">
+                    <span className="od-ai-mark"><AiSparkles /></span>
+                    <div className="od-ai-copy">
+                      <div className="od-ai-heading">
+                        <span className="od-ai-shimmer">{t("Tasarım hazırlanıyor", "Creating your look", "جارٍ إعداد التصميم")}</span>
+                        <span className="od-ai-dots" aria-hidden="true"><i /><i /><i /></span>
+                      </div>
+                      <p>{t("Mekanına uygun bir renk paleti oluşturuluyor.", "Generating a colour palette for your venue.", "جارٍ إنشاء لوحة ألوان تناسب مكانك.")}</p>
+                    </div>
+                  </div>
+                ) : aiNote?.kind === "ok" ? (
+                  <div className="od-ai-result" data-state="complete">
+                    <span className="od-ai-mark"><AiSparkles /></span>
+                    <div className="od-ai-copy">
+                      <div className="od-ai-heading">{t("Tasarımın hikayesi", "Behind the design", "فكرة التصميم")}</div>
+                      <p dir="auto">{aiNote.text}</p>
+                      <div className="od-ai-foot">
+                        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="m3.5 8 3 3 6-6" /></svg>
+                        {t("Önizlemeye uygulandı · Henüz kaydedilmedi", "Applied to preview · Save to keep it", "تم تطبيقه على المعاينة · احفظ للاحتفاظ به")}
+                      </div>
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+              {aiNote?.kind === "error" && <div className="fm-notice" data-kind="error" role="alert">{aiNote.text}</div>}
             </section>
 
             <section className="fm-card">

@@ -1,0 +1,79 @@
+/* AI rationale, deliberately separate from .fm-notice (errors). */
+.od-ai-feedback:empty { display: none; }
+
+.od-ai-result {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-block-start: 16px;
+  padding: 16px;
+  border: 1px solid var(--line, rgba(127, 127, 127, .2));
+  border-radius: 16px;
+  background: linear-gradient(125deg,
+    color-mix(in srgb, var(--brand, #7451ac) 8%, transparent),
+    transparent 75%);
+  color: var(--ink, inherit);
+  animation: od-ai-reveal .28s ease-out both;
+}
+
+.od-ai-mark {
+  display: grid;
+  place-items: center;
+  flex: 0 0 34px;
+  height: 34px;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--brand, #7451ac) 13%, transparent);
+  color: var(--brand, #7451ac);
+}
+
+.od-ai-mark svg { width: 21px; height: 21px; }
+.od-ai-copy { min-width: 0; flex: 1; }
+.od-ai-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.od-ai-copy p {
+  margin: 6px 0 0;
+  font-size: 14px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.od-ai-foot {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-block-start: 12px;
+  color: var(--muted, currentColor);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.od-ai-foot svg { width: 15px; height: 15px; flex: none; }
+.od-ai-result[data-state="generating"] p { color: var(--muted, currentColor); }
+.od-ai-dots { display: inline-flex; align-items: center; gap: 4px; }
+.od-ai-dots i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: od-ai-pulse 1.2s ease-in-out infinite;
+}
+.od-ai-dots i:nth-child(2) { animation-delay: .15s; }
+.od-ai-dots i:nth-child(3) { animation-delay: .3s; }
+.od-ai-result[data-state="generating"] .od-ai-mark svg { animation: od-ai-pulse 1.8s ease-in-out infinite; }
+
+@keyframes od-ai-reveal {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes od-ai-pulse {
+  0%, 100% { opacity: .4; }
+  50% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .od-ai-result, .od-ai-dots i, .od-ai-result[data-state="generating"] .od-ai-mark svg { animation: none; }
+}
