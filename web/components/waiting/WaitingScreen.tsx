@@ -3,16 +3,13 @@
 import { useEffect, useRef, useState } from "react";
 import "./waiting.css";
 import { reloadTo } from "@/lib/navigate";
-import { isLang, useLang, type Lang } from "@/lib/i18n";
+import { isLang, type Lang } from "@/lib/i18n";
 
 type Entry = { id: string; number: number; ring: string | null };
-type Board = { ready: Entry[]; preparing: Entry[]; default_language?: unknown };
+type Board = { ready: Entry[]; preparing: Entry[] };
+type WaitingData = Board & { default_language?: unknown };
 
-type Props = {
-  token?: string;
-  /** Saved venue language supplied by the public screen's page, if available. */
-  language?: Lang;
-};
+type Props = { token?: string };
 
 const COPY = {
   tr: {
@@ -55,7 +52,6 @@ const COPY = {
 }>;
 
 const POLL_MS = 2000;
-const LANGUAGE_POLL_MS = 10000;
 /** How long a newly ready number stays highlighted. */
 const FRESH_MS = 12000;
 
@@ -74,87 +70,53 @@ function callOut(number: number, lang: Lang) {
   speak(COPY[lang].announcement(number), lang);
 }
 
-/** Public links follow the venue, not a staff account on the TV's browser. */
-export function WaitingScreen(props: Props = {}) {
-  if (props.token || props.language) {
-    return <WaitingContent key={props.token ?? "venue"} {...props} fallbackLanguage={props.language ?? "tr"} />;
-  }
-  return <StaffWaitingScreen />;
+export function WaitingScreen({ token }: Props = {}) {
+  return <WaitingContent key={token ?? "staff"} token={token} />;
 }
 
-function StaffWaitingScreen() {
-  const { lang } = useLang();
-  return <WaitingContent fallbackLanguage={lang} />;
-}
-
-function WaitingContent({ token, fallbackLanguage }: Props & { fallbackLanguage: Lang }) {
+function WaitingContent({ token }: Props) {
   const [board, setBoard] = useState<Board | null>(null);
   const [offline, setOffline] = useState(false);
   const [voice, setVoice] = useState(false);
   const [fresh, setFresh] = useState<Set<string>>(new Set());
   const called = useRef<Set<string> | null>(null);
   const voiceRef = useRef(false);
-  const [venueLanguage, setVenueLanguage] = useState<Lang | null>(null);
-  const language = venueLanguage ?? fallbackLanguage;
-  const copy = COPY[language];
-  const languageRef = useRef(language);
-
-  // Cancel announcements queued in the old language before speaking in the new one.
-  useEffect(() => {
-    if (languageRef.current !== language) {
-      if ("speechSynthesis" in window && voiceRef.current) window.speechSynthesis.cancel();
-      languageRef.current = language;
-    }
-  }, [language]);
+  const [language, setLanguage] = useState<Lang | null>(null);
+  const [startupError, setStartupError] = useState<string | null>(null);
 
   useEffect(() => {
+    // One language per screen session. Read it from the existing data route
+    // only until the first successful load; later polls fetch orders only.
+    let loadedLanguage: Lang | null = null;
     let stopped = false;
     let inFlight = false;
-    let hasDataLanguage = false;
-    let lastSettingsCheck = -Infinity;
     const controller = new AbortController();
     const highlightTimers = new Set<ReturnType<typeof setTimeout>>();
     const tick = async () => {
       if (inFlight) return;
       inFlight = true;
       try {
-        const res = await fetch(token ? `/api/screen/${encodeURIComponent(token)}/data` : "/api/waiting", {
+        const endpoint = token ? `/api/screen/${encodeURIComponent(token)}/data` : "/api/waiting";
+        const res = await fetch(loadedLanguage === null ? `${endpoint}?include_language=1` : endpoint, {
           cache: "no-store",
           signal: controller.signal,
         });
-        if (res.status === 401 && !token) reloadTo("/login?next=/waiting");
-        if (!res.ok) throw new Error();
-        const next = (await res.json()) as Board;
-        if (stopped) return;
-        let nextLanguage = isLang(next.default_language) ? next.default_language : null;
-        if (nextLanguage !== null) hasDataLanguage = true;
-
-        // Legacy authenticated endpoints may not include the venue language yet.
-        // Public links must get it from their token-authorized data response instead.
-        if (!token && !hasDataLanguage && Date.now() - lastSettingsCheck >= LANGUAGE_POLL_MS) {
-          lastSettingsCheck = Date.now();
-          try {
-            const settings = await fetch("/api/kitchen/settings", {
-              cache: "no-store", signal: controller.signal,
-            });
-            if (settings.ok) {
-              const body = await settings.json();
-              if (isLang(body?.default_language)) nextLanguage = body.default_language;
-            }
-          } catch {
-            // Keep the last known language; a settings failure does not hide orders.
-          }
+        if (res.status === 401 && !token) {
+          reloadTo("/login?next=/waiting");
+          return;
         }
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const next = (await res.json()) as WaitingData;
         if (stopped) return;
-        if (nextLanguage !== null) {
-          if (languageRef.current !== nextLanguage) {
-            if ("speechSynthesis" in window && voiceRef.current) window.speechSynthesis.cancel();
-            languageRef.current = nextLanguage;
-          }
-          setVenueLanguage(nextLanguage);
+        if (!Array.isArray(next.ready) || !Array.isArray(next.preparing)) {
+          throw new Error("Invalid waiting data");
         }
-        // Read from the ref so this same response announces in the newly selected language.
-        const announcementLanguage = languageRef.current;
+        if (loadedLanguage === null) {
+          if (!isLang(next.default_language)) throw new Error("Missing or invalid default_language");
+          loadedLanguage = next.default_language;
+          setLanguage(loadedLanguage);
+          setStartupError(null);
+        }
         setBoard(next);
         setOffline(false);
 
@@ -168,7 +130,7 @@ function WaitingContent({ token, fallbackLanguage }: Props & { fallbackLanguage:
         if (news.length === 0) return;
         for (const e of news) {
           called.current.add(callKey(e));
-          if (voiceRef.current) callOut(e.number, announcementLanguage);
+          if (voiceRef.current) callOut(e.number, loadedLanguage);
         }
         const ids = news.map((e) => e.id);
         setFresh((old) => new Set([...old, ...ids]));
@@ -177,8 +139,13 @@ function WaitingContent({ token, fallbackLanguage }: Props & { fallbackLanguage:
           setFresh((old) => new Set([...old].filter((id) => !ids.includes(id))));
         }, FRESH_MS);
         highlightTimers.add(timer);
-      } catch {
-        if (!stopped) setOffline(true);
+      } catch (error) {
+        if (!stopped) {
+          setOffline(true);
+          if (loadedLanguage === null) {
+            setStartupError(error instanceof Error ? error.message : "Request failed");
+          }
+        }
       } finally {
         inFlight = false;
       }
@@ -195,6 +162,7 @@ function WaitingContent({ token, fallbackLanguage }: Props & { fallbackLanguage:
   }, [token]);
 
   const toggleVoice = () => {
+    if (language === null) return;
     const on = !voice;
     setVoice(on);
     voiceRef.current = on;
@@ -202,10 +170,23 @@ function WaitingContent({ token, fallbackLanguage }: Props & { fallbackLanguage:
     window.speechSynthesis.cancel();
     if (on) {
       // Browsers only allow speech after a tap: this also proves it works.
-      speak(COPY[languageRef.current].voiceEnabled, languageRef.current);
+      speak(COPY[language].voiceEnabled, language);
     }
   };
 
+  if (language === null) {
+    return (
+      <main className="wt-page" aria-busy="true">
+        {startupError && (
+          <p className="wt-empty" role="status" lang="en" style={{ padding: 24 }}>
+            Could not load waiting screen settings ({startupError}). Retrying…
+          </p>
+        )}
+      </main>
+    );
+  }
+
+  const copy = COPY[language];
   return (
     <main className="wt-page" lang={language} dir={language === "ar" ? "rtl" : "ltr"}>
       <section className="wt-ready">
