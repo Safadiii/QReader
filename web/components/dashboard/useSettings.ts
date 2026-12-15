@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { AssetKind, Design } from "@/lib/design";
 import { reloadTo } from "@/lib/navigate";
-import { isLang, saveLanguage, useLang } from "@/lib/i18n";
+import { useLang } from "@/lib/i18n";
 
 type SettingsError = { kind: "request"; status: number } | { kind: "network" };
 
@@ -27,14 +27,13 @@ async function call(url: string, init?: RequestInit): Promise<Design> {
 }
 
 /** Loads the store's settings and keeps an editable draft of them. */
-export function useSettings({ syncLanguage = false }: { syncLanguage?: boolean } = {}) {
-  const { lang, t } = useLang();
+export function useSettings() {
+  const { t } = useLang();
   const [saved, setSaved] = useState<Design | null>(null);
   const [draft, setDraft] = useState<Design | null>(null);
   const [failure, setError] = useState<SettingsError | null>(null);
   const [busy, setBusy] = useState(false);
   const [justSaved, setJustSaved] = useState(false);
-  const [languageSaveFailed, setLanguageSaveFailed] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -73,23 +72,12 @@ export function useSettings({ syncLanguage = false }: { syncLanguage?: boolean }
       setSaved(settings);
       setDraft(settings);
 
-      if (syncLanguage && isLang(settings.default_language)) {
-        // The venue save succeeded. Now persist the same language for this staff account.
-        try {
-          const res = await saveLanguage(settings.default_language);
-          if (!res.ok) throw new SettingsRequestError(res.status);
-          setLanguageSaveFailed(false);
-        } catch (err) {
-          setLanguageSaveFailed(true);
-          throw err;
-        }
-      }
       setJustSaved(true);
     } catch (err) {
       setError(describeError(err));
     }
     setBusy(false);
-  }, [draft, syncLanguage]);
+  }, [draft]);
 
   /** Images save at once; other unsaved edits in the draft are kept. */
   const setAsset = useCallback(async (kind: AssetKind, image: Blob | null) => {
@@ -108,22 +96,12 @@ export function useSettings({ syncLanguage = false }: { syncLanguage?: boolean }
     setBusy(false);
   }, []);
 
-  const error = languageSaveFailed
-    ? t(
-        "Mekan ayarları kaydedildi ancak hesap dili kaydedilemedi. Tekrar deneyin.",
-        "Venue settings were saved, but the account language could not be saved. Please try again.",
-        "تم حفظ إعدادات المكان، ولكن تعذّر حفظ لغة الحساب. حاول مرة أخرى.",
-      )
-    : failure === null
+  const error = failure === null
     ? null
     : failure.kind === "request"
       ? t(`İstek başarısız (${failure.status}).`, `Request failed (${failure.status}).`)
       : t("Sunucuya ulaşılamıyor.", "Can't reach the server.");
 
-  const languageMismatch =
-    syncLanguage && draft !== null && isLang(draft.default_language) && draft.default_language !== lang;
-  const dirty =
-    saved !== null && draft !== null &&
-    (JSON.stringify(saved) !== JSON.stringify(draft) || languageMismatch || languageSaveFailed);
+  const dirty = saved !== null && draft !== null && JSON.stringify(saved) !== JSON.stringify(draft);
   return { draft, change, save, setAsset, error, busy, dirty, justSaved };
 }

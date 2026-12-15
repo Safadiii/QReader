@@ -1,5 +1,4 @@
-import { loadDisplay, resolveScreen } from "@/lib/screen-data";
-import { loadWaitingWithSettings } from "@/lib/waiting-settings";
+import { loadDisplayWithSettings, loadWaitingWithSettings, resolveScreen } from "@/lib/screen-data";
 
 /** The live data for a screen opened from its link (no sign-in; the link is the key). */
 export async function GET(request: Request, ctx: RouteContext<"/api/screen/[token]/data">) {
@@ -13,6 +12,6 @@ export async function GET(request: Request, ctx: RouteContext<"/api/screen/[toke
   }
   const branch = screen.branch_id ?? null;
   return screen.kind === "display"
-    ? loadDisplay(screen.store_id, request, branch)
+    ? loadDisplayWithSettings(screen.store_id, request, branch)
     : loadWaitingWithSettings(screen.store_id, request, branch);
 }

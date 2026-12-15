@@ -8,6 +8,8 @@ import {
   designColors,
   designStyle,
   fillTemplate,
+  isCustomerLanguage,
+  type LinkKind,
   type Design,
   type Language,
 } from "@/lib/design";
@@ -52,9 +54,20 @@ const COPY: Record<Status, { tr: string; en: string }> = {
 };
 
 const PROBLEMS: Record<Problem, { tr: string; en: string }> = {
-  invalid: { tr: "Bu bağlantı geçersiz", en: "This link isn't valid. Scan the code at the till again." },
-  expired: { tr: "Bağlantının süresi doldu", en: "This link has expired. Ask at the counter." },
-  offline: { tr: "Bağlanılamıyor", en: "Can't reach the cafe right now. Retrying…" },
+  invalid: { tr: "Bu bağlantı geçersiz. Tezgahtaki kodu tekrar okutun.", en: "This link isn't valid. Scan the code at the till again." },
+  expired: { tr: "Bağlantının süresi doldu. Tezgahta yardım isteyin.", en: "This link has expired. Ask at the counter." },
+  offline: { tr: "Şu anda mekana bağlanılamıyor. Yeniden deneniyor…", en: "Can't reach the cafe right now. Retrying…" },
+};
+
+/** Customer link labels: never use the bilingual labels from the design editor. */
+const LINK_LABELS: Record<LinkKind, Record<Language, string>> = {
+  menu: { tr: "Menü", en: "Menu" },
+  instagram: { tr: "Instagram", en: "Instagram" },
+  tiktok: { tr: "TikTok", en: "TikTok" },
+  snapchat: { tr: "Snapchat", en: "Snapchat" },
+  x: { tr: "X", en: "X" },
+  website: { tr: "Web sitesi", en: "Website" },
+  map: { tr: "Harita", en: "Map" },
 };
 
 const STEPS: Status[] = ["pending", "preparing", "ready"];
@@ -83,6 +96,8 @@ async function request(
     });
     if (res.ok) {
       const body = await res.json();
+      // A successful order must include the saved venue language.
+      if (!isCustomerLanguage(body?.design?.default_language)) return { problem: "offline" };
       return {
         order: {
           storeName: body.store_name,
@@ -174,7 +189,8 @@ export function TrackView({ token, preview = false }: Props) {
   useEffect(() => {
     if (!preview) return;
     const onMessage = (e: MessageEvent<PreviewMessage>) => {
-      if (e.origin !== window.location.origin || e.data?.type !== "qreader-preview") return;
+      if (e.origin !== window.location.origin || e.source !== window.parent || e.data?.type !== "qreader-preview") return;
+      if (!isCustomerLanguage(e.data.design?.default_language)) return;
       setOrder({
         storeName: e.data.design.name,
         orderNumber: 57,
@@ -328,15 +344,15 @@ export function TrackView({ token, preview = false }: Props) {
   const open = order !== null;
   const step = order ? STEPS.indexOf(order.status) : -1;
   const design = order?.design;
-  // The store's language is shown large, the other one small underneath.
-  const lang: Language = design?.default_language ?? "tr";
-  const other: Language = lang === "tr" ? "en" : "tr";
-  const say = (tr: string, en: string) => (lang === "tr" ? `${tr} · ${en}` : `${en} · ${tr}`);
+  // The order (or the designer's draft) supplies the customer language.
+  // Before a valid order is available, only generic errors use English.
+  const lang: Language = design?.default_language ?? "en";
+  const say = (tr: string, en: string) => lang === "tr" ? tr : en;
 
-  let copy: { main: string; alt: string } | null = null;
+  let copy: { main: string; detail: string | null } | null = null;
   if (order && design) {
     const base = COPY[order.status];
-    copy = { main: base[lang], alt: base[other] };
+    copy = { main: base[lang], detail: null };
     if (order.status === "ready") {
       // The store's own alert wording, when it has set one.
       const fill = (text: string | null, fallback: string) =>
@@ -347,7 +363,7 @@ export function TrackView({ token, preview = false }: Props) {
       };
       copy = {
         main: fill(mine[lang].title, copy.main),
-        alt: fill(mine[lang].text ?? mine[other].title, copy.alt),
+        detail: mine[lang].text ? fillTemplate(mine[lang].text, order.orderNumber, order.storeName) : null,
       };
     }
   }
@@ -371,20 +387,19 @@ export function TrackView({ token, preview = false }: Props) {
 
       {showProblem ? (
         <div className="qt-problem">
-          <div className="qt-title">{PROBLEMS[problem].tr}</div>
-          <div className="qt-alt">{PROBLEMS[problem].en}</div>
+          <div className="qt-title">{PROBLEMS[problem][lang]}</div>
         </div>
       ) : (
         <>
           <ReceiptPrinter>
             {order && copy && (
-              <Receipt store={order.storeName} logo={logo} number={order.orderNumber} when={printedAt}>
+              <Receipt store={order.storeName} logo={logo} number={order.orderNumber} when={printedAt} language={lang}>
                 <hr className="rc-rule" />
                 <AloMini className="qt-alo" frames={ALO[order.status].frames} every={ALO[order.status].every} />
                 <div className="qt-status" aria-live="polite">
                   {copy.main}
                 </div>
-                <div className="qt-statusAlt">{copy.alt}</div>
+                {copy.detail && <div className="qt-statusAlt">{copy.detail}</div>}
                 {step >= 0 && (
                   <ol className="qt-steps" aria-hidden>
                     {STEPS.map((s, i) => (
@@ -396,7 +411,7 @@ export function TrackView({ token, preview = false }: Props) {
             )}
           </ReceiptPrinter>
 
-          {order && problem === "offline" && <div className="qt-offline">Yeniden bağlanıyor…</div>}
+          {order && problem === "offline" && <div className="qt-offline">{say("Yeniden bağlanıyor…", "Reconnecting…")}</div>}
 
           {!inert && order && ["pending", "preparing", "ready"].includes(order.status) && (
             <DeliveryPick token={token} lang={lang} />
@@ -412,13 +427,13 @@ export function TrackView({ token, preview = false }: Props) {
                   </button>
                   {ringing ? (
                     <button className="qt-link" onClick={() => setAnswered(order.ringKey)}>
-                      Sessize al · Silence
+                      {say("Sessize al", "Silence")}
                     </button>
                   ) : (
                     <p className="qt-hint">
                       {sendFailed
-                        ? "Gönderilemedi, tekrar deneyin. / Couldn't send. Try again."
-                        : "Mutfağa geldiğinizi haber verin. / Let the kitchen know you're on your way."}
+                        ? say("Gönderilemedi, tekrar deneyin.", "Couldn't send. Try again.")
+                        : say("Mutfağa geldiğinizi haber verin.", "Let the kitchen know you're on your way.")}
                     </p>
                   )}
                 </>
@@ -429,13 +444,13 @@ export function TrackView({ token, preview = false }: Props) {
                   <p className="qt-confirm" aria-live="polite">
                     <CheckIcon />
                     <span>
-                      Yolda · On the way
-                      <small>The kitchen knows you&apos;re coming</small>
+                      {say("Yolda", "On the way")}
+                      <small>{say("Mutfak geldiğinizi biliyor", "The kitchen knows you're coming")}</small>
                     </span>
                   </p>
                   {ringing && (
                     <button className="qt-link" onClick={() => setAnswered(order.ringKey)}>
-                      Sessize al · Silence
+                      {say("Sessize al", "Silence")}
                     </button>
                   )}
                 </>
@@ -446,7 +461,7 @@ export function TrackView({ token, preview = false }: Props) {
           {/* Hangs under the slip once it has printed. */}
           {order && card && (
             <div className="qt-loyalty">
-              <StampCard card={card} lang={lang} />
+              <StampCard card={inert ? { ...card, reward_name: say("Ücretsiz kahve", "Free coffee") } : card} lang={lang} />
               {/* Stamps follow the customer, not the browser: a phone number and a PIN. */}
               {(inert || card.wallet?.apple || card.wallet?.google) && (
                 <div className="qt-wallets">
@@ -507,10 +522,10 @@ export function TrackView({ token, preview = false }: Props) {
                     {(pushState === "denied" || pushFailed || pushState === "on") && (
                       <p className="qt-hint">
                         {pushState === "denied"
-                          ? "Bildirimler engellendi. Tarayıcı ayarlarından izin verin. / Notifications are blocked. Allow them in your browser settings."
+                          ? say("Bildirimler engellendi. Tarayıcı ayarlarından izin verin.", "Notifications are blocked. Allow them in your browser settings.")
                           : pushFailed
-                            ? "Bildirim açılamadı, tekrar deneyin. / Couldn't turn on notifications. Try again."
-                            : "Ekran kilitliyken de haber vereceğiz. / We'll alert you even when the screen is locked."}
+                            ? say("Bildirim açılamadı, tekrar deneyin.", "Couldn't turn on notifications. Try again.")
+                            : say("Ekran kilitliyken de haber vereceğiz.", "We'll alert you even when the screen is locked.")}
                       </p>
                     )}
                   </>
@@ -521,12 +536,12 @@ export function TrackView({ token, preview = false }: Props) {
                 </button>
                 <p className="qt-hint">
                   {ringerNote === "blocked"
-                    ? "Ses açılamadı. Telefonunuzun sesini kontrol edin. / Couldn't play sound. Check your phone's volume."
+                    ? say("Ses açılamadı. Telefonunuzun sesini kontrol edin.", "Couldn't play sound. Check your phone's volume.")
                     : ringerOn
                       ? ringerNote === "awake"
-                        ? "Bu sayfa açık kalsın, hazır olunca çalacağız. / Keep this page open and we'll ring when it's ready."
-                        : "Ekranı kapatmayın, hazır olunca çalacağız. / Keep the screen on and this page open; we'll ring when it's ready."
-                      : "Siparişiniz hazır olunca telefonunuz çalsın. / Let your phone ring when your order is ready."}
+                        ? say("Bu sayfa açık kalsın, hazır olunca çalacağız.", "Keep this page open and we'll ring when it's ready.")
+                        : say("Ekranı kapatmayın, hazır olunca çalacağız.", "Keep the screen on and this page open; we'll ring when it's ready.")
+                      : say("Siparişiniz hazır olunca telefonunuz çalsın.", "Let your phone ring when your order is ready.")}
                 </p>
               </>
             )}
@@ -536,7 +551,7 @@ export function TrackView({ token, preview = false }: Props) {
                 <div className="qt-rateTitle">
                   {order.rating ? say("Teşekkürler!", "Thank you!") : say("Nasıldı?", "How was it?")}
                 </div>
-                <div className="qt-stars" role="group" aria-label="Rating">
+                <div className="qt-stars" role="group" aria-label={say("Puanlama", "Rating")}>
                   {[1, 2, 3, 4, 5].map((n) => (
                     <button
                       key={n}
@@ -574,10 +589,10 @@ export function TrackView({ token, preview = false }: Props) {
                   </div>
                 ))}
               {links.length > 0 && (
-                <nav className="qt-links" aria-label="Links">
+                <nav className="qt-links" aria-label={say("Bağlantılar", "Links")}>
                   {links.map((l) => (
                     <a key={l.kind} href={design.links[l.kind]} target="_blank" rel="noreferrer">
-                      {l.label}
+                      {LINK_LABELS[l.kind][lang]}
                     </a>
                   ))}
                 </nav>
@@ -588,7 +603,7 @@ export function TrackView({ token, preview = false }: Props) {
       )}
 
       <Link className="qt-brand" href="/" aria-label="alocup">
-        <span>{lang === "tr" ? "Sizi arayan:" : "Calling you:"}</span>
+        {(order || showProblem) && <span>{say("Sizi arayan:", "Calling you:")}</span>}
         <svg viewBox="0 0 1572 252" aria-hidden>
           <g fill="currentColor">
             <path fillRule="evenodd" transform="translate(0 4)" d="M0 240 87 0H191L280 240H184L176 216H99L90 240Z M127 142H153L140 96Z" />

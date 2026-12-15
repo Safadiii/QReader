@@ -1,6 +1,7 @@
 import "server-only";
 import { backend, type BackendOrder, type BackendQr } from "@/lib/backend";
 import { publicBaseUrl } from "@/lib/public-url";
+import { isCustomerLanguage } from "@/lib/design";
 
 const SHOWABLE = new Set(["pending", "preparing", "ready"]);
 
@@ -79,4 +80,28 @@ export async function resolveScreen(token: string): Promise<ScreenTarget | null>
   } catch {
     return null;
   }
+}
+
+/** Adds only the venue language when requested on screen startup.
+ * The store ID must already have been resolved from a staff session or screen link.
+ */
+async function withScreenLanguage(storeId: string, request: Request, response: Response) {
+  if (!response.ok || new URL(request.url).searchParams.get("include_language") !== "1") return response;
+  try {
+    const settings = await backend(`/stores/${encodeURIComponent(storeId)}/settings`);
+    if (!settings.ok) throw new Error("Settings request failed");
+    const body = await settings.json();
+    if (!isCustomerLanguage(body?.default_language)) throw new Error("Invalid customer language");
+    return json({ ...(await response.json()), default_language: body.default_language });
+  } catch {
+    return json({ error: "Could not load customer language settings." }, 502);
+  }
+}
+
+export async function loadDisplayWithSettings(storeId: string, request: Request, branchId: string | null = null) {
+  return withScreenLanguage(storeId, request, await loadDisplay(storeId, request, branchId));
+}
+
+export async function loadWaitingWithSettings(storeId: string, request: Request, branchId: string | null = null) {
+  return withScreenLanguage(storeId, request, await loadWaiting(storeId, branchId));
 }

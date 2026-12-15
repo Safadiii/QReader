@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import "./waiting.css";
 import { reloadTo } from "@/lib/navigate";
-import { isLang, type Lang } from "@/lib/i18n";
+import { isCustomerLanguage, type Language } from "@/lib/design";
 
 type Entry = { id: string; number: number; ring: string | null };
 type Board = { ready: Entry[]; preparing: Entry[] };
@@ -34,18 +34,7 @@ const COPY = {
     announcement: (number: number) => `Order ${number} is ready`,
     locale: "en-US",
   },
-  ar: {
-    ready: "جاهز",
-    preparing: "قيد التحضير",
-    empty: "لا توجد طلبات جاهزة الآن",
-    offline: "جارٍ إعادة الاتصال…",
-    voiceOn: "النداء الصوتي مفعّل",
-    voiceOff: "فعّل النداء الصوتي",
-    voiceEnabled: "تم تفعيل الصوت",
-    announcement: (number: number) => `الطلب رقم ${number} جاهز`,
-    locale: "ar-SA",
-  },
-} satisfies Record<Lang, {
+} satisfies Record<Language, {
   ready: string; preparing: string; empty: string; offline: string;
   voiceOn: string; voiceOff: string; voiceEnabled: string;
   announcement: (number: number) => string; locale: string;
@@ -58,7 +47,7 @@ const FRESH_MS = 12000;
 /** One call per order per ring: "ring again" calls the number out again. */
 const callKey = (e: Entry) => `${e.id}:${e.ring ?? ""}`;
 
-function speak(text: string, lang: Lang) {
+function speak(text: string, lang: Language) {
   if (!("speechSynthesis" in window)) return;
   const u = new SpeechSynthesisUtterance(text);
   u.lang = COPY[lang].locale;
@@ -66,7 +55,7 @@ function speak(text: string, lang: Lang) {
   window.speechSynthesis.speak(u);
 }
 
-function callOut(number: number, lang: Lang) {
+function callOut(number: number, lang: Language) {
   speak(COPY[lang].announcement(number), lang);
 }
 
@@ -81,13 +70,13 @@ function WaitingContent({ token }: Props) {
   const [fresh, setFresh] = useState<Set<string>>(new Set());
   const called = useRef<Set<string> | null>(null);
   const voiceRef = useRef(false);
-  const [language, setLanguage] = useState<Lang | null>(null);
+  const [language, setLanguage] = useState<Language | null>(null);
   const [startupError, setStartupError] = useState<string | null>(null);
 
   useEffect(() => {
     // One language per screen session. Read it from the existing data route
     // only until the first successful load; later polls fetch orders only.
-    let loadedLanguage: Lang | null = null;
+    let loadedLanguage: Language | null = null;
     let stopped = false;
     let inFlight = false;
     const controller = new AbortController();
@@ -112,7 +101,7 @@ function WaitingContent({ token }: Props) {
           throw new Error("Invalid waiting data");
         }
         if (loadedLanguage === null) {
-          if (!isLang(next.default_language)) throw new Error("Missing or invalid default_language");
+          if (!isCustomerLanguage(next.default_language)) throw new Error("Missing or invalid default_language");
           loadedLanguage = next.default_language;
           setLanguage(loadedLanguage);
           setStartupError(null);
@@ -188,7 +177,7 @@ function WaitingContent({ token }: Props) {
 
   const copy = COPY[language];
   return (
-    <main className="wt-page" lang={language} dir={language === "ar" ? "rtl" : "ltr"}>
+    <main className="wt-page" lang={language} dir="ltr">
       <section className="wt-ready">
         <h1 className="wt-heading">
           {copy.ready}

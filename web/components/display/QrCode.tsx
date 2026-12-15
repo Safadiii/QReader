@@ -3,13 +3,16 @@
 import { useMemo } from "react";
 import QRCode from "qrcode";
 
-type Props = { value: string };
+import type { Lang } from "@/lib/i18n";
+
+type Props = { value: string; language?: Lang };
+const LABEL = { tr: "Bu siparişin QR kodu", en: "QR code for this order", ar: "رمز QR لهذا الطلب" };
 
 /**
  * The QR as one black SVG path of square modules: crisp at any size, and plain
  * enough for any phone camera. The quiet zone comes from the receipt's padding.
  */
-export function QrCode({ value }: Props) {
+export function QrCode({ value, language = "en" }: Props) {
   const { size, path } = useMemo(() => {
     const qr = QRCode.create(value, { errorCorrectionLevel: "M" });
     const n = qr.modules.size;
@@ -28,7 +31,7 @@ export function QrCode({ value }: Props) {
       viewBox={`0 0 ${size} ${size}`}
       shapeRendering="crispEdges"
       role="img"
-      aria-label="QR code for this order"
+      aria-label={LABEL[language]}
     >
       <path d={path} />
     </svg>

@@ -4,7 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchDisplayData, simulateScan, type DisplayOrder } from "@/lib/display-source";
 import { Receipt, ReceiptPrinter } from "@/components/receipt/Receipt";
 import { QrCode } from "./QrCode";
-import { isLang, useLang, type Lang } from "@/lib/i18n";
+import type { Language } from "@/lib/design";
+import type { Lang } from "@/lib/i18n";
 import "./display.css";
 
 type Phase = "idle" | "scanned" | "leaving";
@@ -21,7 +22,6 @@ const SCANNED_HOLD_MS = 3600;
 const LEAVE_MS = 1000;
 const AUTO_SCAN_MS = 5200;
 const POLL_MS = 2000;
-const LANGUAGE_POLL_MS = 10000;
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -38,9 +38,9 @@ type DisplayProps = {
   /** When opened from a screen link: its token, and the store's name. */
   token?: string;
   storeName?: string;
-  /** Saved venue language, resolved by the server for token-based screen links. */
+  /** Legacy prop: the initial data response is now authoritative. */
   language?: Lang;
-  /** Optional token-authorized URL returning { default_language } for live updates. */
+  /** Legacy prop: no separate settings polling is needed. */
   settingsUrl?: string;
 };
 
@@ -59,35 +59,14 @@ const COPY = {
     waiting: "Waiting for the next order",
     demo: "Simulate scan (S)",
   },
-  ar: {
-    scanned: "تم المسح",
-    prompt: "امسح الرمز وسنخبرك عندما يجهز طلبك",
-    offline: "تعذّر الوصول إلى الخادم. نعيد المحاولة…",
-    waiting: "بانتظار الطلب التالي",
-    demo: "محاكاة المسح (S)",
-  },
-} satisfies Record<Lang, Record<string, string>>;
+} satisfies Record<Language, Record<string, string>>;
 
-/** Public screens use their own venue language, not an unrelated staff cookie. */
+/** Both signed-in and public displays use the saved customer language. */
 export function DisplayScreen(props: DisplayProps = {}) {
-  if (props.token || props.language) {
-    return <DisplayContent {...props} fallbackLanguage={props.language ?? "tr"} />;
-  }
-  return <StaffDisplayScreen {...props} />;
+  return <DisplayContent key={props.token ?? "staff"} {...props} />;
 }
 
-function StaffDisplayScreen(props: DisplayProps) {
-  const { lang } = useLang();
-  return <DisplayContent {...props} fallbackLanguage={lang} />;
-}
-
-function DisplayContent({
-  token,
-  storeName: linkStoreName,
-  language: initialLanguage,
-  settingsUrl,
-  fallbackLanguage,
-}: DisplayProps & { fallbackLanguage: Lang }) {
+function DisplayContent({ token, storeName: linkStoreName }: DisplayProps) {
   const busyRef = useRef(false);
 
   const [settings, setSettings] = useState<Settings | null>(null);
@@ -95,50 +74,9 @@ function DisplayContent({
   const [printedAt, setPrintedAt] = useState<Date | null>(null);
   const [offline, setOffline] = useState(false);
   const [phase, setPhase] = useState<Phase>("idle");
-  const [venueLanguage, setVenueLanguage] = useState<{ endpoint: string; lang: Lang } | null>(null);
-  const languageEndpoint = settingsUrl ?? (token ? null : "/api/kitchen/settings");
-  const [dataLanguage, setDataLanguage] = useState<{ token: string | undefined; lang: Lang } | null>(null);
-  const polledLanguage = dataLanguage && dataLanguage.token === token ? dataLanguage.lang : null;
-  const language = polledLanguage
-    ?? (venueLanguage?.endpoint === languageEndpoint ? venueLanguage.lang : null)
-    ?? initialLanguage ?? fallbackLanguage;
-  const copy = COPY[language];
-
-  // Backward compatibility: if the data response doesn't include the language,
-  // use an explicit token-authorized endpoint or the authenticated staff endpoint.
-  // Stop this extra polling once the data endpoint provides the venue language.
-  useEffect(() => {
-    if (!languageEndpoint || polledLanguage !== null) return;
-    let cancelled = false;
-    let inFlight = false;
-    const controller = new AbortController();
-    const refreshLanguage = async () => {
-      if (inFlight) return;
-      inFlight = true;
-      try {
-        const res = await fetch(languageEndpoint, {
-          cache: "no-store",
-          signal: controller.signal,
-        });
-        if (!res.ok) return;
-        const body = await res.json();
-        if (!cancelled && isLang(body?.default_language)) {
-          setVenueLanguage({ endpoint: languageEndpoint, lang: body.default_language });
-        }
-      } catch {
-        // Keep the last known language if the display is temporarily offline.
-      } finally {
-        inFlight = false;
-      }
-    };
-    void refreshLanguage();
-    const id = setInterval(() => void refreshLanguage(), LANGUAGE_POLL_MS);
-    return () => {
-      cancelled = true;
-      controller.abort();
-      clearInterval(id);
-    };
-  }, [languageEndpoint, polledLanguage]);
+  const [language, setLanguage] = useState<Language | null>(null);
+  const [startupError, setStartupError] = useState<string | null>(null);
+  const languageRef = useRef<Language | null>(null);
 
   /* Read the URL. Browser-only, so it runs after mount. */
   useEffect(() => {
@@ -175,16 +113,22 @@ function DisplayContent({
       inFlight = true;
       let latest: DisplayOrder | null;
       try {
-        const data = await fetchDisplayData(token);
+        const data = await fetchDisplayData(token, languageRef.current === null);
         if (cancelled) return;
         latest = data.order;
-        if (data.default_language !== null) {
-          const lang = data.default_language;
-          setDataLanguage((previous) => previous && previous.token === token && previous.lang === lang
-            ? previous : { token, lang });
+        if (languageRef.current === null) {
+          if (data.default_language === null) throw new Error("Missing or invalid default_language");
+          languageRef.current = data.default_language;
+          setLanguage(data.default_language);
+          setStartupError(null);
         }
-      } catch {
-        if (!cancelled) setOffline(true);
+      } catch (error) {
+        if (!cancelled) {
+          setOffline(true);
+          if (languageRef.current === null) {
+            setStartupError(error instanceof Error ? error.message : "Request failed");
+          }
+        }
         return;
       } finally {
         inFlight = false;
@@ -235,8 +179,21 @@ function DisplayContent({
 
   const storeName = settings?.storeName ?? "";
 
+  if (language === null) {
+    return (
+      <main className="qd-stage" data-empty={true} aria-busy="true">
+        {startupError && (
+          <div className="qd-waiting" role="status" lang="en">
+            <div className="qd-waitingTitle">Could not load customer language ({startupError}). Retrying…</div>
+          </div>
+        )}
+      </main>
+    );
+  }
+  const copy = COPY[language];
+
   return (
-    <main className="qd-stage" lang={language} dir={language === "ar" ? "rtl" : "ltr"} data-phase={phase} data-empty={!order}>
+    <main className="qd-stage" lang={language} dir="ltr" data-phase={phase} data-empty={!order}>
       <ReceiptPrinter fill>
         {order && (
           <Receipt

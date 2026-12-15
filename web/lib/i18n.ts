@@ -78,20 +78,14 @@ function start() {
   const revision = languageRevision;
   fetch("/api/auth/me", { cache: "no-store" })
     .then((res) => (res.ok ? res.json() : null))
-    .then(async (me) => {
+    .then((me) => {
       if (!me || revision !== languageRevision) return; // signed out (the sign-in page): keep the browser's / website's choice
       if (isLang(me.language)) return setLanguage(me.language);
       // Not chosen yet (accounts from before this setting): keep what this person saw until now,
-      // which was this browser's language, else the website's, else the venue's, and save it once.
+      // using this browser's language or the website's, and save it once.
       let first: Lang | null = isLang(stored) ? stored : null;
       const site = readCookie(SITE_COOKIE);
       if (!first && isLang(site)) first = site;
-      if (!first) {
-        const venue = await fetch("/api/kitchen/settings", { cache: "no-store" })
-          .then((r) => (r.ok ? r.json() : null))
-          .catch(() => null);
-        if (isLang(venue?.default_language)) first = venue.default_language;
-      }
       if (revision === languageRevision) setLanguage(first ?? "tr", true);
     })
     .catch(() => {});

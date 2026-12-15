@@ -23,11 +23,11 @@ export function ScreenByToken({ token }: { token: string }) {
 
   if (target === "invalid") {
     return (
-      <main style={{ minHeight: "100dvh", display: "grid", placeItems: "center", padding: 24, textAlign: "center" }}>
+      <main lang="en" style={{ minHeight: "100dvh", display: "grid", placeItems: "center", padding: 24, textAlign: "center" }}>
         <div>
-          <h1 style={{ fontSize: 28, fontWeight: 600 }}>Bu bağlantı artık geçerli değil</h1>
+          <h1 style={{ fontSize: 28, fontWeight: 600 }}>This link is no longer valid</h1>
           <p style={{ marginTop: 8, opacity: 0.7 }}>
-            This link is no longer valid. Ask the owner for the new one.
+            Ask the owner for the new link.
           </p>
         </div>
       </main>

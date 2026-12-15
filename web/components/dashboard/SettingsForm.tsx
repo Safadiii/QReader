@@ -1,8 +1,9 @@
 "use client";
 
+import { useState } from "react";
 import type { AlertSound, Language } from "@/lib/design";
 import { previewSound } from "@/lib/ringer";
-import { useLang } from "@/lib/i18n";
+import { saveLanguage, useLang, type Lang } from "@/lib/i18n";
 import { SaveBar } from "./SaveBar";
 import { useSettings } from "./useSettings";
 import "./forms.css";
@@ -13,6 +14,12 @@ const LANGUAGES: { value: Language; label: string }[] = [
   { value: "en", label: "English" },
 ];
 
+const STAFF_LANGUAGES: { value: Lang; label: string }[] = [
+  { value: "tr", label: "Türkçe" },
+  { value: "en", label: "English" },
+  { value: "ar", label: "العربية" },
+];
+
 const SOUNDS: { value: AlertSound; label: string }[] = [
   { value: "pager", label: "Pager" },
   { value: "marimba", label: "Marimba" },
@@ -21,12 +28,58 @@ const SOUNDS: { value: AlertSound; label: string }[] = [
 ];
 
 export function SettingsForm() {
-  const { draft, change, save, error, busy, dirty, justSaved } = useSettings({ syncLanguage: true });
-  const { t } = useLang();
+  const { draft, change, save, error, busy, dirty, justSaved } = useSettings();
+  const { lang, t } = useLang();
+  const [staffLanguageBusy, setStaffLanguageBusy] = useState(false);
+  const [staffLanguageError, setStaffLanguageError] = useState(false);
+
+  const changeStaffLanguage = async (next: Lang) => {
+    if (staffLanguageBusy || busy || next === lang) return;
+    setStaffLanguageBusy(true);
+    setStaffLanguageError(false);
+    try {
+      const res = await saveLanguage(next);
+      if (!res.ok) throw new Error("Could not save staff language");
+    } catch {
+      setStaffLanguageError(true);
+    } finally {
+      setStaffLanguageBusy(false);
+    }
+  };
 
   return (
     <div className="fm-page">
       <h1 className="fm-title">{t("Ayarlar", "Settings")}</h1>
+
+      <section className="fm-card">
+        <h2>{t("Personel dili", "Staff language", "لغة الموظف")}</h2>
+        <p className="fm-help">
+          {t(
+            "Yalnızca kendi hesabınızın arayüz dilini değiştirir. Seçiminiz hemen kaydedilir.",
+            "Changes only your own account's interface language. Your selection is saved immediately.",
+            "يغيّر لغة واجهة حسابك فقط. يتم حفظ اختيارك فوراً.",
+          )}
+        </p>
+        <div className="fm-options">
+          {STAFF_LANGUAGES.map((l) => (
+            <button
+              key={l.value}
+              type="button"
+              className="fm-option"
+              aria-pressed={lang === l.value}
+              disabled={staffLanguageBusy || busy}
+              onClick={() => void changeStaffLanguage(l.value)}
+            >
+              {l.label}
+            </button>
+          ))}
+        </div>
+        {staffLanguageError && (
+          <p className="fm-notice" role="alert">
+            {t("Personel dili kaydedilemedi.", "Could not save staff language.", "تعذّر حفظ لغة الموظف.")}
+          </p>
+        )}
+      </section>
 
       {!draft && error && <div className="fm-notice">{error}</div>}
 
@@ -44,11 +97,19 @@ export function SettingsForm() {
               />
             </label>
             <div className="fm-field">
-              <span>{t("Uygulama dili", "Application language", "لغة التطبيق")}</span>
+              <span>{t("Müşteri ekranlarının dili", "Customer-facing language", "لغة شاشات العملاء")}</span>
+              <p className="fm-help">
+                {t(
+                  "Misafir sayfaları, müşteri ekranları ve fişler için varsayılan dil. Kaydet düğmesiyle uygulanır.",
+                  "Default language for guest pages, customer displays and receipts. Applies when you save.",
+                  "اللغة الافتراضية لصفحات الضيوف وشاشات العملاء والإيصالات. تُطبّق عند الحفظ.",
+                )}
+              </p>
               <div className="fm-options">
                 {LANGUAGES.map((l) => (
                   <button
                     key={l.value}
+                    type="button"
                     className="fm-option"
                     aria-pressed={draft.default_language === l.value}
                     onClick={() => change({ default_language: l.value })}
@@ -167,7 +228,7 @@ export function SettingsForm() {
             </p>
           </section>
 
-          <SaveBar dirty={dirty} busy={busy} justSaved={justSaved} error={error} onSave={() => void save()} />
+          <SaveBar dirty={dirty} busy={busy || staffLanguageBusy} justSaved={justSaved} error={error} onSave={() => void save()} />
         </>
       )}
     </div>

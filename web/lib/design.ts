@@ -1,5 +1,7 @@
 /** The store's settings as the backend returns them (also sent to the customer's phone). */
 export type Language = "tr" | "en";
+export const isCustomerLanguage = (value: unknown): value is Language =>
+  value === "tr" || value === "en";
 export type AlertSound = "pager" | "marimba" | "crystal" | "classic";
 export type ThemeName = "alocup" | "graphite" | "amber" | "espresso" | "ocean" | "forest" | "plum" | "wine" | "paper";
 export type LinkKind = "menu" | "instagram" | "tiktok" | "snapchat" | "x" | "website" | "map";

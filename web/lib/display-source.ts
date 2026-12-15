@@ -1,5 +1,5 @@
 import { reloadTo } from "@/lib/navigate";
-import { isLang, type Lang } from "@/lib/i18n";
+import { isCustomerLanguage, type Language } from "@/lib/design";
 /**
  * Where the customer-facing screen gets its data: this app's /api/display
  * route, which asks the backend for the store's newest order and its QR.
@@ -19,13 +19,14 @@ export type DisplayOrder = {
 export type DisplayData = {
   order: DisplayOrder | null;
   /** The venue's saved language, even when no order is waiting. */
-  default_language: Lang | null;
+  default_language: Language | null;
 };
 
 /** The current order and venue language. Throws if offline. */
-export async function fetchDisplayData(token?: string): Promise<DisplayData> {
+export async function fetchDisplayData(token?: string, includeLanguage = false): Promise<DisplayData> {
   // Opened from its link: the link is the key. Otherwise the staff member's sign-in is.
-  const res = await fetch(token ? `/api/screen/${encodeURIComponent(token)}/data` : "/api/display", {
+  const endpoint = token ? `/api/screen/${encodeURIComponent(token)}/data` : "/api/display";
+  const res = await fetch(includeLanguage ? `${endpoint}?include_language=1` : endpoint, {
     cache: "no-store",
   });
   if (res.status === 401 && !token) reloadTo("/login?next=/display");
@@ -33,7 +34,7 @@ export async function fetchDisplayData(token?: string): Promise<DisplayData> {
   if (!res.ok) throw new Error(body.error ?? `Display request failed (${res.status})`);
   return {
     order: body.order ?? null,
-    default_language: isLang(body.default_language) ? body.default_language : null,
+    default_language: isCustomerLanguage(body.default_language) ? body.default_language : null,
   };
 }
 

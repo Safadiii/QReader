@@ -30,6 +30,8 @@ export function ReceiptPrinter({ fill = false, children }: { fill?: boolean; chi
 }
 
 type Props = {
+  /** Explicit customer language. Older staff-only callers may omit it. */
+  language?: Lang;
   store: string;
   /** The store's own logo, instead of its name. */
   logo?: string | null;
@@ -45,12 +47,28 @@ type Props = {
 };
 
 /** An order slip: black ink on white paper, torn at both ends. */
-export function Receipt({ store, logo, number, when, leaving = false, phase, children }: Props) {
-  const { lang, t } = useLang();
+export function Receipt(props: Props) {
+  if (props.language) return <ReceiptContent {...props} language={props.language} />;
+  return <StaffReceipt {...props} />;
+}
+
+function StaffReceipt(props: Props) {
+  const { lang } = useLang();
+  return <ReceiptContent {...props} language={lang} />;
+}
+
+const COPY = {
+  tr: { order: "Sipariş", thanks: "Teşekkürler" },
+  en: { order: "Order", thanks: "Thank you" },
+  ar: { order: "الطلب", thanks: "شكراً" },
+} satisfies Record<Lang, { order: string; thanks: string }>;
+
+function ReceiptContent({ store, logo, number, when, leaving = false, phase, children, language: lang }: Props & { language: Lang }) {
+  const copy = COPY[lang];
   const printed = when ? stamp(when, lang) : null;
   return (
     <div className="rc-paper" data-leaving={leaving} data-phase={phase}>
-      <div className="rc-receipt" lang={lang}>
+      <div className="rc-receipt" lang={lang} dir={lang === "ar" ? "rtl" : "ltr"}>
         {logo ? (
           // eslint-disable-next-line @next/next/no-img-element -- the store's own upload
           <img className="rc-logo" src={logo} alt={store} />
@@ -60,7 +78,7 @@ export function Receipt({ store, logo, number, when, leaving = false, phase, chi
 
         <hr className="rc-rule" />
 
-        <div className="rc-numberLabel">{t("Sipariş", "Order")}</div>
+        <div className="rc-numberLabel">{copy.order}</div>
         <div className="rc-number">{number}</div>
 
         <hr className="rc-rule" />
@@ -74,7 +92,7 @@ export function Receipt({ store, logo, number, when, leaving = false, phase, chi
 
         <hr className="rc-rule" />
 
-        <div className="rc-thanks">{t("Teşekkürler", "Thank you")}</div>
+        <div className="rc-thanks">{copy.thanks}</div>
       </div>
     </div>
   );

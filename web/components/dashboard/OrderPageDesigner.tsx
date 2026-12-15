@@ -24,7 +24,7 @@ const STATUSES: { value: PreviewStatus; tr: string; en: string }[] = [
   { value: "collected", tr: "Teslim", en: "Collected" },
 ];
 
-/** Link names in the dashboard's own language (the guest page shows its own bilingual labels). */
+/** Link names in the dashboard's own language (the guest page uses the venue language). */
 const LINK_NAME: Record<string, [string, string, string]> = {
   menu: ["Menü", "Menu", "القائمة"],
   instagram: ["Instagram", "Instagram", "إنستغرام"],
@@ -72,13 +72,13 @@ export function OrderPageDesigner() {
   const [brief, setBrief] = useState("");
   const [aiBusy, setAiBusy] = useState(false);
   const [aiNote, setAiNote] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
-  const [frameReady, setFrameReady] = useState(false);
+  const [frameReady, setFrameReady] = useState(0);
   const [uploadError, setUploadError] = useState<string | null>(null);
 
   /* The preview page says when it is listening; then every edit is sent to it. */
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
-      if (e.origin === window.location.origin && e.data?.type === "qreader-preview-ready") setFrameReady(true);
+      if (e.origin === window.location.origin && e.source === frameRef.current?.contentWindow && e.data?.type === "qreader-preview-ready") setFrameReady((n) => n + 1);
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
@@ -304,6 +304,9 @@ export function OrderPageDesigner() {
           </div>
 
           <aside className="od-preview">
+            <p className="fm-help">
+              {t("Müşteri dili", "Customer language", "لغة العملاء")}: {draft.default_language === "tr" ? "Türkçe" : "English"}
+            </p>
             <div className="fm-options">
               {STATUSES.map((s) => (
                 <button

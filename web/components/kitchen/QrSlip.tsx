@@ -4,6 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { Receipt, ReceiptPrinter } from "@/components/receipt/Receipt";
 import { QrCode } from "@/components/display/QrCode";
 import { useLang } from "@/lib/i18n";
+import { isCustomerLanguage, type Language } from "@/lib/design";
 import "@/components/display/display.css";
 import "./qrslip.css";
 
@@ -41,6 +42,22 @@ export function QrSlip({ orderId, number, store, printedAt, origin, onClose }: P
     el.style.setProperty("--dy", `${origin.y - (r.top + r.height / 2)}px`);
   }, [origin]);
 
+  const [customerLanguage, setCustomerLanguage] = useState<Language | null>(null);
+  const [languageError, setLanguageError] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/kitchen/settings", { cache: "no-store", signal: controller.signal })
+      .then(async (res) => {
+        if (!res.ok) throw new Error("Settings request failed");
+        const settings = await res.json();
+        if (!isCustomerLanguage(settings?.default_language)) throw new Error("Invalid customer language");
+        if (!controller.signal.aborted) setCustomerLanguage(settings.default_language);
+      })
+      .catch(() => { if (!controller.signal.aborted) setLanguageError(true); });
+    return () => controller.abort();
+  }, []);
+
   const [url, setUrl] = useState<string | null>(null);
   const [error, setError] = useState<"load" | "network" | null>(null);
 
@@ -70,11 +87,12 @@ export function QrSlip({ orderId, number, store, printedAt, origin, onClose }: P
     return () => window.removeEventListener("keydown", onKey);
   }, [close]);
 
+  const customerText = (tr: string, en: string) => customerLanguage === "tr" ? tr : en;
   const message = error === "network"
-    ? t("Sunucuya ulaşılamıyor.", "Can't reach the server.")
+    ? customerText("Sunucuya ulaşılamıyor.", "Can't reach the server.")
     : error === "load"
-      ? t("QR yüklenemedi.", "Can't load the QR.")
-      : t("Yükleniyor…", "Loading…");
+      ? customerText("QR yüklenemedi.", "Can't load the QR.")
+      : customerText("Yükleniyor…", "Loading…");
 
   return (
     <div lang={lang} className="qs-back" data-closing={closing} role="dialog" aria-modal="true" aria-label={t(`Sipariş ${number} QR`, `Order ${number} QR`)} onClick={close}>
@@ -85,18 +103,26 @@ export function QrSlip({ orderId, number, store, printedAt, origin, onClose }: P
         onClick={(e) => e.stopPropagation()}
       >
         <ReceiptPrinter>
-          <Receipt store={store} number={number} when={new Date(printedAt)}>
+          {customerLanguage === null ? (
+            <div className="qs-wait" role="status">
+              {languageError
+                ? t("Müşteri dili yüklenemedi.", "Could not load customer language.", "تعذّر تحميل لغة العملاء.")
+                : t("Yükleniyor…", "Loading…", "جارٍ التحميل…")}
+            </div>
+          ) : (
+          <Receipt language={customerLanguage} store={store} number={number} when={new Date(printedAt)}>
             <div className="qd-qrBox">
               {url ? (
-                <QrCode value={url} />
+                <QrCode value={url} language={customerLanguage} />
               ) : (
                 <div className="qs-wait">{message}</div>
               )}
             </div>
             <div className="qd-prompt">
-              {t("Okutun, siparişiniz hazır olunca haber verelim", "Scan and we'll buzz you when it's ready")}
+              {customerText("Okutun, siparişiniz hazır olunca haber verelim", "Scan and we'll buzz you when it's ready")}
             </div>
           </Receipt>
+          )}
         </ReceiptPrinter>
         <button className="qs-close" onClick={close}>
           {t("Kapat", "Close")}
