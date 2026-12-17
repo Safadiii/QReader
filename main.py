@@ -13,6 +13,7 @@ from modules.qr.routes import router as qr_router
 from modules.screens.routes import router as screens_router
 from modules.stores.routes import router as stores_router
 from modules.team.routes import router as team_router
+from modules.wallet.routes import router as wallet_router
 
 app = FastAPI(title="QREADER API")
 
@@ -28,6 +29,7 @@ app.include_router(screens_router, prefix="/api/v1", dependencies=protected)
 app.include_router(loyalty_router, prefix="/api/v1", dependencies=protected)
 app.include_router(mobile_router, prefix="/api/v1", dependencies=protected)
 app.include_router(branches_router, prefix="/api/v1", dependencies=protected)
+app.include_router(wallet_router, prefix="/api/v1", dependencies=protected)
 app.include_router(billing_router, prefix="/api/v1", dependencies=protected)
 app.include_router(setup_router, prefix="/api/v1", dependencies=protected)
 

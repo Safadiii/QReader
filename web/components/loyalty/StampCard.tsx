@@ -19,6 +19,8 @@ export type CardState = {
   phone_hint?: string;
   /** Which "Add to Wallet" buttons the server can serve (set by the order page's loyalty route). */
   wallet?: { apple: boolean; google: boolean };
+  /** Signed, for the "Add to Wallet" links: they open in Safari, which does not know this card otherwise. */
+  walletTicket?: string;
 };
 
 const CUP = "M5 8h12v6a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5V8zM17 10h1.5a2 2 0 0 1 0 4H17M9 3v2M13 3v2";

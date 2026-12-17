@@ -662,6 +662,36 @@ class LoyaltyIdentity(Base):
     )
 
 
+class WalletPass(Base):
+    """When a stamp card's Apple Wallet pass last changed. The serial is "<store id>-<card code>"."""
+    __tablename__ = "wallet_passes"
+
+    serial: Mapped[str] = mapped_column(String(80), primary_key=True)
+    changed_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=text("NOW()")
+    )
+
+
+class WalletRegistration(Base):
+    """An iPhone that saved a pass to Wallet and wants to hear when it changes."""
+    __tablename__ = "wallet_registrations"
+    __table_args__ = (
+        UniqueConstraint("device_library_id", "pass_type", "serial", name="uq_wallet_registrations"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    device_library_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    pass_type: Mapped[str] = mapped_column(String(120), nullable=False)
+    serial: Mapped[str] = mapped_column(String(80), nullable=False)
+    push_token: Mapped[str] = mapped_column(String(200), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=text("NOW()")
+    )
+
+
+Index("idx_wallet_registrations_serial", WalletRegistration.serial)
 Index("idx_loyalty_cards_store", LoyaltyCard.store_id)
 Index("idx_loyalty_stamps_card", LoyaltyStamp.card_id)
 Index("idx_loyalty_redemptions_card", LoyaltyRedemption.card_id, LoyaltyRedemption.created_at.desc())

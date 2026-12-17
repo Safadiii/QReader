@@ -470,7 +470,7 @@ export function TrackView({ token, preview = false }: Props) {
                   {(inert || card.wallet?.apple) && (
                     <a
                       className="qt-wallet"
-                      href={inert ? undefined : `/api/track/${encodeURIComponent(token)}/wallet/apple`}
+                      href={inert ? undefined : `/api/track/${encodeURIComponent(token)}/wallet/apple${card.walletTicket ? `?t=${encodeURIComponent(card.walletTicket)}` : ""}`}
                       aria-disabled={inert || undefined}
                     >
                       <WalletIcon />
@@ -483,7 +483,7 @@ export function TrackView({ token, preview = false }: Props) {
                   {(inert || card.wallet?.google) && (
                     <a
                       className="qt-wallet"
-                      href={inert ? undefined : `/api/track/${encodeURIComponent(token)}/wallet/google`}
+                      href={inert ? undefined : `/api/track/${encodeURIComponent(token)}/wallet/google${card.walletTicket ? `?t=${encodeURIComponent(card.walletTicket)}` : ""}`}
                       aria-disabled={inert || undefined}
                     >
                       <WalletIcon />

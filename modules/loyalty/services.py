@@ -26,6 +26,7 @@ from database.schema import (
 )
 
 from modules.billing import plans
+from modules.wallet.services import mark_card, mark_store
 from .schemas import (
     CardLookup,
     CardState,
@@ -112,6 +113,7 @@ class LoyaltyService:
         p.stamps_required = body.stamps_required
         p.reward_name = body.reward_name
         p.updated_at = datetime.now(timezone.utc)
+        mark_store(self.db, store_id)  # the goal or reward on every saved pass may have changed
         self.db.commit()
         return self.get_program(store_id)
 
@@ -201,6 +203,8 @@ class LoyaltyService:
                         self.db.flush()
                 except IntegrityError:
                     stamp = self.db.scalar(select(LoyaltyStamp).where(LoyaltyStamp.order_id == order.id))
+                else:
+                    mark_card(self.db, card)  # a new stamp: the saved pass should show it
             this_order = "none"
             if stamp is not None and stamp.card_id == card.id:
                 this_order = "stamped" if stamp.confirmed_at else "pending"
@@ -266,6 +270,7 @@ class LoyaltyService:
                     self._merge(mine, card)
                 card.owner_hash = owner_hash(order.store_id, device)
 
+            mark_card(self.db, card)
             stamp = self.db.scalar(select(LoyaltyStamp).where(LoyaltyStamp.order_id == order.id))
             this_order = "none"
             if stamp is not None and stamp.card_id == card.id:
@@ -306,6 +311,7 @@ class LoyaltyService:
                 self.db.delete(current)
                 self.db.flush()
             wanted.owner_hash = mine
+            mark_card(self.db, wanted)
             stamp = self.db.scalar(select(LoyaltyStamp).where(LoyaltyStamp.order_id == order.id))
             this_order = "none"
             if stamp is not None and stamp.card_id == wanted.id:
@@ -318,6 +324,12 @@ class LoyaltyService:
 
     def confirm_order(self, order_id: uuid.UUID) -> None:
         """Called inside the transaction that marks an order collected: its stamp now counts."""
+        for card in self.db.scalars(
+            select(LoyaltyCard)
+            .join(LoyaltyStamp, LoyaltyStamp.card_id == LoyaltyCard.id)
+            .where(LoyaltyStamp.order_id == order_id, LoyaltyStamp.confirmed_at.is_(None))
+        ):
+            mark_card(self.db, card)
         self.db.execute(
             update(LoyaltyStamp)
             .where(LoyaltyStamp.order_id == order_id, LoyaltyStamp.confirmed_at.is_(None))
@@ -373,6 +385,7 @@ class LoyaltyService:
                     reward_name=program.reward_name,
                 )
             )
+            mark_card(self.db, card)
             self.db.commit()
             return self._state(card, program)
         except Exception:

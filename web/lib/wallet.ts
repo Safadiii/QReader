@@ -1,5 +1,5 @@
 import "server-only";
-import { createSign } from "node:crypto";
+import { createHmac, createSign, timingSafeEqual } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
@@ -13,7 +13,9 @@ import path from "node:path";
  *            account's private key, PEM).
  *
  * The pass carries the card code as a QR, so the cashier scans it like the card on the order page.
- * It is a snapshot: tapping "Add to Wallet" again later refreshes the stamps (live push is not wired yet).
+ * The Apple pass updates itself: it names our web service (app/api/wallet) and carries a token for it.
+ * Apple's web service registers the phone, and when the stamps change the API sends the phone a push,
+ * so the card on the lock screen and in Wallet shows the new count without the guest doing anything.
  */
 
 export type WalletCard = {
@@ -21,6 +23,7 @@ export type WalletCard = {
   storeName: string;
   code: string;
   stamps: number;
+  pending?: number;
   goal: number;
   rewardName: string;
   rewardReady: boolean;
@@ -51,15 +54,74 @@ function words(card: WalletCard) {
       ? tr ? "Hazır! Kasada gösterin" : "Ready! Show it at the till"
       : tr ? `${left} damga kaldı` : `${left} more to go`,
     cafe: tr ? "KAFE" : "CAFÉ",
+    pending: tr ? "BEKLEYEN" : "PENDING",
     code: tr ? "KART KODU" : "CARD CODE",
     how: tr ? "Nasıl çalışır" : "How it works",
     howText: tr
-      ? `Her siparişte bir damga. ${card.goal} damgada ${card.rewardName} bizden. Kasada bu kartı okutun.`
-      : `One stamp with every order. At ${card.goal} stamps, ${card.rewardName} is on us. Show this card at the till.`,
+      ? `Her siparişte bir damga; sipariş teslim alınınca sayılır. ${card.goal} damgada ${card.rewardName} bizden. Kasada bu kartı okutun.`
+      : `One stamp with every order, counted once you pick it up. At ${card.goal} stamps, ${card.rewardName} is on us. Show this card at the till.`,
   };
 }
 
 /* ------------------------------------------------------------------ Apple */
+
+/** The pass's serial number: this store's card with this code. */
+export const passSerial = (card: Pick<WalletCard, "storeId" | "code">) => `${card.storeId}-${card.code}`;
+
+/** What Apple's web service must send back to prove a request comes from the phone holding this pass. */
+export function passToken(serial: string) {
+  const secret = env("SESSION_SECRET");
+  if (!secret) throw new Error("SESSION_SECRET is not set");
+  return createHmac("sha256", secret).update(`apple-wallet:${serial}`).digest("hex");
+}
+
+/** Checks the "Authorization: ApplePass <token>" header Apple's web service calls carry. */
+export function passTokenOk(request: Request, serial: string) {
+  const sent = /^ApplePass (\S+)$/.exec(request.headers.get("authorization") ?? "")?.[1] ?? "";
+  if (!sent || !env("SESSION_SECRET")) return false;
+  const want = Buffer.from(passToken(serial));
+  const got = Buffer.from(sent);
+  return want.length === got.length && timingSafeEqual(want, got);
+}
+
+/* A link that carries the card. "Add to Wallet" opens in Safari, which has its own cookies, so it cannot
+ * tell which card the guest is using in the app. The order page asks for this signed link instead: it names
+ * the card (by its code) for a few hours and cannot be made up without the server's secret. */
+const TICKET_HOURS = 6;
+
+const ticketSig = (token: string, code: string, exp: number) =>
+  createHmac("sha256", env("SESSION_SECRET")).update(`wallet-ticket:${token}:${code}:${exp}`).digest("hex");
+
+export function walletTicket(token: string, code: string) {
+  if (!env("SESSION_SECRET")) return "";
+  const exp = Math.floor(Date.now() / 1000) + TICKET_HOURS * 3600;
+  return `${code}.${exp}.${ticketSig(token, code, exp)}`;
+}
+
+/** The card code a ticket names for this order, or null if it is forged, for another order, or too old. */
+export function ticketCode(ticket: string | null, token: string) {
+  const [code, expText, sig] = (ticket ?? "").split(".");
+  const exp = Number(expText);
+  if (!code || !sig || !Number.isFinite(exp) || exp < Date.now() / 1000 || !env("SESSION_SECRET")) return null;
+  const want = Buffer.from(ticketSig(token, code, exp));
+  const got = Buffer.from(sig);
+  return want.length === got.length && timingSafeEqual(want, got) ? code : null;
+}
+
+/**
+ * The public address of this site as the guest's phone sees it. Behind the host's proxy the request's own
+ * URL is an internal http address, so go by the proxy's headers; on a deployed site it is always https.
+ */
+export function siteOrigin(request: Request) {
+  const url = new URL(request.url);
+  const host = request.headers.get("x-forwarded-host")?.split(",")[0].trim() || request.headers.get("host") || url.host;
+  const forwarded = request.headers.get("x-forwarded-proto")?.split(",")[0].trim();
+  const proto = forwarded || (process.env.NODE_ENV === "production" && !/^(localhost|127\.|\[::1\])/.test(host) ? "https" : url.protocol.replace(":", ""));
+  return `${proto}://${host}`;
+}
+
+/** Apple needs https here; on a local http page the pass is simply not live. */
+const webService = (origin: string) => (origin.startsWith("https://") ? `${origin}/api/wallet` : undefined);
 
 export const appleWalletReady = () =>
   !!(env("APPLE_WALLET_PASS_TYPE_ID") && env("APPLE_WALLET_TEAM_ID") && env("APPLE_WALLET_CERT") && env("APPLE_WALLET_KEY") && env("APPLE_WALLET_WWDR"));
@@ -103,7 +165,7 @@ async function stampStrip(card: WalletCard, scale: number): Promise<Buffer | nul
   }
 }
 
-export async function applePass(card: WalletCard): Promise<Buffer> {
+export async function applePass(card: WalletCard, origin = ""): Promise<Buffer> {
   const { PKPass } = await import("passkit-generator");
   const w = words(card);
   const files = { ...(await passImages()) };
@@ -125,7 +187,9 @@ export async function applePass(card: WalletCard): Promise<Buffer> {
       formatVersion: 1,
       passTypeIdentifier: env("APPLE_WALLET_PASS_TYPE_ID"),
       teamIdentifier: env("APPLE_WALLET_TEAM_ID"),
-      serialNumber: `${card.storeId}-${card.code}`,
+      serialNumber: passSerial(card),
+      webServiceURL: webService(origin),
+      authenticationToken: webService(origin) ? passToken(passSerial(card)) : undefined,
       organizationName: "alocup",
       description: `${card.storeName} · alocup`,
       logoText: card.storeName,
@@ -136,9 +200,11 @@ export async function applePass(card: WalletCard): Promise<Buffer> {
     },
   );
   pass.type = "storeCard";
-  pass.headerFields.push({ key: "stamps", label: w.stamps, value: `${Math.min(card.stamps, card.goal)}/${card.goal}` });
+  // changeMessage: the lock-screen note when a push brings new stamps ("%@" is the new value).
+  pass.headerFields.push({ key: "stamps", label: w.stamps, value: `${Math.min(card.stamps, card.goal)}/${card.goal}`, changeMessage: `${w.stamps}: %@` });
   pass.secondaryFields.push({ key: "reward", label: w.reward, value: w.status });
   pass.auxiliaryFields.push({ key: "cafe", label: w.cafe, value: card.storeName }, { key: "code", label: w.code, value: prettyCode(card.code) });
+  if (card.pending) pass.auxiliaryFields.push({ key: "pending", label: w.pending, value: `+${card.pending}`, changeMessage: `${w.pending}: %@` });
   pass.backFields.push({ key: "how", label: w.how, value: w.howText });
   pass.setBarcodes({ format: "PKBarcodeFormatQR", message: card.code, messageEncoding: "iso-8859-1", altText: prettyCode(card.code) });
   return pass.getAsBuffer();
