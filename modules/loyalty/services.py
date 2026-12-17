@@ -23,6 +23,7 @@ from database.schema import (
     Order,
     OrderStatus,
     User,
+    WalletRegistration,
 )
 
 from modules.billing import plans
@@ -156,6 +157,12 @@ class LoyaltyService:
             reward_ready=stamps >= program.stamps_required,
             rewards_redeemed=redeemed,
             this_order=this_order,
+            wallet_added=self.db.scalar(
+                select(func.count()).select_from(WalletRegistration).where(
+                    WalletRegistration.serial == f"{card.store_id}-{card.code}"
+                )
+            )
+            > 0,
         )
 
     def _card_for(self, store_id: uuid.UUID, device: str) -> LoyaltyCard:

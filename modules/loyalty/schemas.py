@@ -56,6 +56,8 @@ class CardState(BaseModel):
     # Saved to a phone number? Only the end of it is shown back, e.g. "+90 ••• 099".
     phone_saved: bool = False
     phone_hint: str = ""
+    # This card is already in an iPhone's Wallet, so the page does not offer to add it again.
+    wallet_added: bool = False
 
 
 class CardLookup(CardState):

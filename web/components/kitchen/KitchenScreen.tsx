@@ -30,13 +30,6 @@ type Delivery = {
 const COLUMNS: { status: Status; tr: string; en: string; emptyTr: string; emptyEn: string }[] = [
   { status: "pending", tr: "Yeni", en: "New", emptyTr: "Yeni sipariş yok", emptyEn: "No new orders" },
   {
-    status: "preparing",
-    tr: "Hazırlanıyor",
-    en: "Preparing",
-    emptyTr: "Hazırlanan sipariş yok",
-    emptyEn: "Nothing being prepared",
-  },
-  {
     status: "ready",
     tr: "Hazır",
     en: "Ready",
@@ -46,7 +39,8 @@ const COLUMNS: { status: Status; tr: string; en: string; emptyTr: string; emptyE
 ];
 
 const NEXT: Partial<Record<Status, { to: Status; tr: string; en: string }>> = {
-  pending: { to: "preparing", tr: "Hazırla", en: "Start" },
+  // No "preparing" step: a new order goes straight to ready. (An old order still marked preparing is shown as new.)
+  pending: { to: "ready", tr: "Hazır", en: "Mark ready" },
   preparing: { to: "ready", tr: "Hazır", en: "Mark ready" },
   ready: { to: "collected", tr: "Teslim edildi", en: "Collected" },
 };
@@ -482,7 +476,7 @@ export function KitchenScreen({ embedded = false }: Props) {
       <section className="kd-board">
         {COLUMNS.map((col) => {
           const list = all
-            .filter((o) => o.status === col.status && matches(o))
+            .filter((o) => (o.status === "preparing" ? "pending" : o.status) === col.status && matches(o))
             .sort((a, b) => a.created_at.localeCompare(b.created_at));
           return (
             <div key={col.status} className="kd-col" data-status={col.status}>

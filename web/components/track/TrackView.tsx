@@ -467,7 +467,7 @@ export function TrackView({ token, preview = false }: Props) {
               {/* Stamps follow the customer, not the browser: a phone number and a PIN. */}
               {(inert || card.wallet?.apple || card.wallet?.google) && (
                 <div className="qt-wallets">
-                  {(inert || card.wallet?.apple) && (
+                  {(inert || card.wallet?.apple) && !card.wallet_added && (
                     <a
                       className="qt-wallet"
                       href={inert ? undefined : `/api/track/${encodeURIComponent(token)}/wallet/apple${card.walletTicket ? `?t=${encodeURIComponent(card.walletTicket)}` : ""}`}
@@ -479,6 +479,16 @@ export function TrackView({ token, preview = false }: Props) {
                         {lang === "tr" ? "Apple Cüzdan" : "Apple Wallet"}
                       </span>
                     </a>
+                  )}
+                  {/* Already added: the same card in Wallet updates itself, even after a reward, so it is not added twice. */}
+                  {card.wallet?.apple && card.wallet_added && (
+                    <p className="qt-wallet" aria-live="polite" data-added>
+                      <WalletIcon />
+                      <span>
+                        <small>{lang === "tr" ? "Kartınız güncel kalır" : "Updates itself"}</small>
+                        {lang === "tr" ? "Apple Cüzdan'da ✓" : "In Apple Wallet ✓"}
+                      </span>
+                    </p>
                   )}
                   {(inert || card.wallet?.google) && (
                     <a

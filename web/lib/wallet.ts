@@ -31,8 +31,9 @@ export type WalletCard = {
 };
 
 const INK = { hex: "#421d2c", rgb: "rgb(66, 29, 44)" };
-const PAPER = { hex: "#c5e2f0", rgb: "rgb(197, 226, 240)" };
-const LABEL = "rgb(160, 196, 214)";
+/** The Apple card: Soft Sage, from the minimal design (marketing/apple-wallet/minimal-v1). */
+const SAGE = { bg: "#DBE2D5", ink: "#263D35", label: "#4C6257", empty: "#BBC9B8" };
+const rgb = (hex: string) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(", ")})`;
 
 const env = (k: string) => process.env[k]?.trim() || "";
 /** Accepts PEM as-is, PEM with literal "\n", or base64 of the PEM (handy for one-line env vars). */
@@ -53,10 +54,14 @@ function words(card: WalletCard) {
     status: card.rewardReady
       ? tr ? "Hazır! Kasada gösterin" : "Ready! Show it at the till"
       : tr ? `${left} damga kaldı` : `${left} more to go`,
+    rewardLabel: tr ? "ÖDÜL" : "REWARD",
+    toGoLabel: card.rewardReady ? (tr ? "DURUM" : "STATUS") : tr ? "KALAN" : "TO GO",
+    toGo: card.rewardReady ? (tr ? "Hazır" : "Ready") : tr ? `${left} damga` : `${left} stamp${left === 1 ? "" : "s"}`,
     cafe: tr ? "KAFE" : "CAFÉ",
     pending: tr ? "BEKLEYEN" : "PENDING",
     code: tr ? "KART KODU" : "CARD CODE",
     how: tr ? "Nasıl çalışır" : "How it works",
+    contact: tr ? "İletişim" : "Contact",
     howText: tr
       ? `Her siparişte bir damga; sipariş teslim alınınca sayılır. ${card.goal} damgada ${card.rewardName} bizden. Kasada bu kartı okutun.`
       : `One stamp with every order, counted once you pick it up. At ${card.goal} stamps, ${card.rewardName} is on us. Show this card at the till.`,
@@ -130,36 +135,49 @@ const ASSETS = path.join(process.cwd(), "public", "alocup", "wallet");
 let images: Record<string, Buffer> | null = null;
 async function passImages() {
   if (images) return images;
-  const names = ["icon.png", "icon@2x.png", "icon@3x.png", "logo.png", "logo@2x.png", "logo@3x.png"];
+  // No logo image: the top-left of the card is the café's name (logoText). A café-specific logo can be added later.
+  const names = ["icon.png", "icon@2x.png", "icon@3x.png"];
   const files = await Promise.all(names.map((n) => readFile(path.join(ASSETS, n))));
   images = Object.fromEntries(names.map((n, i) => [n, files[i]]));
   return images;
 }
 
-/** A strip of cups across the card: filled for each stamp, a gift for the free one. */
+/** Stamps per line on the strip. More than this and the row runs out of the card's frame. */
+const STAMPS_PER_ROW = 5;
+
+/**
+ * The stamp strip, 375 x 144 points: round stamps in rows of at most five (a checkmark when collected),
+ * so a card with ten stamps is two rows, and a big goal just adds rows that shrink to fit.
+ */
+function stripSvg(card: WalletCard, scale: number) {
+  const W = 375;
+  const H = 144;
+  const goal = Math.max(1, Math.min(card.goal, 30));
+  const rows = Math.ceil(goal / STAMPS_PER_ROW);
+  const pitchY = rows <= 2 ? 64 : 116 / rows;
+  const r = rows <= 2 ? 21 : Math.min(21, pitchY / 2 - 3);
+  const pitchX = 66.25;
+  let dots = "";
+  for (let i = 0; i < goal; i++) {
+    const row = Math.floor(i / STAMPS_PER_ROW);
+    const col = i % STAMPS_PER_ROW;
+    const inRow = rows === 1 ? goal : STAMPS_PER_ROW; // a single short row is centred
+    const cx = W / 2 + (col - (inRow - 1) / 2) * pitchX;
+    const cy = H / 2 + (row - (rows - 1) / 2) * pitchY;
+    const on = i < card.stamps;
+    dots += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${on ? SAGE.ink : SAGE.empty}"/>`;
+    if (on) {
+      const k = r / 21;
+      dots += `<path d="M${cx - 7 * k} ${cy}l${5 * k} ${5 * k} ${10 * k}-${11 * k}" fill="none" stroke="${SAGE.bg}" stroke-width="${2.6 * k}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    }
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W * scale}" height="${H * scale}" viewBox="0 0 ${W} ${H}"><rect width="${W}" height="${H}" fill="${SAGE.bg}"/>${dots}</svg>`;
+}
+
 async function stampStrip(card: WalletCard, scale: number): Promise<Buffer | null> {
   try {
     const sharp = (await import("sharp")).default;
-    const W = 375 * scale;
-    const H = 123 * scale;
-    const n = Math.min(card.goal, 12);
-    const gap = 8 * scale;
-    const size = Math.min((W - 32 * scale - gap * (n - 1)) / n, H - 40 * scale);
-    const x0 = (W - (size * n + gap * (n - 1))) / 2;
-    const y = (H - size) / 2;
-    const cup = (cx: number, cy: number, s: number, fill: string) =>
-      `<path transform="translate(${cx - s / 2} ${cy - s / 2}) scale(${s / 32})" fill="${fill}" d="M7 6h18l-1 3H8zM9 10h14l-2 16H11z"/>`;
-    let dots = "";
-    for (let i = 0; i < n; i++) {
-      const cx = x0 + i * (size + gap) + size / 2;
-      const cy = y + size / 2;
-      const on = i < card.stamps;
-      dots += on
-        ? `<circle cx="${cx}" cy="${cy}" r="${size / 2}" fill="${PAPER.hex}"/>${cup(cx, cy, size * 0.62, INK.hex)}`
-        : `<circle cx="${cx}" cy="${cy}" r="${size / 2 - scale}" fill="none" stroke="${PAPER.hex}" stroke-opacity=".55" stroke-width="${1.5 * scale}" stroke-dasharray="${3 * scale} ${3 * scale}"/>`;
-    }
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><rect width="100%" height="100%" fill="${INK.hex}"/>${dots}</svg>`;
-    return await sharp(Buffer.from(svg)).png().toBuffer();
+    return await sharp(Buffer.from(stripSvg(card, scale))).png().toBuffer();
   } catch {
     return null; // no image library on this host: the pass still works without the strip
   }
@@ -169,10 +187,11 @@ export async function applePass(card: WalletCard, origin = ""): Promise<Buffer> 
   const { PKPass } = await import("passkit-generator");
   const w = words(card);
   const files = { ...(await passImages()) };
-  const [strip, strip2x] = await Promise.all([stampStrip(card, 1), stampStrip(card, 2)]);
-  if (strip && strip2x) {
+  const [strip, strip2x, strip3x] = await Promise.all([stampStrip(card, 1), stampStrip(card, 2), stampStrip(card, 3)]);
+  if (strip && strip2x && strip3x) {
     files["strip.png"] = strip;
     files["strip@2x.png"] = strip2x;
+    files["strip@3x.png"] = strip3x;
   }
 
   const pass = new PKPass(
@@ -193,20 +212,24 @@ export async function applePass(card: WalletCard, origin = ""): Promise<Buffer> 
       organizationName: "alocup",
       description: `${card.storeName} · alocup`,
       logoText: card.storeName,
-      backgroundColor: INK.rgb,
-      foregroundColor: PAPER.rgb,
-      labelColor: LABEL,
+      backgroundColor: rgb(SAGE.bg),
+      foregroundColor: rgb(SAGE.ink),
+      labelColor: rgb(SAGE.label),
       sharingProhibited: true,
     },
   );
   pass.type = "storeCard";
   // changeMessage: the lock-screen note when a push brings new stamps ("%@" is the new value).
-  pass.headerFields.push({ key: "stamps", label: w.stamps, value: `${Math.min(card.stamps, card.goal)}/${card.goal}`, changeMessage: `${w.stamps}: %@` });
-  pass.secondaryFields.push({ key: "reward", label: w.reward, value: w.status });
-  pass.auxiliaryFields.push({ key: "cafe", label: w.cafe, value: card.storeName }, { key: "code", label: w.code, value: prettyCode(card.code) });
+  pass.headerFields.push({ key: "stamps", label: w.stamps, value: `${Math.min(card.stamps, card.goal)} / ${card.goal}`, changeMessage: `${w.stamps}: %@` });
+  pass.secondaryFields.push(
+    { key: "reward", label: w.rewardLabel, value: w.reward },
+    { key: "remaining", label: w.toGoLabel, value: w.toGo, changeMessage: "%@" },
+  );
   if (card.pending) pass.auxiliaryFields.push({ key: "pending", label: w.pending, value: `+${card.pending}`, changeMessage: `${w.pending}: %@` });
-  pass.backFields.push({ key: "how", label: w.how, value: w.howText });
-  pass.setBarcodes({ format: "PKBarcodeFormatQR", message: card.code, messageEncoding: "iso-8859-1", altText: prettyCode(card.code) });
+  pass.auxiliaryFields.push({ key: "code", label: w.code, value: prettyCode(card.code), textAlignment: "PKTextAlignmentRight" });
+  pass.backFields.push({ key: "how", label: w.how, value: w.howText }, { key: "contact", label: w.contact, value: "alocup.com" });
+  // The text under the QR code, centred at the bottom of the card.
+  pass.setBarcodes({ format: "PKBarcodeFormatQR", message: card.code, messageEncoding: "iso-8859-1", altText: "Powered by Alocup" });
   return pass.getAsBuffer();
 }
 

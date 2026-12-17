@@ -6,7 +6,15 @@ import "./billing.css";
 import { useLang } from "@/lib/i18n";
 import { daysLeft, type PlanId, type PlanState } from "./usePlan";
 
-type Cafe = PlanState & { store_id: string; name: string; owner: string | null; owner_phone: string | null; created_at: string };
+type Cafe = PlanState & {
+  store_id: string;
+  name: string;
+  owner: string | null;
+  owner_phone: string | null;
+  created_at: string;
+  wallet_design_requested_at: string | null;
+  wallet_design_note: string | null;
+};
 
 const PLANS: PlanId[] = ["free", "basic", "pro", "custom"];
 
@@ -43,6 +51,15 @@ export function AdminView() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ plan: change.plan, comp: change.comp, trialDays: change.trialDays ?? null }),
     }).catch(() => null);
+    const body = res ? await res.json().catch(() => ({})) : {};
+    if (res?.ok) setCafes((list) => list?.map((c) => (c.store_id === cafe.store_id ? body.store : c)) ?? null);
+    else setError(body.error ?? t("Kaydedilemedi.", "Could not save."));
+    setBusy(null);
+  };
+
+  const designDone = async (cafe: Cafe) => {
+    setBusy(cafe.store_id);
+    const res = await fetch(`/api/admin/stores/${cafe.store_id}/wallet-design`, { method: "DELETE" }).catch(() => null);
     const body = res ? await res.json().catch(() => ({})) : {};
     if (res?.ok) setCafes((list) => list?.map((c) => (c.store_id === cafe.store_id ? body.store : c)) ?? null);
     else setError(body.error ?? t("Kaydedilemedi.", "Could not save."));
@@ -121,6 +138,12 @@ export function AdminView() {
                   <dd>{planName(c.requested)}</dd>
                 </div>
               )}
+              {c.wallet_design_requested_at && (
+                <div className="ad-req">
+                  <dt>{t("Wallet logo isteği", "Wallet logo request", "طلب شعار Wallet")}</dt>
+                  <dd>{c.wallet_design_note || "—"}</dd>
+                </div>
+              )}
             </dl>
 
             <div className="ad-actions">
@@ -130,6 +153,11 @@ export function AdminView() {
               <button type="button" className="fm-ghost" disabled={busy !== null} onClick={() => void set(c, { plan: c.stored_plan, comp: false, trialDays: 14 })}>
                 {t("14 gün Pro deneme", "14-day Pro trial", "تجربة برو 14 يوماً")}
               </button>
+              {c.wallet_design_requested_at && (
+                <button type="button" className="fm-ghost" disabled={busy !== null} onClick={() => void designDone(c)}>
+                  {t("Wallet logosu hazır", "Wallet logo done", "شعار Wallet جاهز")}
+                </button>
+              )}
               {c.requested && (
                 <button type="button" className="fm-ghost" disabled={busy !== null} onClick={() => void set(c, { plan: c.requested!, comp: false, trialDays: 0 })}>
                   {t(`${planName(c.requested)} planını onayla (ödendi)`, `Confirm ${planName(c.requested)} (paid)`, `أكّد خطة ${planName(c.requested)} (مدفوعة)`)}

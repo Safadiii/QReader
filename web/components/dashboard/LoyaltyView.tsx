@@ -7,6 +7,7 @@ import { SaveBar } from "./SaveBar";
 import { useLang } from "@/lib/i18n";
 import { StampCard, prettyCode, type CardState } from "@/components/loyalty/StampCard";
 import { PlanNote } from "./PlanNote";
+import { usePlan } from "./usePlan";
 
 type Program = { enabled: boolean; stamps_required: number; reward_name: string };
 type Stats = {
@@ -34,6 +35,7 @@ export function LoyaltyView() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [justSaved, setJustSaved] = useState(false);
+  const { plan } = usePlan();
 
   const loadStats = useCallback(async () => {
     const res = await fetch("/api/kitchen/loyalty/stats", { cache: "no-store" });
@@ -193,6 +195,8 @@ export function LoyaltyView() {
         )}
       </section>
 
+      {plan?.features.includes("loyalty") && <WalletDesignRequest />}
+
       {form?.enabled && saved?.enabled && stats && (
         <>
           <section className="ex-stats" aria-label={t("Sayılar", "Numbers")}>
@@ -324,6 +328,87 @@ function Redeem({ goal, onDone }: { goal: number; onDone: () => void }) {
               : t("Henüz yeterli damga yok", "Not enough stamps yet")}
           </button>
         </div>
+      )}
+    </section>
+  );
+}
+
+
+type DesignRequest = { requested: boolean; requested_at: string | null; note: string };
+
+/**
+ * Pro and Custom cafés: ask the alocup team to design the café's own logo for its Apple Wallet card.
+ * It is a request only; the team makes the logo and adds it to the card.
+ */
+function WalletDesignRequest() {
+  const { t } = useLang();
+  const [state, setState] = useState<DesignRequest | null>(null);
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const id = setTimeout(async () => {
+      const res = await fetch("/api/kitchen/loyalty/wallet-design", { cache: "no-store" }).catch(() => null);
+      if (res?.ok) setState(await res.json());
+    }, 0);
+    return () => clearTimeout(id);
+  }, []);
+
+  const send = async (method: "POST" | "DELETE") => {
+    setBusy(true);
+    setError(null);
+    const res = await fetch("/api/kitchen/loyalty/wallet-design", {
+      method,
+      headers: { "Content-Type": "application/json" },
+      body: method === "POST" ? JSON.stringify({ note }) : undefined,
+    }).catch(() => null);
+    const body = res ? await res.json().catch(() => ({})) : {};
+    if (res?.ok) setState(body);
+    else setError(body.error ?? t("Gönderilemedi.", "Could not send."));
+    setBusy(false);
+  };
+
+  if (!state) return null;
+  return (
+    <section className="fm-card">
+      <h2>{t("Apple Wallet logonuz", "Your Apple Wallet logo", "شعارك في Apple Wallet")}</h2>
+      <p className="fm-help">
+        {t(
+          "Kartınız Apple Wallet'ta kafenizin adıyla görünür. İsterseniz ekibimiz kafenize özel bir logo tasarlayıp karta ekler.",
+          "Your card shows your café's name in Apple Wallet. If you like, our team designs a logo just for your café and adds it to the card.",
+          "تظهر بطاقتك في Apple Wallet باسم مقهاك. إن أردت، يصمّم فريقنا شعاراً خاصاً بمقهاك ويضيفه إلى البطاقة.",
+        )}
+      </p>
+      {error && <div className="fm-notice">{error}</div>}
+      {state.requested ? (
+        <div role="status">
+          <p>
+            <b>{t("İstek alındı.", "Request received.", "تم استلام الطلب.")}</b>{" "}
+            {t("Ekibimiz sizinle iletişime geçecek.", "Our team will get in touch.", "سيتواصل معك فريقنا.")}
+          </p>
+          {state.note && <p className="fm-help">“{state.note}”</p>}
+          <button type="button" className="fm-ghost" disabled={busy} onClick={() => void send("DELETE")}>
+            {t("İsteği geri al", "Withdraw request", "سحب الطلب")}
+          </button>
+        </div>
+      ) : (
+        <>
+          <label className="fm-field">
+            <span>{t("Not (isteğe bağlı)", "Note (optional)", "ملاحظة (اختياري)")}</span>
+            <textarea
+              className="fm-input"
+              rows={3}
+              maxLength={500}
+              value={note}
+              placeholder={t("Renkler, stil, mevcut logonuz…", "Colours, style, your current logo…", "الألوان، الأسلوب، شعارك الحالي…")}
+              onChange={(e) => setNote(e.target.value)}
+            />
+          </label>
+          <button type="button" className="fm-primary" disabled={busy} onClick={() => void send("POST")}>
+            {t("Logo tasarımı iste", "Ask us to design it", "اطلب منا تصميمه")}
+          </button>
+        </>
       )}
     </section>
   );

@@ -82,7 +82,8 @@ class OrderService:
         #Defining the state machine for transitions
         transitions = {
             OrderStatus.PENDING: {
-                OrderStatus.PREPARING,
+                OrderStatus.PREPARING,  # no longer used by the screens; kept so old clients still work
+                OrderStatus.READY,
                 OrderStatus.CANCELLED,
             },
             OrderStatus.PREPARING: {

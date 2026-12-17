@@ -692,6 +692,19 @@ class WalletRegistration(Base):
 
 
 Index("idx_wallet_registrations_serial", WalletRegistration.serial)
+
+
+class WalletDesignRequest(Base):
+    """A café asking the alocup team to design its own Apple Wallet logo. One open request per store."""
+    __tablename__ = "wallet_design_requests"
+
+    store_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("stores.id"), primary_key=True
+    )
+    note: Mapped[str] = mapped_column(String(500), nullable=False, server_default=text("''"))
+    requested_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=text("NOW()")
+    )
 Index("idx_loyalty_cards_store", LoyaltyCard.store_id)
 Index("idx_loyalty_stamps_card", LoyaltyStamp.card_id)
 Index("idx_loyalty_redemptions_card", LoyaltyRedemption.card_id, LoyaltyRedemption.created_at.desc())

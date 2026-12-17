@@ -14,7 +14,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from database.init_db import get_db
-from database.schema import Branch, Store, User, UserRole
+from database.schema import Branch, Store, User, UserRole, WalletDesignRequest
 from modules.auth.permissions import require_actor
 
 from . import plans
@@ -122,6 +122,24 @@ class AdminStore(PlanState):
     owner_phone: str | None
     created_at: datetime
     plan_updated_at: datetime | None
+    # A café asking us to design its Apple Wallet logo, until we mark it done.
+    wallet_design_requested_at: datetime | None = None
+    wallet_design_note: str | None = None
+
+
+def _admin_store(db: Session, store: Store) -> "AdminStore":
+    owner = db.scalar(select(User).where(User.store_id == store.id, User.role == UserRole.OWNER).order_by(User.created_at))
+    design = db.get(WalletDesignRequest, store.id)
+    return AdminStore(
+        **state(db, store).model_dump(),
+        name=store.name,
+        owner=owner.name if owner else None,
+        owner_phone=owner.phone if owner else None,
+        created_at=store.created_at,
+        plan_updated_at=store.plan_updated_at,
+        wallet_design_requested_at=design.requested_at if design else None,
+        wallet_design_note=design.note if design else None,
+    )
 
 
 @router.get("/admin/check")
@@ -133,17 +151,7 @@ def admin_check(actor_id: UUID, db: Session = Depends(get_db)):
 @router.get("/admin/stores", response_model=list[AdminStore])
 def admin_stores(actor_id: UUID, db: Session = Depends(get_db)):
     require_admin(db, actor_id)
-    out = []
-    for store in db.scalars(select(Store).order_by(Store.created_at.desc())):
-        owner = db.scalar(select(User).where(User.store_id == store.id, User.role == UserRole.OWNER).order_by(User.created_at))
-        out.append(AdminStore(
-            **state(db, store).model_dump(),
-            name=store.name,
-            owner=owner.name if owner else None,
-            owner_phone=owner.phone if owner else None,
-            created_at=store.created_at,
-            plan_updated_at=store.plan_updated_at,
-        ))
+    out = [_admin_store(db, store) for store in db.scalars(select(Store).order_by(Store.created_at.desc()))]
     return out
 
 
@@ -168,12 +176,16 @@ def admin_set_plan(store_id: UUID, actor_id: UUID, body: AdminPlanChange, db: Se
     store.plan_requested = None
     store.plan_requested_at = None
     db.commit()
-    owner = db.scalar(select(User).where(User.store_id == store.id, User.role == UserRole.OWNER).order_by(User.created_at))
-    return AdminStore(
-        **state(db, store).model_dump(),
-        name=store.name,
-        owner=owner.name if owner else None,
-        owner_phone=owner.phone if owner else None,
-        created_at=store.created_at,
-        plan_updated_at=store.plan_updated_at,
-    )
+    return _admin_store(db, store)
+
+
+@router.delete("/admin/stores/{store_id}/wallet-design", response_model=AdminStore)
+def admin_design_done(store_id: UUID, actor_id: UUID, db: Session = Depends(get_db)):
+    """The team designed the café's Wallet logo: the request is closed."""
+    require_admin(db, actor_id)
+    store = _store(db, store_id)
+    row = db.get(WalletDesignRequest, store_id)
+    if row is not None:
+        db.delete(row)
+        db.commit()
+    return _admin_store(db, store)
