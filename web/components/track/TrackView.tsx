@@ -480,15 +480,24 @@ export function TrackView({ token, preview = false }: Props) {
                       </span>
                     </a>
                   )}
-                  {/* Already added: the same card in Wallet updates itself, even after a reward, so it is not added twice. */}
+                  {/* Already added: the same card in Wallet updates itself. Wallet only tells us about a deleted pass
+                      when the phone next checks in, so the way back is always one tap away. */}
                   {card.wallet?.apple && card.wallet_added && (
-                    <p className="qt-wallet" aria-live="polite" data-added>
-                      <WalletIcon />
-                      <span>
-                        <small>{lang === "tr" ? "Kartınız güncel kalır" : "Updates itself"}</small>
-                        {lang === "tr" ? "Apple Cüzdan'da ✓" : "In Apple Wallet ✓"}
-                      </span>
-                    </p>
+                    <div className="qt-wallet-added">
+                      <p className="qt-wallet" aria-live="polite" data-added>
+                        <WalletIcon />
+                        <span>
+                          <small>{lang === "tr" ? "Kartınız güncel kalır" : "Updates itself"}</small>
+                          {lang === "tr" ? "Apple Cüzdan'da ✓" : "In Apple Wallet ✓"}
+                        </span>
+                      </p>
+                      <a
+                        className="qt-link"
+                        href={`/api/track/${encodeURIComponent(token)}/wallet/apple${card.walletTicket ? `?t=${encodeURIComponent(card.walletTicket)}` : ""}`}
+                      >
+                        {lang === "tr" ? "Cüzdanda yok mu? Yeniden ekle" : "Not in Wallet? Add it again"}
+                      </a>
+                    </div>
                   )}
                   {(inert || card.wallet?.google) && (
                     <a

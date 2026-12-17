@@ -466,6 +466,7 @@
 .qt-wallet { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 14px; border-radius: 12px; background: #000; color: #fff; text-decoration: none; font-weight: 600; font-size: 15px; line-height: 1.1; }
 .qt-wallet small { display: block; font-size: 11px; font-weight: 400; opacity: 0.8; }
 .qt-wallet .qt-icon { width: 24px; height: 24px; }
+.qt-wallet-added { display: grid; gap: 4px; justify-items: start; }
 .qt-wallet[data-added] { margin: 0; background: rgba(255, 255, 255, 0.12); cursor: default; }
 .qt-wallet[aria-disabled="true"] { opacity: 0.85; pointer-events: none; }
 .qt-wallet:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }

@@ -75,7 +75,11 @@ export function AdminView() {
       free: t("Ücretsiz", "Free", "مجاني"),
     })[c.source];
 
-  const shown = cafes?.filter((c) => `${c.name} ${c.owner ?? ""} ${c.owner_phone ?? ""}`.toLowerCase().includes(filter.toLowerCase()));
+  // Cafés that asked for something come first, so a request is never buried in the list.
+  const asked = (c: Cafe) => (c.requested || c.wallet_design_requested_at ? 0 : 1);
+  const shown = cafes
+    ?.filter((c) => `${c.name} ${c.owner ?? ""} ${c.owner_phone ?? ""}`.toLowerCase().includes(filter.toLowerCase()))
+    .sort((a, b) => asked(a) - asked(b));
 
   return (
     <main className="fm-page" data-wide="true">
@@ -103,8 +107,10 @@ export function AdminView() {
             <div className="ad-top">
               <div>
                 <h2>{c.name}</h2>
-                <p className="fm-help">
-                  {c.owner ?? "—"} · <span dir="ltr">{c.owner_phone ?? "—"}</span>
+                {/* The phone number is what this café signs in with: together with the name it says whose plan this is. */}
+                <p className="ad-who">
+                  <span className="ad-phone" dir="ltr">{c.owner_phone ?? "—"}</span>
+                  <span className="fm-help">{c.owner ?? ""}</span>
                 </p>
               </div>
               <div className="ad-plan">
@@ -159,7 +165,7 @@ export function AdminView() {
                 </button>
               )}
               {c.requested && (
-                <button type="button" className="fm-ghost" disabled={busy !== null} onClick={() => void set(c, { plan: c.requested!, comp: false, trialDays: 0 })}>
+                <button type="button" className="fm-ghost" disabled={busy !== null} onClick={() => void set(c, { plan: c.requested!, comp: false, trialDays: 0 }, t(`${c.name} (${c.owner_phone ?? "—"}) için ${planName(c.requested!)} planı onaylansın mı? Ödemenin geldiğinden emin olun.`, `Confirm ${planName(c.requested!)} for ${c.name} (${c.owner_phone ?? "—"})? Make sure their payment arrived.`, `تأكيد خطة ${planName(c.requested!)} لـ ${c.name} (${c.owner_phone ?? "—"})؟ تأكد من وصول الدفعة.`))}>
                   {t(`${planName(c.requested)} planını onayla (ödendi)`, `Confirm ${planName(c.requested)} (paid)`, `أكّد خطة ${planName(c.requested)} (مدفوعة)`)}
                 </button>
               )}
@@ -171,7 +177,7 @@ export function AdminView() {
                   void set(
                     c,
                     { plan: "free", comp: false, trialDays: 0 },
-                    t(`${c.name} Ücretsiz plana geçsin mi? Ücretli özellikler misafirler için hemen kapanır.`, `Move ${c.name} to Free? Paid features switch off for its guests at once.`, `نقل ${c.name} إلى الخطة المجانية؟ ستتوقف الميزات المدفوعة لضيوفه فوراً.`),
+                    t(`${c.name} (${c.owner_phone ?? "—"}) Ücretsiz plana geçsin mi? Ücretli özellikler misafirler için hemen kapanır.`, `Move ${c.name} (${c.owner_phone ?? "—"}) to Free? Paid features switch off for its guests at once.`, `نقل ${c.name} (${c.owner_phone ?? "—"}) إلى الخطة المجانية؟ ستتوقف الميزات المدفوعة لضيوفه فوراً.`),
                   )
                 }
               >
