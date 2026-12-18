@@ -71,6 +71,15 @@ def save_program(store_id: UUID, actor_id: UUID, body: ProgramBody, db: Session 
     return LoyaltyService(db).save_program(store_id, body)
 
 
+@router.get("/stores/{store_id}/loyalty/members")
+def members(store_id: UUID, actor_id: UUID, db: Session = Depends(get_db)):
+    """Manager-only activity, measured in confirmed orders. No phone numbers or device IDs."""
+    from .members import directory
+    require_actor(db, store_id, actor_id, UserRole.MANAGER)
+    plans.require(db, store_id, "loyalty")
+    return directory(db, store_id)
+
+
 @router.get("/stores/{store_id}/loyalty/stats", response_model=StatsResponse)
 def get_stats(store_id: UUID, actor_id: UUID, db: Session = Depends(get_db)):
     require_actor(db, store_id, actor_id, UserRole.MANAGER)

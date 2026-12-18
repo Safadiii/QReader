@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import "./forms.css";
+import { MemberStudio } from "./MemberStudio";
 import "./extras.css";
 import { SaveBar } from "./SaveBar";
 import { useLang } from "@/lib/i18n";
@@ -112,6 +113,7 @@ export function LoyaltyView() {
         )}
       </p>
       <PlanNote feature="loyalty" />
+      {plan?.features.includes("loyalty") && <MemberStudio />}
 
       {error && <div className="fm-notice">{error}</div>}
 
