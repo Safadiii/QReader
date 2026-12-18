@@ -39,6 +39,7 @@ class RestoreBody(DeviceBody):
 
 
 class CardState(BaseModel):
+    google_available: bool = False
     points: int = 0
     credit: int = 0
     tier: int = 0

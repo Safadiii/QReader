@@ -719,6 +719,12 @@ class LoyaltyIdentity(Base):
     )
 
 
+class GoogleWalletPass(Base):
+    """Object issued to Google. Saving it to a device is a separate user action."""
+    __tablename__ = "google_wallet_passes"
+    serial: Mapped[str] = mapped_column(String(80), primary_key=True)
+
+
 class WalletPass(Base):
     """When a stamp card's Apple Wallet pass last changed. The serial is "<store id>-<card code>"."""
     __tablename__ = "wallet_passes"

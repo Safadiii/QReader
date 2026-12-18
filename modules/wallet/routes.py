@@ -4,7 +4,12 @@ Apple's per-pass token first; these routes sit behind the usual API key."""
 from datetime import datetime
 from uuid import UUID
 
+import httpx
 from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.dialects.postgresql import insert
+from database.schema import GoogleWalletPass, LoyaltyJob
+from .google import issue, google_ready
+from .services import serial_for
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -16,6 +21,34 @@ from modules.billing import plans
 from .services import WalletService
 
 router = APIRouter(tags=["Wallet"])
+
+
+class GoogleRequest(BaseModel):
+    store_id: UUID
+    code: str = Field(pattern="^[A-Z0-9]{8}$")
+
+
+@router.post("/wallet/google")
+def google_pass(body: GoogleRequest, db: Session = Depends(get_db)):
+    plans.require(db, body.store_id, "loyalty")
+    if not google_ready():
+        raise HTTPException(503,"Google Wallet is not configured")
+    serial = serial_for(body.store_id,body.code)
+    state = WalletService(db).card(serial)
+    if not state:
+        raise HTTPException(404,"Card unavailable")
+    db.commit()
+    try:
+        url = issue(state)
+    except (httpx.HTTPError,KeyError,ValueError) as exc:
+        status = exc.response.status_code if isinstance(exc,httpx.HTTPStatusError) else "unavailable"
+        print(f"Google Wallet issue failed ({status})")
+        raise HTTPException(502,"Google Wallet unavailable") from None
+    db.execute(insert(GoogleWalletPass).values(serial=serial).on_conflict_do_nothing())
+    # Re-read balances in the worker in case a purchase landed during issuance.
+    db.add(LoyaltyJob(store_id=body.store_id,code=body.code,channel="google"))
+    db.commit()
+    return {"url":url}
 
 
 class Registration(BaseModel):

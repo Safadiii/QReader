@@ -1,7 +1,7 @@
 import { backend } from "@/lib/backend";
 import { cardSecret } from "@/lib/card-cookie";
 import { clientKey, limiter } from "@/lib/ratelimit";
-import { appleWalletReady, applePass, googleSaveUrl, googleWalletReady, siteOrigin, ticketCode, walletBalance, type WalletCard } from "@/lib/wallet";
+import { appleWalletReady, applePass, googleSaveUrl, siteOrigin, ticketCode, walletBalance, type WalletCard } from "@/lib/wallet";
 
 const headers = { "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" };
 const tooMany = limiter(10, 60_000);
@@ -14,7 +14,7 @@ export async function GET(request: Request, ctx: RouteContext<"/api/track/[token
   const { token, kind } = await ctx.params;
   if (kind !== "apple" && kind !== "google") return Response.json({ error: "unknown" }, { status: 404, headers });
   if (tooMany(clientKey(request))) return Response.json({ error: "slow" }, { status: 429, headers });
-  if (kind === "apple" ? !appleWalletReady() : !googleWalletReady())
+  if (kind === "apple" && !appleWalletReady())
     return Response.json({ error: "not_configured" }, { status: 503, headers });
 
   // The order page's link names the card in a signed ticket (Safari has no cookie for the app's card).
@@ -86,8 +86,7 @@ export async function GET(request: Request, ctx: RouteContext<"/api/track/[token
         },
       });
     }
-    const origin = siteOrigin(request);
-    return Response.redirect(await googleSaveUrl(card, origin), 303);
+    return new Response(null,{status:303,headers:{...headers,Location:await googleSaveUrl(card)}});
   } catch (e) {
     console.error("wallet pass failed", e);
     return Response.json({ error: "pass_failed" }, { status: 500, headers });

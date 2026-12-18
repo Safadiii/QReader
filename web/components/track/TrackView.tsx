@@ -19,6 +19,7 @@ import { APP_STORE_ID } from "@/lib/site";
 import { Receipt, ReceiptPrinter } from "@/components/receipt/Receipt";
 import { StampCard, type CardState } from "@/components/loyalty/StampCard";
 import { SaveStamps } from "@/components/loyalty/SaveStamps";
+import { GoogleButton } from "./GoogleButton";
 import { ClubInbox } from "./ClubInbox";
 import { deviceSecret, rememberDevice } from "@/lib/device";
 import { DeliveryPick } from "@/components/mobile/DeliveryPick";
@@ -530,15 +531,11 @@ export function TrackView({ token, preview = false }: Props) {
                   )}
                   {(inert || card.wallet?.google) && (
                     <a
-                      className="qt-wallet"
+                      style={{gridColumn:"1 / -1",display:"flex",justifyContent:"center"}}
                       href={inert ? undefined : `/api/track/${encodeURIComponent(token)}/wallet/google${card.walletTicket ? `?t=${encodeURIComponent(card.walletTicket)}` : ""}`}
                       aria-disabled={inert || undefined}
                     >
-                      <WalletIcon />
-                      <span>
-                        <small>{lang === "tr" ? "Kaydet" : "Save to"}</small>
-                        {lang === "tr" ? "Google Cüzdan" : "Google Wallet"}
-                      </span>
+                      <GoogleButton tr={lang==="tr"}/>
                     </a>
                   )}
                 </div>

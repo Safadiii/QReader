@@ -1,8 +1,10 @@
 "use client";
 import { useState, useEffect } from "react";
 import { subscribeDevice } from "@/lib/webpush";
+import {GoogleButton} from "./GoogleButton";
 import { deviceSecret } from "@/lib/device";
 type Inbox = {
+  google:boolean;
   stamps: number;
   goal: number;
   store: string;
@@ -180,6 +182,7 @@ export function ClubInbox({
         · {data.points} {tr ? "puan" : "pts"} · ₺
         {(data.credit / 100).toFixed(2)}
       </b>
+      {standalone && data.google && <a href={"/api/club/"+data.sid+"/google"} style={{display:"block",marginBlock:14}}><GoogleButton tr={tr}/></a>}
       {data.credit > 0 && (
         <div style={{ paddingBlock: 8 }}>
           <label>

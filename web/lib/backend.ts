@@ -15,7 +15,7 @@ export function backend(path: string, init?: RequestInit) {
     // The shared secret that proves this request comes from our web server.
     headers: { ...init?.headers, "X-API-Key": process.env.QREADER_API_KEY ?? "" },
     cache: "no-store",
-    signal: AbortSignal.timeout(5000),
+    signal: AbortSignal.timeout(path === "/wallet/google" ? 30000 : 5000),
   });
 }
 

@@ -1,3 +1,4 @@
+import { QrCode } from "@/components/display/QrCode";
 import { useEffect, useState } from "react";
 import { useLang } from "@/lib/i18n";
 import "./club.css";
@@ -92,6 +93,7 @@ export function Club({
     [code, select] = useState(""),
     [status, tell] = useState(""),
     [busy, wait] = useState(false);
+  const [googlePreview, showGoogle] = useState(true);
   const [approval, authorize] = useState("");
   const [sum, amount] = useState("150"),
     [ref, receipt] = useState(""),
@@ -230,21 +232,51 @@ export function Club({
           </option>
         ))}
       </select>
-      {member && (
-        <div
-          className={
-            tab === 8 ? "cb-pass cb-sage" : "cb-pass tint" + member.tier
-          }
-        >
-          <b>ALOCUP　 /　 {tiers[member.tier]}</b>
-          <h2>
-            {member.points} {t("puan", "pts")}　·　{money(member.credit)}
-          </h2>
-          <span>
-            {member.name}　{member.orders} {t("sipariş", member.orders===1?"order":"orders")}　·　
-            {member.stamps} / {data.goal} {t("damga", "stamps")}
-          </span>
+      {member && tab === 8 && googlePreview ? (
+        <div className="cb-google">
+          <div>
+            <b>ALOCUP</b>
+            <span>{data.store}</span>
+          </div>
+          <div>
+            <span>
+              {t("Damga", "Stamps")}
+              <strong>
+                {member.stamps}/{data.goal}
+              </strong>
+            </span>
+            <span>
+              {tiers[member.tier]}
+              <strong>
+                {member.points} {t("puan", "pts")} · {money(member.credit)}
+              </strong>
+            </span>
+          </div>
+          <div className="cb-google-qr" aria-hidden>
+            <QrCode value={member.code} />
+          </div>
+          <small>
+            {member.code.slice(0, 4)}-{member.code.slice(4)}
+          </small>
         </div>
+      ) : (
+        member && (
+          <div
+            className={
+              tab === 8 ? "cb-pass cb-sage" : "cb-pass tint" + member.tier
+            }
+          >
+            <b>ALOCUP　 /　 {tiers[member.tier]}</b>
+            <h2>
+              {member.points} {t("puan", "pts")}　·　{money(member.credit)}
+            </h2>
+            <span>
+              {member.name}　{member.orders}{" "}
+              {t("sipariş", member.orders === 1 ? "order" : "orders")}　·　
+              {member.stamps} / {data.goal} {t("damga", "stamps")}
+            </span>
+          </div>
+        )
       )}
     </div>
   );
@@ -739,6 +771,20 @@ export function Club({
         <div className="lc-campaign">
           <div>
             <h3>{t("Cüzdan önizlemesi", "Wallet preview")}</h3>
+            <div className="lc-segments" style={{ marginBottom: 12 }}>
+              <button
+                aria-pressed={googlePreview}
+                onClick={() => showGoogle(true)}
+              >
+                Google Wallet
+              </button>
+              <button
+                aria-pressed={!googlePreview}
+                onClick={() => showGoogle(false)}
+              >
+                Apple Wallet
+              </button>
+            </div>
             {card}
             <h3>{t("Bildirim önizlemesi", "Push preview")}</h3>
             <div className="cb-alert">

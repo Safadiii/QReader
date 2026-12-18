@@ -1,10 +1,7 @@
 """Transactionally queued wallet refreshes and explicitly opted-in web notifications."""
-import os
 import time
 from datetime import datetime, timedelta, timezone
 
-import httpx
-import jwt
 from sqlalchemy import delete, select
 from database.init_db import SessionLocal
 from database.schema import LoyaltyJob, LoyaltyBook, Store
@@ -14,38 +11,13 @@ from modules.wallet.services import WalletService, serial_for
 from modules.wallet import push
 
 
-def google_ready():
-    return all(os.getenv("GOOGLE_WALLET_"+key) for key in ("ISSUER_ID", "SA_EMAIL", "SA_KEY"))
-
-
-def google_refresh(serial, state):
-    issuer = os.environ["GOOGLE_WALLET_ISSUER_ID"]
-    now = int(time.time())
-    endpoint = "https://oauth2.googleapis.com/token"
-    assertion = jwt.encode(dict(iss=os.environ["GOOGLE_WALLET_SA_EMAIL"], aud=endpoint,
-        scope="https://www.googleapis.com/auth/wallet_object.issuer", iat=now, exp=now+600),
-        os.environ["GOOGLE_WALLET_SA_KEY"].replace("\\n", "\n"), algorithm="RS256")
-    token = httpx.post(endpoint, data={"grant_type":"urn:ietf:params:oauth:grant-type:jwt-bearer",
-        "assertion":assertion}, timeout=5).raise_for_status().json()["access_token"]
-    tr = state["lang"] == "tr"
-    tier = (["Bronz","Gümüş","Altın"] if tr else ["Bronze","Silver","Gold"])[state["tier"]]
-    stamps = f"{min(state['stamps'],state['goal'])}/{state['goal']}"
-    balance = f"{state['points']} {'puan' if tr else 'pts'} · ₺{state['credit']/100:.2f}"
-    response = httpx.patch("https://walletobjects.googleapis.com/walletobjects/v1/loyaltyObject/"+issuer+"."+serial,
-        headers={"Authorization": "Bearer "+token}, timeout=5, json={
-            "loyaltyPoints":{"label":"DAMGA" if tr else "STAMPS","balance":{"string":stamps}},
-            "secondaryLoyaltyPoints":{"label":tier,"balance":{"string":balance}},
-            "textModulesData":[{"id":"how","header":state["reward_name"],"body":stamps},
-                {"id":"perks","header":"İkram" if tr else "Complimentary items","body":str(state["perks"])}]})
-    if response.status_code == 404:
-        return False
-    response.raise_for_status()
-    return True
+from modules.wallet.google import google_ready, google_refresh
+from database.schema import GoogleWalletPass
 
 
 def enqueue(db, sid, code):
     db.add(LoyaltyJob(store_id=sid, code=code, channel="apple"))
-    if google_ready():
+    if google_ready() and db.get(GoogleWalletPass,serial_for(sid,code)):
         db.add(LoyaltyJob(store_id=sid, code=code, channel="google"))
 
 

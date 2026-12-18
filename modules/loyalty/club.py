@@ -395,6 +395,6 @@ def member_page(sid: UUID, body: Guest, db=Depends(get_db)):
     tier = current.get("tier",0)
     save(db,row,s)
     db.commit()
-    return dict(stamps=current.get("stamps",0),goal=data["goal"],code=code,store=db.get(Store,sid).name,sid=str(sid),approval=approval,
+    return dict(google=google_ready(),stamps=current.get("stamps",0),goal=data["goal"],code=code,store=db.get(Store,sid).name,sid=str(sid),approval=approval,
                 push=code in subscriptions, pushAvailable=bool(providers.vapid_public_key()),points=p["points"], credit=p["credit"], perks=p["perks"], tier=tier,
                 consent=p["consent"], birthday=p["birthday"], messages=[i["message"] for i in messages])

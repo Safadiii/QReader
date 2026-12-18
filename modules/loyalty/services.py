@@ -28,6 +28,7 @@ from database.schema import (
 
 from modules.billing import plans
 from database.schema import LoyaltyBook, OpeningStamps
+from modules.wallet.google import google_ready
 from modules.wallet.services import mark_card, mark_store
 from .schemas import (
     CardLookup,
@@ -155,6 +156,7 @@ class LoyaltyService:
         visits = total - (opening.amount if opening else 0)
         ident = self._identity(card.id)
         return CardState(
+            google_available=google_ready(),
             points=member.get("points", 0), credit=member.get("credit", 0), perks=len(member.get("perks", [])),
             tier=2 if visits >= cfg.get("gold", 10) else int(visits >= cfg.get("silver", 5)),
             phone_saved=ident is not None,

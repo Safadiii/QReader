@@ -1,3 +1,53 @@
+.cb .cb-google {
+  background: #421d2c;
+  color: #fff;
+  border-radius: 22px;
+  padding: 20px;
+  margin: 12px auto;
+  max-width: 370px;
+  text-align: center;
+}
+.cb-google > div:not(.cb-google-qr) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: start;
+}
+.cb-google > div:first-child {
+  border-bottom: 1px solid #ffffff38;
+  padding-bottom: 15px;
+  margin-bottom: 16px;
+}
+.cb-google b {
+  font:
+    900 17px var(--font-display-ui),
+    system-ui;
+  color: #c5e2f0;
+}
+.cb-google span {
+  font-size: 13px;
+}
+.cb-google strong {
+  display: block;
+  font-size: 18px;
+}
+.cb-google .cb-google-qr {
+  padding: 21px;
+  border-radius: 14px;
+  background: white;
+  width: 150px;
+  margin: 23px auto 9px;
+}
+.cb-google .qd-qr {
+  width: 100%;
+  height: auto;
+  display: block;
+  fill: #111;
+}
+.cb-google small {
+  letter-spacing: 0.22em;
+}
 .lc .cb {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

@@ -1,5 +1,5 @@
 import { backend } from "@/lib/backend";
-import { cardSecret } from "@/lib/card-cookie";
+import { cardSecret, cardCookie } from "@/lib/card-cookie";
 import { clientKey, limiter } from "@/lib/ratelimit";
 const limited = limiter(30, 60000);
 export async function POST(
@@ -27,6 +27,6 @@ export async function POST(
   });
   return Response.json(r.ok ? await r.json() : {}, {
     status: r.status,
-    headers: { "Cache-Control": "no-store" },
+    headers: { "Cache-Control": "no-store", ...(r.ok?{"Set-Cookie":cardCookie(device,request)}:{}) },
   });
 }

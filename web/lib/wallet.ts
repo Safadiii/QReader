@@ -1,5 +1,6 @@
 import "server-only";
-import { createHmac, createSign, timingSafeEqual } from "node:crypto";
+import {backend} from "@/lib/backend";
+import { createHmac, timingSafeEqual } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
@@ -9,8 +10,7 @@ import path from "node:path";
  * Both are off until their keys are in the environment (see .env.example):
  *  - Apple:  APPLE_WALLET_PASS_TYPE_ID, APPLE_WALLET_TEAM_ID, APPLE_WALLET_CERT, APPLE_WALLET_KEY,
  *            APPLE_WALLET_WWDR, optional APPLE_WALLET_KEY_PASSPHRASE. PEM text, or the same base64-encoded.
- *  - Google: GOOGLE_WALLET_ISSUER_ID, GOOGLE_WALLET_SA_EMAIL, GOOGLE_WALLET_SA_KEY (the service
- *            account's private key, PEM).
+ *  - Google credentials are configured on the API only.
  *
  * The pass carries the card code as a QR, so the cashier scans it like the card on the order page.
  * The Apple pass updates itself: it names our web service (app/api/wallet) and carries a token for it.
@@ -40,7 +40,7 @@ function balances(c:WalletCard){
  value:(c.points??0)+(tr?" puan":" pts")+" · ₺"+((c.credit??0)/100).toFixed(2),
  perks:tr?"İkram":"Complimentary items"};
 }
-const INK = { hex: "#421d2c", rgb: "rgb(66, 29, 44)" };
+
 /** The Apple card: Soft Sage, from the minimal design (marketing/apple-wallet/minimal-v1). */
 const SAGE = { bg: "#DBE2D5", ink: "#263D35", label: "#4C6257", empty: "#BBC9B8" };
 const rgb = (hex: string) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(", ")})`;
@@ -248,84 +248,13 @@ export async function applePass(card: WalletCard, origin = ""): Promise<Buffer> 
 
 /* ----------------------------------------------------------------- Google */
 
-export const googleWalletReady = () => !!(env("GOOGLE_WALLET_ISSUER_ID") && env("GOOGLE_WALLET_SA_EMAIL") && env("GOOGLE_WALLET_SA_KEY"));
-
-const b64url = (v: string | Buffer) => Buffer.from(v).toString("base64url");
-function signJwt(claims: object) {
-  const head = b64url(JSON.stringify({ alg: "RS256", typ: "JWT" }));
-  const body = b64url(JSON.stringify(claims));
-  const sig = createSign("RSA-SHA256").update(`${head}.${body}`).sign(pem(env("GOOGLE_WALLET_SA_KEY")));
-  return `${head}.${body}.${b64url(sig)}`;
-}
-/** Google ids allow letters, digits, ".", "_" and "-". */
-const gid = (s: string) => s.replace(/[^\w.-]/g, "_");
-
-function googleObjects(card: WalletCard, origin: string) {
-  const issuer = env("GOOGLE_WALLET_ISSUER_ID");
-  const w = words(card);
-  const classId = `${issuer}.${gid(`alocup-${card.storeId}`)}`;
-  const loyaltyClass = {
-    id: classId,
-    issuerName: "alocup",
-    programName: card.storeName,
-    programLogo: { sourceUri: { uri: `${origin}/alocup/wallet/google-logo.png` } },
-    hexBackgroundColor: INK.hex,
-    reviewStatus: "UNDER_REVIEW",
-  };
-  const loyaltyObject = {
-    id: `${issuer}.${gid(`${card.storeId}-${card.code}`)}`,
-    classId,
-    state: "ACTIVE",
-    accountId: prettyCode(card.code),
-    accountName: card.storeName,
-    loyaltyPoints: { label: w.stamps, balance: { string: `${Math.min(card.stamps, card.goal)}/${card.goal}` } },
-    secondaryLoyaltyPoints: { label: balances(card).tier, balance: { string: balances(card).value } },
-    barcode: { type: "QR_CODE", value: card.code, alternateText: prettyCode(card.code) },
-    textModulesData: [{ id: "how", header: w.how, body: w.howText },{id:"perks",header:balances(card).perks,body:String(card.perks??0)}],
-  };
-  return { loyaltyClass, loyaltyObject };
-}
-
-/** Updates the object if this guest saved it before, so re-adding shows today's stamps. Best effort. */
-async function refreshGoogleObject(object: { id: string }) {
-  try {
-    const now = Math.floor(Date.now() / 1000);
-    const assertion = signJwt({
-      iss: env("GOOGLE_WALLET_SA_EMAIL"),
-      scope: "https://www.googleapis.com/auth/wallet_object.issuer",
-      aud: "https://oauth2.googleapis.com/token",
-      iat: now,
-      exp: now + 600,
-    });
-    const tok = await fetch("https://oauth2.googleapis.com/token", {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion }),
-      signal: AbortSignal.timeout(4000),
-    }).then((r) => (r.ok ? r.json() : null));
-    if (!tok?.access_token) return;
-    await fetch(`https://walletobjects.googleapis.com/walletobjects/v1/loyaltyObject/${encodeURIComponent(object.id)}`, {
-      method: "PATCH",
-      headers: { Authorization: `Bearer ${tok.access_token}`, "Content-Type": "application/json" },
-      body: JSON.stringify(object),
-      signal: AbortSignal.timeout(4000),
-    }); // 404 the first time: the save link below creates it
-  } catch {
-    /* the save link still works */
-  }
-}
-
-/** The "Save to Google Wallet" address for this card. */
-export async function googleSaveUrl(card: WalletCard, origin: string) {
-  const { loyaltyClass, loyaltyObject } = googleObjects(card, origin);
-  await refreshGoogleObject(loyaltyObject);
-  const jwt = signJwt({
-    iss: env("GOOGLE_WALLET_SA_EMAIL"),
-    aud: "google",
-    typ: "savetowallet",
-    iat: Math.floor(Date.now() / 1000),
-    origins: [origin],
-    payload: { loyaltyClasses: [loyaltyClass], loyaltyObjects: [loyaltyObject] },
+export async function googleSaveUrl(card: Pick<WalletCard,"storeId"|"code">) {
+  const response = await backend("/wallet/google", {
+    method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({store_id:card.storeId,code:card.code})
   });
-  return `https://pay.google.com/gp/v/save/${jwt}`;
+  if (!response.ok) throw Error("Google Wallet unavailable");
+  const {url}=await response.json();
+  if (typeof url!=="string" || !url.startsWith("https://pay.google.com/gp/v/save/")) throw Error("Invalid Wallet response");
+  return url;
 }
