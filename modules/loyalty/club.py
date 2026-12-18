@@ -8,6 +8,7 @@ from database.schema import LoyaltyJob, LoyaltyEntry
 from modules.notifications.schemas import WebPushSubscription
 from modules.notifications import providers
 from modules.wallet import push
+from modules.wallet.google import google_public
 from .delivery import enqueue, google_ready, prune
 import io
 import re
@@ -325,7 +326,7 @@ def club(store_id: UUID, actor_id: UUID, body: Action, db=Depends(get_db)):
                         .order_by(LoyaltyEntry.id.desc()).limit(500)).all()
     counts = db.execute(select(LoyaltyJob.channel,LoyaltyJob.status,func.count())
                         .where(LoyaltyJob.store_id==store_id).group_by(LoyaltyJob.channel,LoyaltyJob.status))
-    delivery = dict(web=bool(providers.vapid_public_key()), apple=push.configured(), google=google_ready(),
+    delivery = dict(web=bool(providers.vapid_public_key()), apple=push.configured(), google=google_ready(), googlePublic=google_public(),
                     subscriptions=len(s.get("subscriptions",{})), counts={f"{k}_{v}":n for k,v,n in counts})
     out = dict(**data, **extra, owner=actor.role==UserRole.OWNER, store=db.get(Store,store_id).name, delivery=delivery, config=s["config"], campaigns=analytics(db, store_id, s),
                events=events[::-1], inbox=s["inbox"][-500:], outstanding=sum(s["gifts"].values()))
@@ -395,6 +396,6 @@ def member_page(sid: UUID, body: Guest, db=Depends(get_db)):
     tier = current.get("tier",0)
     save(db,row,s)
     db.commit()
-    return dict(google=google_ready(),stamps=current.get("stamps",0),goal=data["goal"],code=code,store=db.get(Store,sid).name,sid=str(sid),approval=approval,
+    return dict(google=google_public(),stamps=current.get("stamps",0),goal=data["goal"],code=code,store=db.get(Store,sid).name,sid=str(sid),approval=approval,
                 push=code in subscriptions, pushAvailable=bool(providers.vapid_public_key()),points=p["points"], credit=p["credit"], perks=p["perks"], tier=tier,
                 consent=p["consent"], birthday=p["birthday"], messages=[i["message"] for i in messages])

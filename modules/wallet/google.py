@@ -35,6 +35,11 @@ def google_ready():
     return credentials() is not None
 
 
+def google_public():
+    # A working service account may still be limited to Google's test accounts.
+    return google_ready() and os.getenv("GOOGLE_WALLET_PUBLIC") == "1"
+
+
 def origin():
     url = urlsplit(os.environ.get("TRACKING_BASE_URL",""))
     return "https://"+url.netloc if url.scheme=="https" and url.hostname else "https://alocup.com"

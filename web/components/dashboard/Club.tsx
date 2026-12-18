@@ -29,6 +29,7 @@ type Data = {
     web: boolean;
     apple: boolean;
     google: boolean;
+    googlePublic: boolean;
     subscriptions: number;
     counts: Record<string, number>;
   };
@@ -105,7 +106,7 @@ export function Club({
     [delay, after] = useState(21),
     [msg, write] = useState("");
   const [csv, load] = useState(
-      "code,name,stamps,points\nCAFE0071,Deniz,4,210\nCAFE0072,Ece,2,90",
+      process.env.NODE_ENV==="production"?"code,name,stamps,points\n":"code,name,stamps,points\nCAFE0071,Deniz,4,210\nCAFE0072,Ece,2,90",
     ),
     [checked, check] = useState("");
   useEffect(() => {
@@ -816,7 +817,7 @@ export function Club({
                   {["Web Push", "Apple Wallet", "Google Wallet"][i]}
                 </strong>{" "}
                 ·{" "}
-                {data.delivery[k]
+                {k==="google"&&data.delivery.google&&!data.delivery.googlePublic?t("Test modu","Demo mode"):data.delivery[k]
                   ? t("Yapılandırıldı", "Configured")
                   : t("Bağlı değil", "Not configured")}
                 <br />

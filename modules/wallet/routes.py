@@ -8,7 +8,7 @@ import httpx
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.dialects.postgresql import insert
 from database.schema import GoogleWalletPass, LoyaltyJob
-from .google import issue, google_ready
+from .google import issue, google_public
 from .services import serial_for
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
@@ -31,7 +31,7 @@ class GoogleRequest(BaseModel):
 @router.post("/wallet/google")
 def google_pass(body: GoogleRequest, db: Session = Depends(get_db)):
     plans.require(db, body.store_id, "loyalty")
-    if not google_ready():
+    if not google_public():
         raise HTTPException(503,"Google Wallet is not configured")
     serial = serial_for(body.store_id,body.code)
     state = WalletService(db).card(serial)

@@ -58,6 +58,14 @@ class Transport(unittest.TestCase):
             client.post.return_value = MagicMock(status_code=410,is_success=False,text="")
             self.assertEqual(push.push(["sample"],strict=True),["sample"])
 
+    def test_demo_issuer_is_hidden_until_publishing_approval(self):
+        from modules.wallet import google
+        with patch.object(google, "google_ready", return_value=True):
+            with patch.dict(os.environ, GOOGLE_WALLET_PUBLIC="0"):
+                self.assertFalse(google.google_public())
+            with patch.dict(os.environ, GOOGLE_WALLET_PUBLIC="1"):
+                self.assertTrue(google.google_public())
+
     def test_google_create_and_resave(self):
         from modules.wallet import google
         from cryptography.hazmat.primitives.asymmetric import rsa

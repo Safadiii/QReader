@@ -6,6 +6,9 @@ primary_region = "fra" # Frankfurt: close to Turkey and the Gulf
 [build]
   dockerfile = "Dockerfile.api"
 
+[deploy]
+  release_command = "python -m database.migrate_loyalty"
+
 [env]
   QR_TTL_MINUTES = "1440"
   TRACKING_BASE_URL = "https://alocup.com/track"
