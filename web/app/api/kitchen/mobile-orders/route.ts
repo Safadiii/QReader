@@ -20,6 +20,13 @@ export async function PUT(request: Request) {
       hours_mode: b.hours_mode === "custom" ? "custom" : "always",
       opens: String(b.opens ?? "08:00"),
       closes: String(b.closes ?? "22:00"),
+      accept_mode: b.accept_mode === "manual" ? "manual" : "auto",
+      tips_enabled: Boolean(b.tips_enabled),
+      tip_options: String(b.tip_options ?? "5,10,15").slice(0, 30),
+      schedule_enabled: Boolean(b.schedule_enabled),
+      schedule_lead_minutes: Math.max(5, Math.min(240, Math.round(Number(b.schedule_lead_minutes) || 15))),
+      verify_phone: Boolean(b.verify_phone),
+      waiter_enabled: Boolean(b.waiter_enabled),
     },
   });
 }

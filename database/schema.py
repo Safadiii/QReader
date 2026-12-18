@@ -796,6 +796,18 @@ class MobileOrderSettings(Base):
     hours_mode: Mapped[str] = mapped_column(String(10), nullable=False, server_default=text("'always'"))
     opens: Mapped[str] = mapped_column(String(5), nullable=False, server_default=text("'08:00'"))
     closes: Mapped[str] = mapped_column(String(5), nullable=False, server_default=text("'22:00'"))
+    # "auto": phone orders go straight to the board. "manual": staff accept or decline each one first.
+    accept_mode: Mapped[str] = mapped_column(String(8), nullable=False, server_default=text("'auto'"))
+    tips_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("FALSE"))
+    # Tip buttons as percentages, comma separated ("5,10,15").
+    tip_options: Mapped[str] = mapped_column(String(30), nullable=False, server_default=text("'5,10,15'"))
+    # Let guests pick a pickup time later today; the soonest is `schedule_lead_minutes` from now.
+    schedule_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("FALSE"))
+    schedule_lead_minutes: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("15"))
+    # Guests must confirm their phone number with a WhatsApp code before they can order.
+    verify_phone: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("FALSE"))
+    # A "Call a waiter" button for guests at a table.
+    waiter_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("FALSE"))
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=text("NOW()")
     )
@@ -868,7 +880,116 @@ class MobileOrder(Base):
     )
     customer_name: Mapped[str] = mapped_column(String(40), nullable=False, server_default=text("''"))
     note: Mapped[str] = mapped_column(String(200), nullable=False, server_default=text("''"))
+    # What the guest pays: subtotal - discount + tip. (Older rows only have total_cents.)
     total_cents: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    subtotal_cents: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    discount_cents: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    discount_code: Mapped[str | None] = mapped_column(String(24))
+    tip_cents: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    # Set when the guest picked a pickup time later today.
+    scheduled_for: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # "accepted" (the default), "awaiting" (manual acceptance, staff have not answered), "declined".
+    accept_state: Mapped[str] = mapped_column(String(10), nullable=False, server_default=text("'accepted'"))
+    decline_reason: Mapped[str] = mapped_column(String(120), nullable=False, server_default=text("''"))
+    phone: Mapped[str | None] = mapped_column(String(20))
+    phone_verified: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("FALSE"))
+    # Money given back so far. Always <= total_cents.
+    refunded_cents: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+
+
+class DiscountCode(Base):
+    """A code a guest types at the menu: a percentage or a fixed amount off the items."""
+    __tablename__ = "discount_codes"
+    __table_args__ = (
+        UniqueConstraint("store_id", "code", name="uq_discount_store_code"),
+        CheckConstraint("value > 0", name="ck_discount_value"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    store_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("stores.id"), nullable=False, index=True
+    )
+    code: Mapped[str] = mapped_column(String(24), nullable=False)  # stored upper-case
+    kind: Mapped[str] = mapped_column(String(8), nullable=False)  # percent | fixed
+    value: Mapped[int] = mapped_column(Integer, nullable=False)  # percent (1-100) or cents
+    min_cents: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    max_uses: Mapped[int | None] = mapped_column(Integer)  # empty = unlimited
+    uses: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("TRUE"))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=text("NOW()")
+    )
+
+
+class OrderRefund(Base):
+    """Money given back on a phone order. The app records it; the café pays it back itself."""
+    __tablename__ = "order_refunds"
+    __table_args__ = (CheckConstraint("amount_cents > 0", name="ck_refund_amount"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    order_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("orders.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    store_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("stores.id"), nullable=False, index=True
+    )
+    amount_cents: Mapped[int] = mapped_column(Integer, nullable=False)
+    reason: Mapped[str] = mapped_column(String(120), nullable=False, server_default=text("''"))
+    created_by: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL")
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=text("NOW()")
+    )
+
+
+class WaiterCall(Base):
+    """A guest at a table asked for a waiter. Open until staff mark it done."""
+    __tablename__ = "waiter_calls"
+    __table_args__ = (Index("ix_waiter_open", "store_id", "resolved_at"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    store_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("stores.id"), nullable=False
+    )
+    table_label: Mapped[str] = mapped_column(String(20), nullable=False)
+    order_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("orders.id", ondelete="SET NULL")
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=text("NOW()")
+    )
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    resolved_by: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL")
+    )
+
+
+class PhoneCode(Base):
+    """A code sent to a guest's WhatsApp to prove their number before ordering (hash only)."""
+    __tablename__ = "phone_codes"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    store_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("stores.id"), nullable=False
+    )
+    phone: Mapped[str] = mapped_column(String(20), nullable=False, index=True)
+    code_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    attempts: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=text("NOW()")
+    )
 
 
 class OrderItem(Base):

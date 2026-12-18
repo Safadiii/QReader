@@ -26,6 +26,7 @@ import { DeliveryPick } from "@/components/mobile/DeliveryPick";
 import { AloMini, type Pose } from "@/components/site/alocup/HeroDemo";
 import "./track.css";
 import { GuestPager, PrivateNote } from "./GuestPager";
+import { OrderExtras } from "./OrderExtras";
 
 type Status = "pending" | "preparing" | "ready" | "collected" | "cancelled";
 
@@ -44,6 +45,14 @@ type Order = {
   /** The customer's own star rating, once given. */
   rating: number | null;
   design: Design;
+  /** Phone orders: acceptance, pickup time, money. */
+  acceptState: "accepted" | "awaiting" | "declined";
+  declineReason: string;
+  scheduledFor: string | null;
+  totalCents: number;
+  refundedCents: number;
+  currency: string;
+  waiterTable: string | null;
 };
 
 /** What the dashboard's designer sends to the preview page. */
@@ -118,6 +127,13 @@ async function request(
           ringKey: body.ring_requested_at ?? "first",
           rating: body.rating,
           design: body.design,
+          acceptState: body.accept_state ?? "accepted",
+          declineReason: body.decline_reason ?? "",
+          scheduledFor: body.scheduled_for ?? null,
+          totalCents: body.total_cents ?? 0,
+          refundedCents: body.refunded_cents ?? 0,
+          currency: body.currency ?? "₺",
+          waiterTable: body.waiter_table ?? null,
         },
       };
     }
@@ -210,6 +226,13 @@ export function TrackView({ token, preview = false }: Props) {
         ringKey: "first",
         rating: null,
         design: e.data.design,
+        acceptState: "accepted",
+        declineReason: "",
+        scheduledFor: null,
+        totalCents: 0,
+        refundedCents: 0,
+        currency: "₺",
+        waiterTable: null,
       });
       setPrintedAt((t) => t ?? new Date());
     };
@@ -438,6 +461,8 @@ export function TrackView({ token, preview = false }: Props) {
               </Receipt>
             )}
           </ReceiptPrinter>
+
+          {!inert && order && <OrderExtras token={token} order={order} lang={lang} />}
 
           {order && problem === "offline" && <div className="qt-offline">{say("Yeniden bağlanıyor…", "Reconnecting…")}</div>}
 

@@ -25,8 +25,17 @@ type Delivery = {
   customer_name: string;
   note: string;
   total_cents: number;
+  subtotal_cents: number;
+  discount_cents: number;
+  discount_code: string | null;
+  tip_cents: number;
+  refunded_cents: number;
+  phone: string | null;
+  scheduled_for: string | null;
+  accept_state: "accepted" | "awaiting" | "declined";
   lines: { name: string; qty: number }[];
 };
+type WaiterCall = { id: string; table_label: string; created_at: string; order_number: number | null };
 
 const COLUMNS: { status: Status; tr: string; en: string; emptyTr: string; emptyEn: string }[] = [
   { status: "pending", tr: "Yeni", en: "New", emptyTr: "Yeni sipariş yok", emptyEn: "No new orders" },
@@ -122,6 +131,8 @@ export function KitchenScreen({ embedded = false }: Props) {
   const [rewardName, setRewardName] = useState("");
   const [deliveries, setDeliveries] = useState<Record<string, Delivery>>({});
   const [slip, setSlip] = useState<{ order: Order; x: number; y: number } | null>(null);
+  const [calls, setCalls] = useState<WaiterCall[]>([]);
+  const lastCalls = useRef(0);
 
   const sequence = useRef(0);
   const applied = useRef(0);
@@ -140,6 +151,24 @@ export function KitchenScreen({ embedded = false }: Props) {
         Object.fromEntries((Array.isArray(body.deliveries) ? body.deliveries : []).map((d: { order_id: string }) => [d.order_id, d])),
       );
       setOffline(null);
+      // Tables asking for a waiter. A failure here is not worth an error banner.
+      try {
+        const w = await fetch("/api/kitchen/waiter", { cache: "no-store" });
+        if (w.ok) {
+          const items: WaiterCall[] = (await w.json()).items ?? [];
+          setCalls(items);
+          if (items.length > lastCalls.current) {
+            try {
+              navigator.vibrate?.(200);
+            } catch {
+              /* not everywhere */
+            }
+          }
+          lastCalls.current = items.length;
+        }
+      } catch {
+        /* keep the last list */
+      }
     } catch (err) {
       if (requestId < applied.current) return;
       setOffline(
@@ -243,6 +272,41 @@ export function KitchenScreen({ embedded = false }: Props) {
     setBusy(null);
   };
 
+  const answer = async (order: Order, what: "accept" | "decline") => {
+    if (busy) return;
+    let reason = "";
+    if (what === "decline") {
+      const typed = window.prompt(
+        t(`${order.order_number} numaralı sipariş neden reddediliyor? (müşteri görür, boş bırakabilirsiniz)`, `Why are you declining order ${order.order_number}? (the guest sees this; you can leave it empty)`),
+        "",
+      );
+      if (typed === null) return;
+      reason = typed;
+    }
+    setBusy(order.id);
+    setNotice(null);
+    try {
+      const res = await fetch(`/api/kitchen/orders/${order.id}/${what}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reason }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) setNotice(body.error ?? tt("Sipariş güncellenemedi.", "Could not update the order."));
+    } catch {
+      setNotice(tt("Sunucuya ulaşılamıyor.", "Can't reach the server."));
+    }
+    await refresh();
+    setBusy(null);
+  };
+
+  const waiterDone = async (id: string) => {
+    setCalls((c) => c.filter((x) => x.id !== id));
+    lastCalls.current = Math.max(0, lastCalls.current - 1);
+    await fetch(`/api/kitchen/waiter/${id}`, { method: "POST" }).catch(() => {});
+    await refresh();
+  };
+
   const all = orders ?? [];
   const needle = query.trim().replace(/^#/, "");
   const matches = (o: Order) =>
@@ -250,6 +314,8 @@ export function KitchenScreen({ embedded = false }: Props) {
   const branchName = (id: string | null) => branches.find((b) => b.id === id)?.name ?? null;
 
   const done = todays.filter((o) => (o.status === "collected" || o.status === "cancelled") && matches(o));
+
+  const fmt = (cents: number) => `${cents % 100 === 0 ? cents / 100 : (cents / 100).toFixed(2)}`;
 
   const customerLine = (o: Order) => {
     if (o.status === "ready") {
@@ -282,7 +348,29 @@ export function KitchenScreen({ embedded = false }: Props) {
               ))}
             </ul>
             {deliveries[o.id].note && <small>“{deliveries[o.id].note}”</small>}
+            {deliveries[o.id].total_cents > 0 && (
+              <small className="kd-money">
+                {fmt(deliveries[o.id].total_cents)}
+                {deliveries[o.id].discount_cents > 0 &&
+                  ` · ${t("indirim", "discount")} ${deliveries[o.id].discount_code ?? ""} −${fmt(deliveries[o.id].discount_cents)}`}
+                {deliveries[o.id].tip_cents > 0 && ` · ${t("bahşiş", "tip")} ${fmt(deliveries[o.id].tip_cents)}`}
+                {deliveries[o.id].refunded_cents > 0 && ` · ${t("iade", "refunded")} ${fmt(deliveries[o.id].refunded_cents)}`}
+              </small>
+            )}
+            {deliveries[o.id].phone && (
+              <small className="kd-money" dir="ltr">
+                {deliveries[o.id].phone}
+              </small>
+            )}
           </div>
+        )}
+        {deliveries[o.id]?.scheduled_for && (
+          <p className="kd-later">
+            {t("Teslim saati", "Pickup")} <b>{clock(deliveries[o.id].scheduled_for ?? "")}</b>
+          </p>
+        )}
+        {deliveries[o.id]?.accept_state === "awaiting" && (
+          <p className="kd-awaiting">{t("Onayınızı bekliyor", "Waiting for your answer")}</p>
         )}
         {deliveries[o.id] && deliveries[o.id].mode !== "collect" && (
           <div className="kd-deliver" data-mode={deliveries[o.id].mode}>
@@ -327,10 +415,21 @@ export function KitchenScreen({ embedded = false }: Props) {
             </svg>
           </button>
         )}
-        {next && (
-          <button className="kd-go" disabled={busy !== null} onClick={() => void move(o, next.to)}>
-            {t(next.tr, next.en)}
-          </button>
+        {deliveries[o.id]?.accept_state === "awaiting" && (o.status === "pending" || o.status === "preparing") ? (
+          <>
+            <button className="kd-go" disabled={busy !== null} onClick={() => void answer(o, "accept")}>
+              {t("Kabul et", "Accept")}
+            </button>
+            <button className="kd-ghost" disabled={busy !== null} onClick={() => void answer(o, "decline")}>
+              {t("Reddet", "Decline")}
+            </button>
+          </>
+        ) : (
+          next && (
+            <button className="kd-go" disabled={busy !== null} onClick={() => void move(o, next.to)}>
+              {t(next.tr, next.en)}
+            </button>
+          )
         )}
         {o.status === "ready" && !o.customer_coming_at && (
           <button
@@ -342,7 +441,7 @@ export function KitchenScreen({ embedded = false }: Props) {
             {t("Tekrar çal", "Ring again")}
           </button>
         )}
-        {(o.status === "pending" || o.status === "preparing") && (
+        {(o.status === "pending" || o.status === "preparing") && deliveries[o.id]?.accept_state !== "awaiting" && (
           <button
             className="kd-ghost"
             disabled={busy !== null}
@@ -478,6 +577,23 @@ export function KitchenScreen({ embedded = false }: Props) {
         <div className="kd-notice" role="status" data-kind={offline ? "offline" : "error"}>
           {offline ?? notice}
         </div>
+      )}
+
+      {calls.length > 0 && (
+        <section className="kd-calls" aria-live="assertive">
+          <h2>{t("Garson isteyen masalar", "Tables calling a waiter")}</h2>
+          <ul>
+            {calls.map((c) => (
+              <li key={c.id}>
+                <b>{t("Masa", "Table")} {c.table_label}</b>
+                <span>{minutesSince(c.created_at, now, lang)}</span>
+                <button className="kd-go" onClick={() => void waiterDone(c.id)}>
+                  {t("Gidildi", "Done")}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       <PagerBar orders={orders} view={view} manager={embedded && (me?.role === "owner" || me?.role === "manager")} />

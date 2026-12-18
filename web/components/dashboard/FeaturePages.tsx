@@ -5,6 +5,7 @@ import "./extras.css";
 import { useLang } from "@/lib/i18n";
 import { MobileOrdersPanel } from "@/components/mobile/MobileOrdersPanel";
 import { MenuPanel } from "@/components/mobile/MenuPanel";
+import { OrderingDesk } from "@/components/mobile/OrderingDesk";
 import { PlanNote } from "./PlanNote";
 
 /** Ordering: the three ways a guest gets an order (counter, car, table). Nothing else lives here. */
@@ -22,6 +23,7 @@ export function OrderingView() {
       </p>
       <PlanNote feature="mobile_orders" />
       <MobileOrdersPanel />
+      <OrderingDesk />
     </div>
   );
 }

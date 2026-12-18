@@ -85,10 +85,12 @@ def sale(s, code, amount, ref, actor=""):
 
 def earn(db, card, oid):
     order = db.get(MobileOrder, oid)
-    if order and order.total_cents > 0:
+    # Points and credit come from what was spent on the order, not the tip, and not money given back.
+    spend = (order.total_cents - order.tip_cents - order.refunded_cents) if order else 0
+    if order and spend > 0:
         row, s = book(db, card.store_id)
         if row and not recorded(db,card.store_id,str(oid)) and not any(e.get("ref") == str(oid) for e in s["events"]):
-            sale(s, card.code, order.total_cents, str(oid))
+            sale(s, card.code, spend, str(oid))
             save(db,row,s)
 
 

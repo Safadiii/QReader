@@ -211,10 +211,12 @@ class QRService:
         })
 
     def _public(self, order: Order) -> PublicOrderResponse:
+        from modules.mobile.extras import guest_ordering
         from modules.pager import guest_info
         rating = self.repository.get_rating(order.id)
         return PublicOrderResponse(
             **guest_info(self.db, order),
+            **guest_ordering(self.db, order),
             rating=rating.stars if rating else None,
             design=self._design(order.store_id),
             store_name=order.store.name,

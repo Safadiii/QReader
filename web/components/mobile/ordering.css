@@ -1,0 +1,62 @@
+/* The extras on the guest's menu: best sellers, repeat, suggestions, code, tip, time, phone check, waiter. */
+
+.po-best {
+  display: inline-block; margin-inline-start: 8px; padding: 2px 9px; border-radius: 999px;
+  background: #fff4ea; border: 1px solid var(--accent); color: #8a3d00;
+  font-size: 11px; font-weight: 700; font-style: normal; letter-spacing: 0.02em; vertical-align: 2px;
+}
+
+.po-repeat {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%;
+  margin-top: 14px; padding: 14px 16px; border: 1.5px solid var(--accent); border-radius: 16px;
+  background: #fff4ea; color: var(--ink); font: inherit; text-align: start; cursor: pointer;
+}
+.po-repeat span { display: grid; gap: 3px; min-width: 0; }
+.po-repeat b { font-size: 15px; font-weight: 600; }
+.po-repeat small { color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.po-repeat i { flex: none; font-style: normal; font-weight: 700; font-size: 14px; color: #8a3d00; }
+
+.po-recs { display: grid; gap: 8px; }
+.po-recs ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.po-recs li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; border: 1px dashed var(--line); border-radius: 12px; background: #fff; }
+.po-recs li span { display: grid; min-width: 0; }
+.po-recs li b { font-size: 15px; font-weight: 600; }
+.po-recs li small { color: var(--muted); font-size: 13px; }
+.po-recs button { flex: none; border: 1.5px solid var(--ink); border-radius: 999px; background: #fff; color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; padding: 6px 12px; cursor: pointer; }
+
+.po-block { display: grid; gap: 8px; }
+.po-row { display: flex; gap: 8px; }
+.po-row .po-input { flex: 1; min-width: 0; }
+.po-input {
+  width: 100%; padding: 12px 14px; border: 1.5px solid var(--line); border-radius: 12px;
+  background: #fff; font: inherit; font-size: 16px; color: var(--ink);
+}
+.po-btn {
+  flex: none; padding: 0 16px; border: 0; border-radius: 12px; background: var(--ink); color: #fff;
+  font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+}
+.po-btn:disabled { opacity: 0.4; cursor: default; }
+
+.po-seg { display: flex; flex-wrap: wrap; gap: 8px; }
+.po-seg button {
+  flex: 1 1 auto; padding: 11px 12px; border: 1.5px solid var(--line); border-radius: 12px;
+  background: #fff; color: var(--ink); font: inherit; font-size: 14px; cursor: pointer;
+}
+.po-seg button[data-on="true"] { border-color: var(--accent); background: #fff4ea; font-weight: 600; }
+.po-tips button { flex: 1 1 56px; }
+
+.po-applied { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0; padding: 10px 14px; border-radius: 12px; background: #eef8ee; border: 1px solid #b7dcb7; font-size: 15px; }
+.po-applied button { margin-inline-start: auto; border: 0; background: none; color: var(--muted); font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer; }
+
+.po-sum { display: grid; gap: 6px; margin: 0; padding: 12px 14px; border-radius: 12px; background: #fff; border: 1px solid var(--line); font-size: 15px; }
+.po-sum div { display: flex; justify-content: space-between; gap: 12px; }
+.po-sum dt, .po-sum dd { margin: 0; font-variant-numeric: tabular-nums; }
+.po-sum .po-total { padding-top: 6px; border-top: 1px solid var(--line); font-weight: 700; font-size: 17px; }
+
+.po-waiter { display: grid; gap: 6px; margin-top: 14px; }
+.po-waiter button {
+  width: 100%; padding: 14px 16px; border: 1.5px solid var(--ink); border-radius: 14px; background: #fff;
+  color: var(--ink); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
+}
+.po-waiter button[data-called="true"] { border-color: #2e7d32; background: #eef8ee; color: #1b5e20; }
+.po-waiter button:disabled { cursor: default; }

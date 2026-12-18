@@ -208,3 +208,8 @@
 .cf-choose { display: grid; gap: 8px; margin: 8px 0; }
 .cf-choose p { margin: 0 0 4px; }
 .cf-choose button { min-height: 52px; padding: 0 16px; border: 1px solid currentColor; border-radius: 14px; background: none; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+
+/* Extra fields under an ordering option. */
+.mo-optBody { margin: 0 16px 16px; padding: 14px 16px; border-radius: 12px; background: #f3efe9; }
+.mo-inline { display: grid; gap: 6px; max-width: 320px; }
+.mo-inline span { font-size: 13px; color: var(--muted); }

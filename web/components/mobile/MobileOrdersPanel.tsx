@@ -16,7 +16,34 @@ type Settings = {
   hours_mode: "always" | "custom";
   opens: string;
   closes: string;
+  accept_mode: "auto" | "manual";
+  tips_enabled: boolean;
+  tip_options: string;
+  schedule_enabled: boolean;
+  schedule_lead_minutes: number;
+  verify_phone: boolean;
+  waiter_enabled: boolean;
 };
+
+/** Only the fields we edit, with older replies filled in. */
+const settingsOf = (b: Record<string, unknown>): Settings => ({
+  enabled: Boolean(b.enabled),
+  collect_enabled: Boolean(b.collect_enabled),
+  car_enabled: Boolean(b.car_enabled),
+  table_enabled: Boolean(b.table_enabled),
+  ask_counter: Boolean(b.ask_counter),
+  table_count: Number(b.table_count) || 0,
+  hours_mode: b.hours_mode === "custom" ? "custom" : "always",
+  opens: String(b.opens ?? "08:00"),
+  closes: String(b.closes ?? "22:00"),
+  accept_mode: b.accept_mode === "manual" ? "manual" : "auto",
+  tips_enabled: Boolean(b.tips_enabled),
+  tip_options: String(b.tip_options ?? "5,10,15"),
+  schedule_enabled: Boolean(b.schedule_enabled),
+  schedule_lead_minutes: Number(b.schedule_lead_minutes) || 15,
+  verify_phone: Boolean(b.verify_phone),
+  waiter_enabled: Boolean(b.waiter_enabled),
+});
 
 type WayKey = "collect_enabled" | "car_enabled" | "table_enabled";
 
@@ -27,6 +54,42 @@ const WAYS: { key: WayKey; d: string }[] = [
 ];
 
 const same = (a: Settings | null, b: Settings | null) => JSON.stringify(a) === JSON.stringify(b);
+
+/** One on/off row for an ordering option, with optional extra fields underneath when it is on. */
+function Option({
+  on,
+  onChange,
+  icon,
+  name,
+  line,
+  children,
+}: {
+  on: boolean;
+  onChange: (v: boolean) => void;
+  icon: string;
+  name: string;
+  line: string;
+  children?: React.ReactNode;
+}) {
+  return (
+    <li className="mo-way" data-on={on}>
+      <div className="mo-wayTop">
+        <span className="mo-ico" aria-hidden>
+          <svg viewBox="0 0 24 24"><path d={icon} /></svg>
+        </span>
+        <div className="mo-wayText">
+          <b>{name}</b>
+          <span>{line}</span>
+        </div>
+        <label className="ex-switch mo-mini">
+          <input type="checkbox" role="switch" checked={on} onChange={(e) => onChange(e.target.checked)} aria-label={name} />
+          <span aria-hidden />
+        </label>
+      </div>
+      {on && children && <div className="mo-optBody">{children}</div>}
+    </li>
+  );
+}
 
 export function MobileOrdersPanel() {
   const { t } = useLang();
@@ -46,8 +109,7 @@ export function MobileOrdersPanel() {
       const res = await fetch("/api/kitchen/mobile-orders", { cache: "no-store" });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(body.error ?? "Could not load.");
-      const { enabled, collect_enabled, car_enabled, table_enabled, ask_counter, table_count, hours_mode, opens, closes } = body;
-      const s = { enabled, collect_enabled, car_enabled, table_enabled, ask_counter: Boolean(ask_counter), table_count, hours_mode, opens, closes };
+      const s = settingsOf(body);
       setSaved(s);
       setForm(s);
       const l = await fetch("/api/menu-link", { cache: "no-store" });
@@ -80,8 +142,7 @@ export function MobileOrdersPanel() {
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(body.error ?? t("Kaydedilemedi.", "Could not save."));
-      const { enabled, collect_enabled, car_enabled, table_enabled, ask_counter, table_count, hours_mode, opens, closes } = body;
-      const s = { enabled, collect_enabled, car_enabled, table_enabled, ask_counter: Boolean(ask_counter), table_count, hours_mode, opens, closes };
+      const s = settingsOf(body);
       setSaved(s);
       setForm(s);
       setNote({ kind: "ok", text: t("Kaydedildi", "Saved") });
@@ -329,6 +390,83 @@ export function MobileOrdersPanel() {
                 </label>
               </div>
             </li>
+          </ul>
+
+          <h3 className="mo-h">{t("Sipariş seçenekleri", "Order options")}</h3>
+          <ul className="mo-ways">
+            <Option
+              on={form.accept_mode === "manual"}
+              onChange={(v) => setForm({ ...form, accept_mode: v ? "manual" : "auto" })}
+              icon="M5 12l4 4 10-10"
+              name={t("Siparişleri elle onayla", "Accept orders by hand")}
+              line={t(
+                "Açıkken telefon siparişleri önce sizin onayınızı bekler: Kabul et ya da Reddet. Kapalıyken doğrudan panoya düşer.",
+                "On: each phone order waits for you to Accept or Decline. Off: orders go straight to the board.",
+              )}
+            />
+            <Option
+              on={form.tips_enabled}
+              onChange={(v) => setForm({ ...form, tips_enabled: v })}
+              icon="M12 3v18M16 7.5C16 6 14.2 5 12 5s-4 1-4 2.8c0 4 8 2.2 8 6.4 0 1.8-1.8 2.8-4 2.8s-4-1-4-2.5"
+              name={t("Bahşiş", "Tips")}
+              line={t("Müşteri siparişte bir bahşiş yüzdesi seçebilir.", "Guests can add a tip when they order.")}
+            >
+              <label className="mo-inline">
+                <span>{t("Yüzdeler (virgülle, en fazla 4)", "Percentages (comma separated, up to 4)")}</span>
+                <input
+                  className="fm-input"
+                  value={form.tip_options}
+                  maxLength={30}
+                  inputMode="numeric"
+                  onChange={(e) => setForm({ ...form, tip_options: e.target.value.replace(/[^0-9,]/g, "") })}
+                />
+              </label>
+            </Option>
+            <Option
+              on={form.schedule_enabled}
+              onChange={(v) => setForm({ ...form, schedule_enabled: v })}
+              icon="M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"
+              name={t("İleri saate sipariş", "Scheduled pickup")}
+              line={t(
+                "Müşteri bugün için 15 dakikalık aralıklarla bir teslim saati seçer. Sipariş yine hemen panoya düşer, saat üzerinde görünür.",
+                "Guests pick a pickup time later today, in 15-minute steps. The order still reaches the board at once, with the time on it.",
+              )}
+            >
+              <label className="mo-inline">
+                <span>{t("En erken teslim", "Earliest pickup")}</span>
+                <select
+                  className="fm-input"
+                  value={form.schedule_lead_minutes}
+                  onChange={(e) => setForm({ ...form, schedule_lead_minutes: Number(e.target.value) })}
+                >
+                  {[5, 10, 15, 20, 30, 45, 60, 90, 120].map((m) => (
+                    <option key={m} value={m}>
+                      {m} {t("dk sonra", "min from now")}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </Option>
+            <Option
+              on={form.verify_phone}
+              onChange={(v) => setForm({ ...form, verify_phone: v })}
+              icon="M7 3h10v18H7zM11 18h2"
+              name={t("Telefon numarasını doğrula", "Confirm guests' phone numbers")}
+              line={t(
+                "Müşteri sipariş vermeden önce WhatsApp'a gelen bir kodla numarasını doğrular. Sahte siparişleri azaltır. WhatsApp kurulumu gerekir.",
+                "Before ordering, guests confirm their number with a code sent on WhatsApp. Cuts fake orders. Needs WhatsApp set up.",
+              )}
+            />
+            <Option
+              on={form.waiter_enabled}
+              onChange={(v) => setForm({ ...form, waiter_enabled: v })}
+              icon="M6 19h12M7 19a5 5 0 0 1 10 0M12 7V4M10 4h4"
+              name={t("Garson çağır", "Call a waiter")}
+              line={t(
+                "Masadaki müşteri tek dokunuşla garson çağırır; mutfak ekranında masa numarası görünür. Masa siparişi açık olmalı.",
+                "A guest at a table taps once to call a waiter; the table shows on the kitchen screen. Table orders must be on.",
+              )}
+            />
           </ul>
 
           <h3 className="mo-h">{t("Sipariş saatleri", "Order hours")}</h3>

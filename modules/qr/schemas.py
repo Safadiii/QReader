@@ -28,6 +28,15 @@ class PublicOrderResponse(BaseModel):
     customer_coming_at: datetime | None
     customer_seen_at: datetime | None
     ring_requested_at: datetime | None
+    # Phone orders only: whether the café has accepted it, the pickup time, and the money.
+    accept_state: str = "accepted"
+    decline_reason: str = ""
+    scheduled_for: datetime | None = None
+    total_cents: int = 0
+    refunded_cents: int = 0
+    currency: str = "₺"
+    # The table, when this is a table order and the café lets guests call a waiter.
+    waiter_table: str | None = None
     # The customer's own star rating, once given.
     rating: int | None
     # How the store wants the order page to look and behave.

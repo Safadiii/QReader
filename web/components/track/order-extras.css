@@ -1,0 +1,19 @@
+/* Under the receipt: acceptance, pickup time, refunds, call a waiter. */
+.oe { display: grid; gap: 10px; width: min(100%, 360px); margin: 14px auto 0; }
+.oe-note {
+  display: grid; gap: 3px; margin: 0; padding: 12px 14px; border-radius: 14px;
+  background: rgba(255, 255, 255, 0.92); border: 1px solid rgba(0, 0, 0, 0.1); color: #1b1512; text-align: start;
+}
+.oe-note b { font-size: 15px; font-weight: 600; }
+.oe-note small { font-size: 13px; opacity: 0.7; }
+.oe-note[data-tone="wait"] { border-color: #e0a64a; background: #fff8ea; }
+.oe-note[data-tone="bad"] { border-color: #d9867a; background: #fff1ee; }
+.oe-note[data-tone="money"] { border-color: #7fb7e3; background: #eef6fd; }
+.oe-waiter { display: grid; gap: 6px; }
+.oe-waiter button {
+  width: 100%; padding: 14px 16px; border: 1.5px solid #1b1512; border-radius: 14px;
+  background: rgba(255, 255, 255, 0.95); color: #1b1512; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
+}
+.oe-waiter button[data-called="true"] { border-color: #2e7d32; background: #eef8ee; color: #1b5e20; }
+.oe-waiter button:disabled { cursor: default; }
+.oe-waiter p { margin: 0; font-size: 13px; color: #b3261e; text-align: center; }

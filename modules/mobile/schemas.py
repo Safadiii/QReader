@@ -1,4 +1,5 @@
 import re
+from datetime import datetime
 from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator
@@ -22,6 +23,24 @@ class MobileSettings(BaseModel):
     hours_mode: str = Field(pattern="^(always|custom)$")
     opens: str
     closes: str
+    accept_mode: str = Field(default="auto", pattern="^(auto|manual)$")
+    tips_enabled: bool = False
+    tip_options: str = "5,10,15"
+    schedule_enabled: bool = False
+    schedule_lead_minutes: int = Field(default=15, ge=5, le=240)
+    verify_phone: bool = False
+    waiter_enabled: bool = False
+
+    @field_validator("tip_options")
+    @classmethod
+    def _tips(cls, value: str) -> str:
+        try:
+            nums = sorted({int(p) for p in value.replace(" ", "").split(",") if p})
+        except ValueError:
+            raise ValueError("Tips are whole percentages, like 5,10,15") from None
+        if not nums or len(nums) > 4 or nums[0] < 1 or nums[-1] > 50:
+            raise ValueError("Give one to four tip percentages between 1 and 50")
+        return ",".join(str(n) for n in nums)
 
     @field_validator("opens", "closes")
     @classmethod
@@ -76,6 +95,15 @@ class DeliveryItem(BaseModel):
     customer_name: str = ""
     note: str = ""
     total_cents: int = 0
+    subtotal_cents: int = 0
+    discount_cents: int = 0
+    discount_code: str | None = None
+    tip_cents: int = 0
+    refunded_cents: int = 0
+    scheduled_for: datetime | None = None
+    accept_state: str = "accepted"
+    phone: str | None = None
+    phone_verified: bool = False
     lines: list[LineOut] = []
 
 
@@ -92,6 +120,7 @@ class MenuItemBody(BaseModel):
     available: bool = True
     # Filled in by the server; ignored when sent.
     has_photo: bool = False
+    best_seller: bool = False
 
 
 class MenuBody(BaseModel):
@@ -111,16 +140,42 @@ class CartLine(BaseModel):
     qty: int = Field(ge=1, le=20)
 
 
-class PlaceOrder(DeliveryBody):
+class Pricing(BaseModel):
+    """The cart's numbers, as the server works them out (the phone never sets a price)."""
+    discount_code: str | None = Field(default=None, max_length=24)
+    tip_cents: int = Field(default=0, ge=0, le=100_000_00)
+
+
+class Quote(Pricing):
+    lines: list[CartLine] = Field(min_length=1, max_length=40)
+
+
+class QuoteOut(BaseModel):
+    subtotal_cents: int
+    discount_cents: int
+    discount_code: str | None = None
+    tip_cents: int
+    total_cents: int
+
+
+class PlaceOrder(DeliveryBody, Pricing):
     customer_name: str = Field(default="", max_length=40)
     note: str = Field(default="", max_length=200)
     lines: list[CartLine] = Field(min_length=1, max_length=40)
+    # "HH:MM" today in the café's time, from the slots the menu offered.
+    pickup_time: str | None = Field(default=None, max_length=5)
+    phone: str | None = Field(default=None, max_length=24)
+    phone_token: str | None = Field(default=None, max_length=120)
 
 
 class PlacedOrder(BaseModel):
     token: str
     order_number: int
     total_cents: int
+    subtotal_cents: int = 0
+    discount_cents: int = 0
+    tip_cents: int = 0
+    awaiting: bool = False
 
 
 class Ordering(BaseModel):
@@ -130,7 +185,19 @@ class Ordering(BaseModel):
     table: bool
 
 
+class Extras(BaseModel):
+    """What else the guest's menu offers, so it only shows what the café turned on."""
+    tips: list[int] = []  # percentages; empty = no tips
+    slots: list[str] = []  # "HH:MM" pickup times today; empty = no scheduling
+    verify_phone: bool = False
+    waiter: bool = False
+    codes: bool = False  # the café has discount codes, so show the box
+    manual_accept: bool = False
+    pairs: dict[str, list[str]] = {}  # item id -> ids often ordered with it
+
+
 class PublicMenu(BaseModel):
+    extras: Extras = Extras()
     ordering: Ordering
     store_name: str
     enabled: bool
@@ -156,3 +223,110 @@ class CarPage(BaseModel):
     store_name: str
     available: bool
     menu_url_enabled: bool
+
+
+# --- discount codes, refunds, waiter, phone check ---------------------------------------------
+
+class DiscountBody(BaseModel):
+    code: str = Field(min_length=3, max_length=24, pattern=r"^[A-Za-z0-9_-]+$")
+    kind: str = Field(pattern="^(percent|fixed)$")
+    value: int = Field(ge=1, le=100_000_00)
+    min_cents: int = Field(default=0, ge=0, le=100_000_00)
+    max_uses: int | None = Field(default=None, ge=1, le=1_000_000)
+    expires_at: datetime | None = None
+    active: bool = True
+
+    @field_validator("value")
+    @classmethod
+    def _percent(cls, value: int, info):
+        if info.data.get("kind") == "percent" and value > 100:
+            raise ValueError("A percentage is 1 to 100")
+        return value
+
+
+class DiscountOut(DiscountBody):
+    id: UUID
+    uses: int
+    created_at: datetime
+
+
+class DiscountList(BaseModel):
+    items: list[DiscountOut]
+
+
+class DiscountPatch(BaseModel):
+    active: bool
+
+
+class RefundBody(BaseModel):
+    full: bool = False
+    amount_cents: int | None = Field(default=None, ge=1, le=100_000_00)
+    reason: str = Field(default="", max_length=120)
+
+
+class RefundOut(BaseModel):
+    id: UUID
+    amount_cents: int
+    reason: str
+    created_at: datetime
+
+
+class PhoneOrder(BaseModel):
+    order_id: UUID
+    order_number: int
+    status: str
+    created_at: datetime
+    customer_name: str
+    phone: str | None
+    phone_verified: bool
+    subtotal_cents: int
+    discount_cents: int
+    discount_code: str | None
+    tip_cents: int
+    total_cents: int
+    refunded_cents: int
+    accept_state: str
+    scheduled_for: datetime | None
+    lines: list[LineOut]
+    refunds: list[RefundOut]
+
+
+class PhoneOrderList(BaseModel):
+    currency: str
+    items: list[PhoneOrder]
+
+
+class DeclineBody(BaseModel):
+    reason: str = Field(default="", max_length=120)
+
+
+class WaiterBody(BaseModel):
+    table_label: str = Field(min_length=1, max_length=20)
+
+
+class WaiterCallOut(BaseModel):
+    id: UUID
+    table_label: str
+    created_at: datetime
+    order_number: int | None = None
+
+
+class WaiterCallList(BaseModel):
+    items: list[WaiterCallOut]
+
+
+class WaiterAck(BaseModel):
+    already: bool
+
+
+class PhoneCodeBody(BaseModel):
+    phone: str = Field(min_length=6, max_length=24)
+
+
+class PhoneVerifyBody(PhoneCodeBody):
+    code: str = Field(min_length=4, max_length=8)
+
+
+class PhoneToken(BaseModel):
+    phone: str
+    token: str

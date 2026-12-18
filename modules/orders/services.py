@@ -7,7 +7,7 @@ from fastapi import HTTPException
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 
-from database.schema import Branch, NotificationType, Order, OrderStatus, OrderStatusHistory
+from database.schema import Branch, MobileOrder, NotificationType, Order, OrderStatus, OrderStatusHistory
 from modules.loyalty.services import LoyaltyService
 from modules.notifications.services import NotificationService
 
@@ -111,6 +111,11 @@ class OrderService:
 
             if new_status not in transitions[previous_status]:
                 raise HTTPException(409, f"Cannot transition from {previous_status.value} to {new_status.value}")
+
+            if new_status in (OrderStatus.PREPARING, OrderStatus.READY):
+                phone = self.db.get(MobileOrder, order.id)
+                if phone is not None and phone.accept_state == "awaiting":
+                    raise HTTPException(409, "Accept the order first")
 
             order.status = new_status
             now = datetime.now(timezone.utc)

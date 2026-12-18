@@ -23,7 +23,9 @@ from database.schema import (
 )
 
 from modules.billing import plans
+from .extras import ExtraService
 from .schemas import (
+    Extras,
     PLATE,
     DeliveryBody,
     DeliveryItem,
@@ -41,6 +43,7 @@ from .schemas import (
     MobileSettings,
     MobileSettingsResponse,
     PublicMenu,
+    QuoteOut,
     normalize_plate,
 )
 
@@ -59,10 +62,19 @@ class MobileService:
             return MobileSettingsResponse(
                 store_id=store_id, enabled=False, collect_enabled=True, car_enabled=False,
                 table_enabled=False, ask_counter=False, table_count=0, hours_mode="always", opens="08:00", closes="22:00",
+                accept_mode="auto", tips_enabled=False, tip_options="5,10,15", schedule_enabled=False,
+                schedule_lead_minutes=15, verify_phone=False, waiter_enabled=False,
             )
         return MobileSettingsResponse.model_validate(row, from_attributes=True)
 
     def save_settings(self, store_id: UUID, body: MobileSettings) -> MobileSettingsResponse:
+        if body.enabled and body.verify_phone:
+            from modules.auth.whatsapp import configured
+            import os
+
+            # Without WhatsApp no guest could get a code, and nobody could order.
+            if not configured() and os.getenv("ALOCUP_ENV", "").lower() == "production":
+                raise HTTPException(status_code=409, detail="Phone checks need WhatsApp, which isn't set up on this server yet")
         row = self.db.get(MobileOrderSettings, store_id)
         if row is None:
             row = MobileOrderSettings(store_id=store_id)
@@ -168,6 +180,15 @@ class MobileService:
                     customer_name=m.customer_name if m else "",
                     note=m.note if m else "",
                     total_cents=m.total_cents if m else 0,
+                    subtotal_cents=(m.subtotal_cents or m.total_cents) if m else 0,
+                    discount_cents=m.discount_cents if m else 0,
+                    discount_code=m.discount_code if m else None,
+                    tip_cents=m.tip_cents if m else 0,
+                    refunded_cents=m.refunded_cents if m else 0,
+                    scheduled_for=m.scheduled_for if m else None,
+                    accept_state=m.accept_state if m else "accepted",
+                    phone=m.phone if m else None,
+                    phone_verified=m.phone_verified if m else False,
                     lines=lines.get(r.order_id, []),
                 )
             )
@@ -273,7 +294,26 @@ class MobileService:
         s = self.get_settings(store_id)
         # The plan decides what guests can use; saved settings stay as they are.
         on = menu.enabled and s.enabled and self._open_now(store_id, s) and plans.has(self.db, store_id, "mobile_orders")
+        extra = ExtraService(self.db)
+        items = menu.items if menu.enabled else []
+        extras = Extras()
+        if items:
+            rows = self.db.scalars(select(MenuItem).where(MenuItem.store_id == store_id)).all()
+            best, pairs = extra.popularity(store_id, rows)
+            for it in items:
+                it.best_seller = str(it.id) in best
+            extras = Extras(
+                pairs=pairs if on else {},
+            )
+        if on:
+            extras.tips = [int(p) for p in s.tip_options.split(",")] if s.tips_enabled else []
+            extras.slots = extra.slots(store, s)
+            extras.verify_phone = s.verify_phone
+            extras.waiter = s.waiter_enabled and s.table_enabled
+            extras.codes = extra.has_codes(store_id)
+            extras.manual_accept = s.accept_mode == "manual"
         return PublicMenu(
+            extras=extras,
             ordering=Ordering(
                 available=on and (s.collect_enabled or s.car_enabled or s.table_enabled),
                 collect=on and s.collect_enabled,
@@ -284,7 +324,7 @@ class MobileService:
             enabled=menu.enabled,
             currency=menu.currency,
             note=menu.note,
-            items=menu.items if menu.enabled else [],
+            items=items,
         )
 
     # --- ordering from the menu -----------------------------------------------------------------
@@ -387,6 +427,25 @@ class MobileService:
             total_cents=m.total_cents,
         )
 
+    def quote(self, store_id: UUID, body) -> "QuoteOut":
+        """The numbers for a cart, so the guest sees the discount and total before they send it."""
+        if not plans.has(self.db, store_id, "mobile_orders"):
+            raise HTTPException(status_code=403, detail="Ordering from the phone is off")
+        wanted: dict[UUID, int] = {}
+        for line in body.lines:
+            wanted[line.item_id] = wanted.get(line.item_id, 0) + line.qty
+        items = {
+            i.id: i
+            for i in self.db.scalars(
+                select(MenuItem).where(MenuItem.store_id == store_id, MenuItem.id.in_(list(wanted)))
+            )
+        }
+        if any(i not in items or not items[i].available for i in wanted):
+            raise HTTPException(status_code=409, detail="An item on your order is no longer available")
+        return ExtraService(self.db).price(
+            store_id, items, wanted, body.discount_code, body.tip_cents, self.get_settings(store_id).tips_enabled
+        )
+
     def place_order(self, store_id: UUID, body: PlaceOrder) -> PlacedOrder:
         if not plans.has(self.db, store_id, "mobile_orders"):
             raise HTTPException(status_code=403, detail="Ordering from the phone is off")
@@ -412,16 +471,24 @@ class MobileService:
                 select(MenuItem).where(MenuItem.store_id == store_id, MenuItem.id.in_(list(wanted)))
             )
         }
-        total = 0
         for item_id, qty in wanted.items():
             it = items.get(item_id)
             if it is None or not it.available:
                 raise HTTPException(status_code=409, detail="An item on your order is no longer available")
             if qty > 20:
                 raise HTTPException(status_code=422, detail="Too many of one item")
-            total += it.price_cents * qty
 
         plate, note, label, color, model = self._clean(body)
+
+        settings = self.get_settings(store_id)
+        extra = ExtraService(self.db)
+        phone, verified = extra.resolve_phone(store_id, settings, body.phone, body.phone_token)
+        due = extra.pickup(store, settings, body.pickup_time)
+        # Counts the discount code's use too, so it is checked and spent in one step.
+        quote = extra.price(
+            store_id, items, wanted, body.discount_code, body.tip_cents, settings.tips_enabled, redeem=True
+        )
+        awaiting = settings.accept_mode == "manual"
 
         order = self._new_phone_order(store)
 
@@ -429,7 +496,11 @@ class MobileService:
             MobileOrder(
                 order_id=order.id, store_id=store_id,
                 customer_name=" ".join(body.customer_name.split()),
-                note=" ".join(body.note.split()), total_cents=total,
+                note=" ".join(body.note.split()), total_cents=quote.total_cents,
+                subtotal_cents=quote.subtotal_cents, discount_cents=quote.discount_cents,
+                discount_code=quote.discount_code, tip_cents=quote.tip_cents,
+                scheduled_for=due, accept_state="awaiting" if awaiting else "accepted",
+                phone=phone, phone_verified=verified,
             )
         )
         for item_id, qty in wanted.items():
@@ -445,5 +516,7 @@ class MobileService:
         self.db.commit()
         qr = QRService(self.db).create_or_get(order.id)
         return PlacedOrder(
-            token=qr.tracking_url.rstrip("/").split("/")[-1], order_number=order.order_number, total_cents=total
+            token=qr.tracking_url.rstrip("/").split("/")[-1], order_number=order.order_number,
+            total_cents=quote.total_cents, subtotal_cents=quote.subtotal_cents,
+            discount_cents=quote.discount_cents, tip_cents=quote.tip_cents, awaiting=awaiting,
         )
