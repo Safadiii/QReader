@@ -78,6 +78,84 @@ class Pager(unittest.TestCase):
                 provider="apns", device_token="ab"*32, environment="sandbox"))
         return o, token
 
+    def test_club_import_credit_and_gifts(self):
+        from modules.loyalty.club import Action, club
+        from modules.loyalty.services import LoyaltyService
+        from database.schema import LoyaltyCard
+        self.store.plan = "custom"
+        actor = User(name="Manager",store_id=self.store.id,phone=secrets.token_hex(8),
+                     role=UserRole.MANAGER,password_hash="unused")
+        self.db.add(actor)
+        self.db.commit()
+        def call(action, **kw):
+            try:
+                return club(self.store.id, actor.id, Action(action=action, id=secrets.token_hex(12),
+                            code="DEMO1234", **kw), self.db)
+            except HTTPException:
+                self.db.rollback()
+                raise
+        csv = "code,name,stamps,points\nDEMO1234,Ece,6,200"
+        self.assertEqual(call("check",csv=csv)["members"], [])
+        self.assertEqual(call("import",csv=csv)["members"][0]["stamps"], 6)
+        with self.assertRaises(HTTPException):
+            call("import",csv=csv)
+        card = self.db.scalar(select(LoyaltyCard).where(LoyaltyCard.store_id==self.store.id))
+        self.assertEqual(LoyaltyService(self.db)._counts(card.id)[0], 6)
+        call("config", rate=1, cashback=5, rewards=[("Tea",100),("Coffee",200),("Cake",400)])
+        result = call("sale",amount=15000,label="R1")["members"][0]
+        self.assertEqual((result["points"],result["credit"]), (350,750))
+        with self.assertRaises(HTTPException):
+            call("sale",amount=15000,label="R1")
+        call("redeem",amount=1,label="Coffee/200")
+        with self.assertRaises(HTTPException):
+            call("redeem",amount=1,label="Coffee/200")
+        token = call("issue",amount=10000)["gift"]
+        self.assertEqual(call("claim",label=token)["members"][0]["credit"],10750)
+        with self.assertRaises(HTTPException):
+            call("claim",label=token)
+        call("credit",amount=10750)
+        with self.assertRaises(HTTPException):
+            call("credit",amount=1)
+        key = call("comp", label="Tea")["members"][0]["perks"][0]["id"]
+        call("use",label=key)
+        with self.assertRaises(HTTPException):
+            call("use",label=key)
+        self.assertEqual(call("campaign",kind="all",label="Hello")["inbox"],[])
+
+    def test_mobile_loyalty_and_inbox(self):
+        self.enterContext(patch("modules.loyalty.services.mark_card"))
+        from modules.loyalty.club import book, guest, Guest, tick
+        from modules.loyalty.services import LoyaltyService
+        from database.schema import LoyaltyProgram, MobileOrder
+        self.store.plan = "custom"
+        sid = self.store.id
+        self.db.add(LoyaltyProgram(store_id=sid, enabled=True))
+        row, state = book(self.db,sid,True)
+        state["config"].update(rate=1,cashback=5)
+        state["campaigns"].append(dict(id="welcome",kind="first",message="Hello",perk="Tea",
+                                      active=True,days=21,repeat=True,start=0,done=False))
+        row.data=state
+        self.db.commit()
+        o, token = self.ticket()
+        self.db.add(MobileOrder(store_id=sid,order_id=o.id,total_cents=15000))
+        self.db.commit()
+        loyalty = LoyaltyService(self.db)
+        device = secrets.token_hex(24)
+        loyalty.claim(o,device)
+        self.service.update_status(o.id,OrderStatus.READY)
+        self.service.update_status(o.id,OrderStatus.COLLECTED)
+        loyalty.claim(o,device)
+        def inbox(**kwargs):
+            return guest(token, Guest(device=device,**kwargs), self.db)
+        result = inbox()
+        self.assertEqual((result["points"],result["credit"],result["messages"]), (150,750,[]))
+        self.assertEqual(inbox(consent=True)["messages"],["Hello"])
+        with patch("modules.loyalty.club.SessionLocal",self.factory):
+            tick()
+            tick()
+        self.assertEqual(len(inbox(open=True)["perks"]),1)
+        self.assertEqual(inbox(consent=False)["messages"],[])
+
     def due(self, order):
         order.retry_due_at = datetime.now(timezone.utc) - timedelta(seconds=1)
         self.db.commit()

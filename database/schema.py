@@ -594,6 +594,18 @@ class LoyaltyProgram(Base):
     )
 
 
+class LoyaltyBook(Base):
+    __tablename__ = "loyalty_books"
+    store_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("stores.id"), primary_key=True)
+    data: Mapped[dict] = mapped_column(JSONB, nullable=False)
+
+
+class OpeningStamps(Base):
+    __tablename__ = "loyalty_opening_stamps"
+    card_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("loyalty_cards.id"), primary_key=True)
+    amount: Mapped[int] = mapped_column(Integer, nullable=False)
+
+
 class LoyaltyCard(Base):
     """One customer's card at one store. The customer is a phone, known only by a secret it keeps."""
     __tablename__ = "loyalty_cards"

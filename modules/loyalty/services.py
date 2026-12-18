@@ -27,6 +27,7 @@ from database.schema import (
 )
 
 from modules.billing import plans
+from database.schema import OpeningStamps
 from modules.wallet.services import mark_card, mark_store
 from .schemas import (
     CardLookup,
@@ -137,6 +138,8 @@ class LoyaltyService:
                 LoyaltyRedemption.card_id == card_id
             )
         ).one()
+        opening = self.db.get(OpeningStamps, card_id)
+        confirmed += opening.amount if opening else 0
         return confirmed - used, pending, redeemed, confirmed
 
     def _identity(self, card_id: uuid.UUID) -> LoyaltyIdentity | None:
@@ -211,6 +214,9 @@ class LoyaltyService:
                 except IntegrityError:
                     stamp = self.db.scalar(select(LoyaltyStamp).where(LoyaltyStamp.order_id == order.id))
                 else:
+                    if collected:
+                        from .club import earn
+                        earn(self.db, card, order.id)
                     mark_card(self.db, card)  # a new stamp: the saved pass should show it
             this_order = "none"
             if stamp is not None and stamp.card_id == card.id:
@@ -225,6 +231,8 @@ class LoyaltyService:
         """Move everything on `source` onto `into`, then remove the empty card."""
         self.db.execute(update(LoyaltyStamp).where(LoyaltyStamp.card_id == source.id).values(card_id=into.id))
         self.db.execute(update(LoyaltyRedemption).where(LoyaltyRedemption.card_id == source.id).values(card_id=into.id))
+        from .club import merge
+        merge(self.db, source, into)
         self.db.delete(source)
         self.db.flush()
 
@@ -315,6 +323,8 @@ class LoyaltyService:
                 self.db.execute(
                     update(LoyaltyRedemption).where(LoyaltyRedemption.card_id == current.id).values(card_id=wanted.id)
                 )
+                from .club import merge
+                merge(self.db, current, wanted)
                 self.db.delete(current)
                 self.db.flush()
             wanted.owner_hash = mine
@@ -336,6 +346,8 @@ class LoyaltyService:
             .join(LoyaltyStamp, LoyaltyStamp.card_id == LoyaltyCard.id)
             .where(LoyaltyStamp.order_id == order_id, LoyaltyStamp.confirmed_at.is_(None))
         ):
+            from .club import earn
+            earn(self.db, card, order_id)
             mark_card(self.db, card)
         self.db.execute(
             update(LoyaltyStamp)
@@ -445,7 +457,9 @@ class LoyaltyService:
                 .group_by(LoyaltyRedemption.card_id)
             ).all()
         )
-        return {c: confirmed.get(c, 0) - int(used.get(c, 0)) for c in card_ids}
+        opening = dict(self.db.execute(select(OpeningStamps.card_id, OpeningStamps.amount)
+            .where(OpeningStamps.card_id.in_(card_ids))).all())
+        return {c: opening.get(c, 0) + confirmed.get(c, 0) - int(used.get(c, 0)) for c in card_ids}
 
     # ------------------------------------------------------------------ stats
 

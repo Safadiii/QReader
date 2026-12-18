@@ -19,6 +19,7 @@ import { APP_STORE_ID } from "@/lib/site";
 import { Receipt, ReceiptPrinter } from "@/components/receipt/Receipt";
 import { StampCard, type CardState } from "@/components/loyalty/StampCard";
 import { SaveStamps } from "@/components/loyalty/SaveStamps";
+import { ClubInbox } from "./ClubInbox";
 import { deviceSecret, rememberDevice } from "@/lib/device";
 import { DeliveryPick } from "@/components/mobile/DeliveryPick";
 import { AloMini, type Pose } from "@/components/site/alocup/HeroDemo";
@@ -491,6 +492,7 @@ export function TrackView({ token, preview = false }: Props) {
           {order && card && (
             <div className="qt-loyalty">
               <StampCard card={inert ? { ...card, reward_name: say("Ücretsiz kahve", "Free coffee") } : card} lang={lang} />
+              {!inert && <ClubInbox key={card.code} token={token} tr={lang==="tr"} />}
               {/* Stamps follow the customer, not the browser: a phone number and a PIN. */}
               {(inert || card.wallet?.apple || card.wallet?.google) && (
                 <div className="qt-wallets">

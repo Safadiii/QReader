@@ -23,7 +23,10 @@ from .services import LoyaltyService
 
 from modules.billing import plans
 
+from .club import router as club_router
+
 router = APIRouter(tags=["Loyalty"])
+router.include_router(club_router)
 
 
 # --- Customer's phone (the order's token is the key) -----------------------------------------
@@ -77,7 +80,14 @@ def members(store_id: UUID, actor_id: UUID, db: Session = Depends(get_db)):
     from .members import directory
     require_actor(db, store_id, actor_id, UserRole.MANAGER)
     plans.require(db, store_id, "loyalty")
-    return directory(db, store_id)
+    from database.schema import LoyaltyBook
+    result = directory(db, store_id)
+    row = db.get(LoyaltyBook, store_id)
+    people = row.data.get("people", {}) if row else {}
+    for c in result["members"]:
+        p = people.get(c["code"], {})
+        c.update(name=p.get("name", ""), points=p.get("points", 0), credit=p.get("credit", 0))
+    return result
 
 
 @router.get("/stores/{store_id}/loyalty/stats", response_model=StatsResponse)

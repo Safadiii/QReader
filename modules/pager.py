@@ -204,9 +204,14 @@ def process_due():
 async def lifespan(app):
     stop = asyncio.Event()
     async def work():
+        due = 0
         while not stop.is_set():
             try:
                 await asyncio.to_thread(process_due)
+                if asyncio.get_running_loop().time() >= due:
+                    due = asyncio.get_running_loop().time() + 60
+                    from modules.loyalty.club import tick
+                    await asyncio.to_thread(tick)
             except Exception:
                 log.exception("Pager worker failed")
             try:
