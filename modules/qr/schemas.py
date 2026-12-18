@@ -17,6 +17,10 @@ class QRCodeResponse(BaseModel):
 
 
 class PublicOrderResponse(BaseModel):
+    ahead: int | None = None
+    whatsapp_link: str | None = None
+    whatsapp_active: bool = False
+    feedback_sent: bool = False
     store_name: str
     order_number: int
     status: OrderStatus

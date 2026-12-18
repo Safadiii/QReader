@@ -1,0 +1,28 @@
+.pg-bar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-block:14px}
+.kd-page[data-embedded=true] .pg-bar{margin-block:-6px}
+.pg-bar button{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--line);border-radius:12px;color:var(--ink);padding:9px 14px;background:white;font:600 14px/1.4 var(--font-body),system-ui,sans-serif;cursor:pointer;min-height:42px}
+.pg-bar button[aria-pressed=true],.pg-bar button:hover{background:#dce9d9;color:#24432c}
+.pg-bar b{display:grid;place-items:center;background:#421d2c;color:#fff;border-radius:20px;min-width:21px;padding:2px 5px;font-size:12px}
+.pg-status{font-size:13px;line-height:1.5;display:grid;justify-items:start;gap:4px}
+.pg-status strong{color:#813a13;background:#fff0d9;border-radius:7px;padding:5px 9px}
+.pg-status summary{font-weight:600;cursor:pointer;padding-block:3px;color:var(--ink)}
+.pg-status ol{padding:0;list-style:none;margin-block:4px}
+.pg-status li{display:flex;gap:8px;flex-wrap:wrap}
+.kd-done > ul > li:has(.pg-status){border-radius:14px;flex-wrap:wrap}
+.kd-done .pg-status ol li{padding:0;border:0;border-radius:0;background:transparent}
+.kd-done .pg-status details[open]{width:100%}
+.pg-status time{font-variant-numeric:tabular-nums;color:var(--muted)}
+@media(min-width:820px) and (max-width:1000px){
+  .kd-page .kd-board{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kd-page .kd-ticket{align-items:flex-start}
+  .kd-page .kd-ticket .kd-actions{flex-wrap:wrap}
+}
+.pg-dialog{padding:24px;background:#fff;color:var(--ink);width:min(94vw,520px);border-radius:22px;border:1px solid var(--line);margin:auto;max-height:80dvh;font-size:15px;line-height:1.5}
+.pg-dialog::backdrop{background:#29121c66;backdrop-filter:blur(4px)}
+.pg-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.pg-head h2{font-size:23px;font-weight:800}
+.pg-dialog article{padding:17px 0;border-top:1px solid var(--line)}
+.pg-dialog p{margin:10px 0 16px;overflow-wrap:anywhere;white-space:pre-wrap}
+.pg-dialog small{color:#255136;font-weight:700}
+.pg-dialog>p,.pg-dialog article strong{font-size:13px;color:var(--muted)}
+@media(max-width:480px){.pg-bar button{font-size:13px;padding:8px 10px}.pg-bar{gap:6px}}

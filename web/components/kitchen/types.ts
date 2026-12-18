@@ -13,4 +13,8 @@ export type Order = {
   customer_seen_at: string | null;
   scanned_at: string | null;
   ring_requested_at: string | null;
+  retry_due_at?: string | null;
+  auto_ring_at?: string | null;
+  near_at?: string | null;
+  attempts?: { at: string; sent?: string; state: string; kind: string; channel: string }[];
 };

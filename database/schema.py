@@ -62,6 +62,7 @@ class NotificationStatus(str, Enum):
 
 
 class NotificationType(str, Enum):
+    QUEUE_NEAR = "queue_near"
     ORDER_READY = "order_ready"
     ORDER_CANCELLED = "order_cancelled"
 
@@ -273,6 +274,9 @@ class Order(Base):
     customer_coming_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Set when the customer opens their phone page while the order is ready (they saw the alert).
     customer_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    retry_due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    auto_ring_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    near_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Set each time staff tap "Ring again"; the customer's phone rings when it changes.
     ring_requested_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
@@ -515,6 +519,26 @@ class OrderRating(Base):
     )
 
 
+class PagerFeedback(Base):
+    __tablename__ = "pager_feedback"
+    order_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("orders.id", ondelete="CASCADE"), primary_key=True)
+    message: Mapped[str] = mapped_column(String(500))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=text("NOW()"))
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    resolved_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+
+
+class PagerWhatsApp(Base):
+    __tablename__ = "pager_whatsapp"
+    order_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("orders.id", ondelete="CASCADE"), primary_key=True)
+    phone: Mapped[str | None] = mapped_column(String(20))
+    state: Mapped[str] = mapped_column(String(16))
+    opted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=text("NOW()"))
+    attempted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+Index("ix_pager_due", Order.retry_due_at, postgresql_where=Order.retry_due_at.is_not(None))
+Index("ix_pager_notes", Notification.order_id, Notification.created_at)
 # Performance indexes. Unique constraints and primary keys create their own indexes.
 Index("idx_orders_store_status", Order.store_id, Order.status)
 Index("idx_orders_store_created", Order.store_id, Order.created_at.desc())

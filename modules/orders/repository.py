@@ -24,7 +24,7 @@ class OrderRepository:
         if counter_only:
             # Orders the cashier typed. Phone orders (menu, table, car) have a mobile_orders row.
             statement = statement.where(~exists().where(MobileOrder.order_id == Order.id))
-        statement = statement.order_by(Order.created_at.desc()).limit(100)
+        statement = statement.options(selectinload(Order.qr_code)).order_by(Order.created_at.desc()).limit(100)
         return self.db.scalars(statement).all()
 
     def get_since(self, store_id: uuid.UUID, first_day: date) -> list[Order]:

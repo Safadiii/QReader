@@ -1,0 +1,8 @@
+.gp-wrap,.gp-queue,.gp-note,.gp-note label{display:grid;gap:9px;text-align:center}
+.gp-wrap{width:var(--w);margin:12px auto}
+.gp-queue,.gp-note textarea{padding:14px;border-radius:15px;border:1px solid var(--line);background:var(--paper);color:var(--paper-ink)}
+.gp-queue[data-near="true"]{background:var(--ok);color:var(--on-ok)}
+.gp-wrap small,.gp-queue span{font-size:13px}
+.gp-note{width:100%;margin-block:12px;font-size:14px}
+.gp-note textarea{display:block;width:100%;font:inherit;font-size:16px;resize:vertical}
+.gp-note textarea::placeholder{color:inherit;opacity:.66}

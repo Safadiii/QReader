@@ -19,7 +19,7 @@ from database.schema import (
     OrderStatusHistory,
     Platform,
 )
-from modules.qr.services import QRService, build_tracking_url
+from modules.qr.services import QRService, build_tracking_url, is_active
 from modules.stores.services import StoreService
 from . import providers
 from .schemas import ApnsSubscription, PushConfig, SubscribeResponse, WebPushSubscription
@@ -32,6 +32,10 @@ APNS_LIFETIME = timedelta(hours=8)
 WEB_PUSH_LIFETIME = timedelta(hours=24)
 
 DEFAULT_TEXT = {
+    NotificationType.QUEUE_NEAR: {
+        "tr": ("Sıranız yaklaştı", "Sıra {number} • Lütfen yakında bekleyin."),
+        "en": ("Almost your turn", "Ticket {number} • Please stay nearby."),
+    },
     NotificationType.ORDER_READY: {
         "tr": ("Siparişiniz hazır!", "Sipariş {number} tezgahta sizi bekliyor."),
         "en": ("Your order is ready!", "Order {number} is waiting at the counter."),
@@ -166,8 +170,20 @@ def deliver_for_order(order_id: UUID) -> None:
             data["url"] = build_tracking_url(order.qr_code.token)
 
         for note in pending:
+            if (not order.qr_code or not is_active(order.qr_code) or
+                    datetime.now(timezone.utc) - note.created_at > timedelta(minutes=2)):
+                note.status = NotificationStatus.FAILED
+                note.error_message = "Superseded"
+                continue
+            if (note.type == NotificationType.ORDER_READY and (
+                order.status != OrderStatus.READY or order.customer_coming_at or
+                (order.auto_ring_at and order.auto_ring_at == order.ring_requested_at and order.customer_seen_at)
+            )) or (note.type == NotificationType.QUEUE_NEAR and order.status not in (OrderStatus.PENDING, OrderStatus.PREPARING)):
+                note.status = NotificationStatus.FAILED
+                note.error_message = "Superseded"
+                continue
             sub = note.subscription
-            if sub is None or not sub.is_active:
+            if sub is None or not sub.is_active or (sub.expires_at and sub.expires_at <= datetime.now(timezone.utc)):
                 note.status = NotificationStatus.FAILED
                 note.error_message = "Subscription is no longer active"
                 continue

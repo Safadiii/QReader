@@ -74,7 +74,10 @@ class OrderService:
         return order
 
     def get_orders(self, store_id: uuid.UUID, branch_id: uuid.UUID | None = None, counter_only: bool = False):
-        return self.repository.get_all(store_id, branch_id, counter_only)
+        from modules.pager import attach_attempts
+        orders = self.repository.get_all(store_id, branch_id, counter_only)
+        attach_attempts(self.db, orders)
+        return orders
 
     def update_status(
         self, order_id: uuid.UUID, new_status: OrderStatus, store_id: uuid.UUID | None = None
@@ -113,10 +116,14 @@ class OrderService:
             now = datetime.now(timezone.utc)
 
             if new_status == OrderStatus.READY:
+                from modules.pager import retry_delay
+                delay = retry_delay()
+                order.retry_due_at = now + timedelta(seconds=delay) if delay else None
                 order.ready_at = now
                 order.customer_seen_at = None
 
             elif new_status == OrderStatus.COLLECTED:
+                order.retry_due_at = None
                 order.completed_at = now
                 # The customer's loyalty stamp for this order counts from now.
                 LoyaltyService(self.db).confirm_order(order.id)
@@ -154,8 +161,10 @@ class OrderService:
                 raise HTTPException(404, "Order not found")
             if order.status != OrderStatus.READY:
                 raise HTTPException(409, "Only a ready order can be rung")
+            if order.customer_coming_at:
+                raise HTTPException(409, "Customer already acknowledged this order")
+            order.retry_due_at = None
             order.ring_requested_at = datetime.now(timezone.utc)
-            order.customer_seen_at = None  # rung again: the kitchen waits for them to see it again
             NotificationService(self.db).enqueue(order, NotificationType.ORDER_READY)
             self.db.commit()
             self.db.refresh(order)

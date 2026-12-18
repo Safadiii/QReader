@@ -211,8 +211,10 @@ class QRService:
         })
 
     def _public(self, order: Order) -> PublicOrderResponse:
+        from modules.pager import guest_info
         rating = self.repository.get_rating(order.id)
         return PublicOrderResponse(
+            **guest_info(self.db, order),
             rating=rating.stars if rating else None,
             design=self._design(order.store_id),
             store_name=order.store.name,
@@ -248,6 +250,7 @@ class QRService:
             if order is None:
                 raise self._not_found()
             if order.status == OrderStatus.READY and order.customer_seen_at is None:
+                order.retry_due_at = None
                 order.customer_seen_at = datetime.now(timezone.utc)
                 self.db.commit()
             else:
@@ -268,6 +271,7 @@ class QRService:
                 raise HTTPException(status_code=409, detail="Order is not ready for collection")
             if order.customer_coming_at is None:
                 now = datetime.now(timezone.utc)
+                order.retry_due_at = None
                 order.customer_coming_at = now
                 if order.customer_seen_at is None:
                     order.customer_seen_at = now  # tapping "I'm coming" means they saw it

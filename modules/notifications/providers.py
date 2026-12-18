@@ -124,7 +124,7 @@ def send_apns(
                         "apns-push-type": "alert",
                         "apns-priority": "10",
                         # If the phone is offline, keep trying for an hour, then give up.
-                        "apns-expiration": str(int(time.time()) + 3600),
+                        "apns-expiration": str(int(time.time()) + 120),
                     },
                 )
                 if _apns_reason(response) != "DeviceTokenNotForTopic":
@@ -185,7 +185,7 @@ def send_web_push(endpoint: str, p256dh: str, auth: str, title: str, body: str, 
             data=json.dumps({"title": title, "body": body, **data}),
             vapid_private_key=vapid,
             vapid_claims={"sub": _env("VAPID_SUBJECT") or "mailto:admin@example.com"},
-            ttl=3600,
+            ttl=120,
             timeout=10,
         )
         return PushResult(ok=True)

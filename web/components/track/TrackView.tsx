@@ -23,10 +23,15 @@ import { deviceSecret, rememberDevice } from "@/lib/device";
 import { DeliveryPick } from "@/components/mobile/DeliveryPick";
 import { AloMini, type Pose } from "@/components/site/alocup/HeroDemo";
 import "./track.css";
+import { GuestPager, PrivateNote } from "./GuestPager";
 
 type Status = "pending" | "preparing" | "ready" | "collected" | "cancelled";
 
 type Order = {
+  ahead?: number | null;
+  feedbackSent?: boolean;
+  waLink?: string;
+  waActive?: boolean;
   storeName: string;
   orderNumber: number;
   status: Status;
@@ -100,6 +105,10 @@ async function request(
       if (!isCustomerLanguage(body?.design?.default_language)) return { problem: "offline" };
       return {
         order: {
+          ahead: body.ahead,
+          feedbackSent: body.feedback_sent,
+          waLink: body.whatsapp_link,
+          waActive: body.whatsapp_active,
           storeName: body.store_name,
           orderNumber: body.order_number,
           status: body.status,
@@ -285,16 +294,31 @@ export function TrackView({ token, preview = false }: Props) {
   /* Once the order is ready and this page is on screen, tell the kitchen it was seen. */
   useEffect(() => {
     if (inert || order?.status !== "ready") return;
-    const send = () => {
-      if (document.visibilityState === "visible") void request(token, "/seen");
+    let stopped = false;
+    let pending = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const send = async () => {
+      if (stopped || pending || document.visibilityState !== "visible") return;
+      pending = true;
+      const reply = await request(token, "/seen");
+      pending = false;
+      if (stopped) return;
+      if ("problem" in reply && reply.problem === "offline") {
+        clearTimeout(timer);
+        timer = setTimeout(send, POLL_MS);
+      } else stopped = true;
     };
-    send();
+    void send();
     document.addEventListener("visibilitychange", send);
-    return () => document.removeEventListener("visibilitychange", send);
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", send);
+    };
   }, [token, inert, order?.status, order?.ringKey]);
 
   /* Ring while the order is ready and nobody has answered yet. */
-  const ringing = ringerOn && order?.status === "ready" && order.ringKey !== answered;
+  const ringing = ringerOn && order?.status === "ready" && !order.coming && order.ringKey !== answered;
   useEffect(() => {
     const ringer = ringerRef.current;
     if (!ringer) return;
@@ -416,7 +440,10 @@ export function TrackView({ token, preview = false }: Props) {
           {order && problem === "offline" && <div className="qt-offline">{say("Yeniden bağlanıyor…", "Reconnecting…")}</div>}
 
           {!inert && order && ["pending", "preparing", "ready"].includes(order.status) && (
-            <DeliveryPick token={token} lang={lang} />
+            <>
+              <GuestPager order={order} tr={lang === "tr"} />
+              <DeliveryPick token={token} lang={lang} />
+            </>
           )}
 
           {/* "I'm coming" sits right above the stamp card so it is the first thing under the slip. */}
@@ -586,6 +613,7 @@ export function TrackView({ token, preview = false }: Props) {
                     </button>
                   ))}
                 </div>
+                {!inert && <PrivateNote key={token} token={token} tr={lang === "tr"} sent={order.feedbackSent} />}
                 {reviewUrl && (
                   <a className="qt-button qt-primary" href={reviewUrl} target="_blank" rel="noreferrer">
                     {say("Google'da değerlendir", "Review us on Google")}

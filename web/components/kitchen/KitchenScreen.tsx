@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import "./kitchen.css";
+import { PagerBar, RingHistory } from "./Pager";
 import { reloadTo } from "@/lib/navigate";
 import { tt, useLang, type Lang } from "@/lib/i18n";
 import { OrderNumber } from "@/components/ui/OrderNumber";
@@ -72,7 +73,7 @@ export function duration(seconds: number | null, lang: Lang = "en") {
 }
 
 const clock = (iso: string) =>
-  new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
 
 type Props = {
   /** Inside the dashboard: shows the day's numbers and drops the full-screen frame. */
@@ -122,12 +123,17 @@ export function KitchenScreen({ embedded = false }: Props) {
   const [deliveries, setDeliveries] = useState<Record<string, Delivery>>({});
   const [slip, setSlip] = useState<{ order: Order; x: number; y: number } | null>(null);
 
+  const sequence = useRef(0);
+  const applied = useRef(0);
   const refresh = useCallback(async () => {
+    const requestId = ++sequence.current;
     try {
       const res = await fetch("/api/kitchen/orders", { cache: "no-store" });
       if (res.status === 401) reloadTo(`/login?next=${window.location.pathname}`);
       const body = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(body.error ?? tt("Siparişler yüklenemedi.", "Can't load orders."));
+      if (requestId < applied.current) return;
+      applied.current = requestId;
       setOrders(body.orders);
       setRewards(Array.isArray(body.rewards) ? body.rewards : []);
       setDeliveries(
@@ -135,6 +141,7 @@ export function KitchenScreen({ embedded = false }: Props) {
       );
       setOffline(null);
     } catch (err) {
+      if (requestId < applied.current) return;
       setOffline(
         err instanceof Error && err.message !== "Failed to fetch"
           ? err.message
@@ -325,7 +332,7 @@ export function KitchenScreen({ embedded = false }: Props) {
             {t(next.tr, next.en)}
           </button>
         )}
-        {o.status === "ready" && (
+        {o.status === "ready" && !o.customer_coming_at && (
           <button
             className="kd-ghost"
             disabled={busy !== null || o.scanned_at === null}
@@ -473,6 +480,7 @@ export function KitchenScreen({ embedded = false }: Props) {
         </div>
       )}
 
+      <PagerBar orders={orders} view={view} manager={embedded && (me?.role === "owner" || me?.role === "manager")} />
       <section className="kd-board">
         {COLUMNS.map((col) => {
           const list = all
@@ -501,6 +509,7 @@ export function KitchenScreen({ embedded = false }: Props) {
                       {branchName(o.branch_id) && <span className="kd-chip">{branchName(o.branch_id)}</span>}
                     </p>
                     {line(o)}
+                    <RingHistory order={o} now={now} />
                     {actions(o)}
                   </div>
                 </article>
@@ -521,6 +530,7 @@ export function KitchenScreen({ embedded = false }: Props) {
                 <b>{o.order_number}</b>
                 {o.status === "collected" ? t("Teslim edildi", "Collected") : t("İptal edildi", "Cancelled")}
                 {o.completed_at && <span>{clock(o.completed_at)}</span>}
+                {o.status === "collected" && <RingHistory order={o} now={now} />}
               </li>
             ))}
           </ul>

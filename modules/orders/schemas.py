@@ -28,6 +28,10 @@ class OrderResponse(BaseModel):
     customer_seen_at: datetime | None = None
     scanned_at: datetime | None = None
     ring_requested_at: datetime | None = None
+    retry_due_at: datetime | None = None
+    auto_ring_at: datetime | None = None
+    near_at: datetime | None = None
+    attempts: list[dict] = Field(default_factory=list)
 
 class OrderStatusUpdate(BaseModel):
     status: OrderStatus

@@ -15,10 +15,13 @@ from modules.stores.routes import router as stores_router
 from modules.team.routes import router as team_router
 from modules.wallet.routes import router as wallet_router
 
-app = FastAPI(title="QREADER API")
+from modules.pager import lifespan, router as pager_router
+
+app = FastAPI(title="QREADER API", lifespan=lifespan)
 
 # Every /api/v1 route needs the web server's key (see modules/auth/api_key.py).
 protected = [Depends(require_api_key)]
+app.include_router(pager_router, prefix="/api/v1", dependencies=protected)
 app.include_router(auth_router, prefix="/api/v1", dependencies=protected)
 app.include_router(orders_router, prefix="/api/v1", dependencies=protected)
 app.include_router(qr_router, prefix="/api/v1", dependencies=protected)

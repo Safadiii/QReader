@@ -15,7 +15,7 @@ class QRRepository:
         return repository.get_by_id(order_id)
 
     def lock_order(self, order_id: UUID) -> Order | None:
-        return self.db.scalar(select(Order).where(Order.id == order_id).with_for_update())
+        return self.db.scalar(select(Order).where(Order.id == order_id).with_for_update().execution_options(populate_existing=True))
 
     def get_by_order_id(self, order_id: UUID) -> QRCode | None:
         return self.db.scalar(select(QRCode).where(QRCode.order_id == order_id))

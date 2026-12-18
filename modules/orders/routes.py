@@ -63,8 +63,12 @@ def update_order_status(
 ):
     service = OrderService(db)
     order = service.update_status(order_id=order_id, new_status=data.status, store_id=store_id)
-    # Pushes go out after the response, so a slow push service never delays the kitchen.
+    from modules.pager import advance_queue, send_whatsapp
+    # The guest's primary alert precedes optional channels.
     background.add_task(deliver_for_order, order.id)
+    if data.status.value in ("ready", "cancelled"):
+        background.add_task(advance_queue, order.id)
+        background.add_task(send_whatsapp, order.id)
     return order
 
 
