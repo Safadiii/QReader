@@ -16,10 +16,10 @@ self.addEventListener("push", (event) => {
     self.registration.showNotification(title, {
       body: data.body || "",
       // One notification per order, but "ring again" must still buzz the phone.
-      tag: data.order_number ? `order-${data.order_number}` : "qreader",
+      tag: data.campaign ? "club-"+data.campaign : data.order_number ? `order-${data.order_number}` : "qreader",
       renotify: true,
-      requireInteraction: true,
-      vibrate: [300, 150, 300, 150, 600],
+      requireInteraction: !data.campaign,
+      vibrate: data.campaign ? [120] : [300, 150, 300, 150, 600],
       data: { url: data.url || "/" },
     }),
   );
@@ -28,6 +28,7 @@ self.addEventListener("push", (event) => {
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const target = new URL(event.notification.data?.url || "/", self.location.origin).href;
+  if (new URL(target).origin !== self.location.origin) return;
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((windows) => {
       const open = windows.find((w) => w.url === target) || windows.find((w) => "focus" in w);

@@ -1,30 +1,14 @@
-"""Apple Wallet pass updates: which phones hold which stamp card, and telling them when it changes.
-
-Services that change a card call `mark_card` / `mark_store` inside their transaction. Once that
-transaction commits, the phones holding those passes get a push (in a background thread, so the
-cashier's tap never waits on Apple). If the transaction rolls back, nothing is sent."""
-
-import threading
+"""Wallet changes are queued in the same transaction as the balance update."""
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import delete, event, func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from database.schema import (
-    LoyaltyCard,
-    LoyaltyProgram,
-    Store,
-    StoreSettings,
-    WalletPass,
-    WalletRegistration,
-)
-
+from database.schema import (LoyaltyCard, LoyaltyProgram, Store, StoreSettings,
+                            WalletPass, WalletRegistration)
 from . import push
-
-CARDS_KEY = "wallet_cards"
-STORES_KEY = "wallet_stores"
 
 
 def serial_for(store_id: uuid.UUID, code: str) -> str:
@@ -32,45 +16,14 @@ def serial_for(store_id: uuid.UUID, code: str) -> str:
 
 
 def mark_card(db: Session, card: LoyaltyCard) -> None:
-    db.info.setdefault(CARDS_KEY, set()).add((card.store_id, card.code))
+    from modules.loyalty.delivery import enqueue
+    enqueue(db, card.store_id, card.code)
 
 
 def mark_store(db: Session, store_id: uuid.UUID) -> None:
-    db.info.setdefault(STORES_KEY, set()).add(store_id)
-
-
-def _drop_marks(session: Session) -> None:
-    session.info.pop(CARDS_KEY, None)
-    session.info.pop(STORES_KEY, None)
-
-
-@event.listens_for(Session, "after_commit")
-def _after_commit(session: Session) -> None:
-    cards = session.info.pop(CARDS_KEY, set())
-    stores = session.info.pop(STORES_KEY, set())
-    if cards or stores:
-        threading.Thread(target=_announce, args=(set(cards), set(stores)), daemon=True).start()
-
-
-@event.listens_for(Session, "after_soft_rollback")
-def _after_rollback(session: Session, _previous) -> None:
-    _drop_marks(session)
-
-
-def _announce(cards: set[tuple[uuid.UUID, str]], stores: set[uuid.UUID]) -> None:
-    from database.init_db import SessionLocal
-
-    try:
-        with SessionLocal() as db:
-            serials = {serial_for(store_id, code) for store_id, code in cards}
-            for store_id in stores:
-                like = f"{store_id}-%"
-                serials.update(
-                    db.scalars(select(WalletRegistration.serial).where(WalletRegistration.serial.like(like)).distinct())
-                )
-            WalletService(db).changed(serials)
-    except Exception as exc:  # never let this reach the request that caused it
-        print(f"wallet announce failed: {exc}"[:300])
+    from modules.loyalty.delivery import enqueue
+    for code in db.scalars(select(LoyaltyCard.code).where(LoyaltyCard.store_id == store_id)):
+        enqueue(db, store_id, code)
 
 
 class WalletService:
@@ -147,6 +100,7 @@ class WalletService:
             "store_name": store.name,
             "lang": "en" if settings is not None and settings.default_language == "en" else "tr",
             "code": card.code,
+            "points": state.points, "credit": state.credit, "tier": state.tier, "perks": state.perks,
             "stamps": state.stamps,
             "pending": state.pending,
             "goal": state.goal,
@@ -157,9 +111,9 @@ class WalletService:
 
     # ----------------------------------------------------------- telling the phones
 
-    def changed(self, serials: set[str]) -> None:
+    def changed(self, serials: set[str], *, strict: bool = False) -> bool:
         if not serials:
-            return
+            return False
         now = datetime.now(timezone.utc)
         for serial in serials:
             self.db.execute(
@@ -171,8 +125,8 @@ class WalletService:
         rows = self.db.execute(
             select(WalletRegistration.push_token).where(WalletRegistration.serial.in_(serials)).distinct()
         ).scalars().all()
-        print(f"wallet: changed {sorted(serials)}, {len(rows)} phone(s) to tell")
-        gone = push.push(list(rows))
+        gone = push.push(list(rows), strict=strict)
         if gone:
             self.db.execute(delete(WalletRegistration).where(WalletRegistration.push_token.in_(gone)))
             self.db.commit()
+        return len(rows)>len(gone)

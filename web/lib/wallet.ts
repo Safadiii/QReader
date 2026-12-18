@@ -23,6 +23,7 @@ export type WalletCard = {
   storeName: string;
   code: string;
   stamps: number;
+  points?: number; credit?: number; tier?: number; perks?: number;
   pending?: number;
   goal: number;
   rewardName: string;
@@ -30,6 +31,15 @@ export type WalletCard = {
   lang: "tr" | "en";
 };
 
+export function walletBalance(s:Record<string,unknown>){
+  return {points:Number(s.points)||0,credit:Number(s.credit)||0,tier:Number(s.tier)||0,perks:Number(s.perks)||0};
+}
+function balances(c:WalletCard){
+ const tr=c.lang==="tr";
+ return {tier:(tr?["Bronz","Gümüş","Altın"]:["Bronze","Silver","Gold"])[c.tier??0],
+ value:(c.points??0)+(tr?" puan":" pts")+" · ₺"+((c.credit??0)/100).toFixed(2),
+ perks:tr?"İkram":"Complimentary items"};
+}
 const INK = { hex: "#421d2c", rgb: "rgb(66, 29, 44)" };
 /** The Apple card: Soft Sage, from the minimal design (marketing/apple-wallet/minimal-v1). */
 const SAGE = { bg: "#DBE2D5", ink: "#263D35", label: "#4C6257", empty: "#BBC9B8" };
@@ -225,6 +235,9 @@ export async function applePass(card: WalletCard, origin = ""): Promise<Buffer> 
     { key: "reward", label: w.rewardLabel, value: w.reward },
     { key: "remaining", label: w.toGoLabel, value: w.toGo, changeMessage: "%@" },
   );
+  const club=balances(card);
+  pass.auxiliaryFields.push({key:"balance",label:club.tier,value:club.value,changeMessage:"%@"});
+  pass.backFields.push({key:"perks",label:club.perks,value:String(card.perks??0)});
   if (card.pending) pass.auxiliaryFields.push({ key: "pending", label: w.pending, value: `+${card.pending}`, changeMessage: `${w.pending}: %@` });
   pass.auxiliaryFields.push({ key: "code", label: w.code, value: prettyCode(card.code), textAlignment: "PKTextAlignmentRight" });
   pass.backFields.push({ key: "how", label: w.how, value: w.howText }, { key: "contact", label: w.contact, value: "alocup.com" });
@@ -266,9 +279,9 @@ function googleObjects(card: WalletCard, origin: string) {
     accountId: prettyCode(card.code),
     accountName: card.storeName,
     loyaltyPoints: { label: w.stamps, balance: { string: `${Math.min(card.stamps, card.goal)}/${card.goal}` } },
-    secondaryLoyaltyPoints: { label: w.reward, balance: { string: w.status } },
+    secondaryLoyaltyPoints: { label: balances(card).tier, balance: { string: balances(card).value } },
     barcode: { type: "QR_CODE", value: card.code, alternateText: prettyCode(card.code) },
-    textModulesData: [{ id: "how", header: w.how, body: w.howText }],
+    textModulesData: [{ id: "how", header: w.how, body: w.howText },{id:"perks",header:balances(card).perks,body:String(card.perks??0)}],
   };
   return { loyaltyClass, loyaltyObject };
 }

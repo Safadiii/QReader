@@ -1,5 +1,5 @@
 import { backend } from "@/lib/backend";
-import { applePass, appleWalletReady, passTokenOk, siteOrigin, type WalletCard } from "@/lib/wallet";
+import { applePass, appleWalletReady, passTokenOk, siteOrigin, walletBalance, type WalletCard } from "@/lib/wallet";
 
 const headers = { "Cache-Control": "no-store" };
 
@@ -23,9 +23,10 @@ export async function GET(request: Request, ctx: RouteContext<"/api/wallet/v1/pa
   // Nothing new since the copy the phone has: Apple expects 304 and stops there.
   const changed = Math.floor(Number(state.changed_at) || 0);
   const since = Date.parse(request.headers.get("if-modified-since") ?? "");
-  if (changed && Number.isFinite(since) && changed * 1000 <= since) return new Response(null, { status: 304, headers });
+  if (changed && Number.isFinite(since) && changed * 1000 < since) return new Response(null, { status: 304, headers });
 
   const card: WalletCard = {
+    ...walletBalance(state),
     storeId: String(state.store_id),
     storeName: String(state.store_name),
     code: String(state.code),

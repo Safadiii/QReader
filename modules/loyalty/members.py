@@ -7,7 +7,7 @@ from database.schema import Store, LoyaltyCard, LoyaltyStamp, LoyaltyRedemption
 from .services import LoyaltyService
 
 
-def directory(db, store_id, unlimited=False):
+def directory(db, store_id, unlimited=False, code=None):
     limit = None if unlimited else 1000
     zone = ZoneInfo(db.get(Store, store_id).timezone)
     today = datetime.now(timezone.utc).astimezone(zone).date()
@@ -15,7 +15,7 @@ def directory(db, store_id, unlimited=False):
                              func.coalesce(func.max(LoyaltyStamp.confirmed_at), LoyaltyCard.created_at))
                       .outerjoin(LoyaltyStamp, (LoyaltyStamp.card_id == LoyaltyCard.id) & LoyaltyStamp.confirmed_at.is_not(None))
                       .outerjoin(OpeningStamps, OpeningStamps.card_id == LoyaltyCard.id)
-                      .where(LoyaltyCard.store_id == store_id, or_(LoyaltyStamp.id.is_not(None), OpeningStamps.card_id.is_not(None)))
+                      .where(LoyaltyCard.store_id == store_id, LoyaltyCard.code == code if code else True, or_(LoyaltyStamp.id.is_not(None), OpeningStamps.card_id.is_not(None)))
                       .group_by(LoyaltyCard.id)
                       .order_by(func.coalesce(func.max(LoyaltyStamp.confirmed_at), LoyaltyCard.created_at).desc(), LoyaltyCard.id)
                       .limit(None if unlimited else 1001)).all()

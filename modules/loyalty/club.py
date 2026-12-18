@@ -1,5 +1,14 @@
 """Local loyalty pilot. Serialize changes per store and keep value in integer kuruş."""
 import csv
+import time
+import hashlib
+import hmac
+from sqlalchemy import func
+from database.schema import LoyaltyJob, LoyaltyEntry
+from modules.notifications.schemas import WebPushSubscription
+from modules.notifications import providers
+from modules.wallet import push
+from .delivery import enqueue, google_ready, prune
 import io
 import re
 import secrets
@@ -38,6 +47,18 @@ def book(db, sid, create=False):
     return row, state
 
 
+def save(db, row, s):
+    # The locked book carries the current balances. History is append-only.
+    for e in s.pop("events", []):
+        db.add(LoyaltyEntry(store_id=row.store_id,reference=e.get("ref"),detail=e))
+    row.data = s
+    db.flush()
+
+
+def recorded(db, sid, ref):
+    return db.scalar(select(LoyaltyEntry.id).where(LoyaltyEntry.store_id==sid,LoyaltyEntry.reference==ref))
+
+
 def person(s, code):
     return s["people"].setdefault(code, dict(name="", birthday="", consent=False, points=0, credit=0, perks=[]))
 
@@ -65,9 +86,9 @@ def earn(db, card, oid):
     order = db.get(MobileOrder, oid)
     if order and order.total_cents > 0:
         row, s = book(db, card.store_id)
-        if row and not any(e.get("ref") == str(oid) for e in s["events"]):
+        if row and not recorded(db,card.store_id,str(oid)) and not any(e.get("ref") == str(oid) for e in s["events"]):
             sale(s, card.code, order.total_cents, str(oid))
-            row.data = s
+            save(db,row,s)
 
 
 def merge(db, source, into):
@@ -82,6 +103,9 @@ def merge(db, source, into):
     row, s = book(db, source.store_id)
     if not row:
         return
+    for code in (source.code, into.code):
+        s.get("subscriptions", {}).pop(code, None)
+        s.get("approvals", {}).pop(code, None)
     old = s["people"].pop(source.code, None)
     if old:
         p = person(s, into.code)
@@ -90,11 +114,11 @@ def merge(db, source, into):
     for e in s["events"] + s["inbox"]:
         if e["code"] == source.code:
             e["code"] = into.code
-    row.data = s
+    save(db,row,s)
 
 
-def audience(db, sid, s):
-    data = directory(db, sid, unlimited=True)
+def audience(db, sid, s, code=None):
+    data = directory(db, sid, unlimited=True, code=code)
     cfg = s["config"]
     for c in data["members"]:
         c.update(person(s, c["code"]))
@@ -102,12 +126,12 @@ def audience(db, sid, s):
     return data
 
 
-def run(db, sid, s, data):
+def run(db, sid, s, data, single=False):
     now = datetime.now(timezone.utc)
     today = now.astimezone(ZoneInfo(db.get(Store, sid).timezone))
     sent = {(i["id"], i["code"], i["period"]) for i in s["inbox"]}
     for rule in s["campaigns"]:
-        if not rule["active"] or rule["start"] > now.timestamp():
+        if (single and not rule["repeat"]) or not rule["active"] or rule["start"] > now.timestamp():
             continue
         kind = rule["kind"]
         for c in data["members"]:
@@ -124,6 +148,11 @@ def run(db, sid, s, data):
                 if rule.get("perk"):
                     person(s, c["code"])["perks"].append(dict(id=secrets.token_hex(16), title=rule["perk"]))
                     log(s, c["code"], "comp", rule["perk"], rule["id"])
+                    enqueue(db, sid, c["code"])
+                sub = s.get("subscriptions", {}).get(c["code"])
+                if sub:
+                    db.add(LoyaltyJob(store_id=sid, code=c["code"], channel="web", payload={
+                        "message":rule["message"],"subscription":sub["id"],"expires":time.time()+3600}))
                 s["inbox"].append(dict(id=rule["id"], code=c["code"], period=period,
                                        message=rule["message"], at=now.isoformat(), read=False))
         if not rule["repeat"]:
@@ -133,11 +162,13 @@ def run(db, sid, s, data):
 
 def tick():
     with SessionLocal() as db:
+        prune(db)
+        db.commit()
         for sid in db.scalars(select(LoyaltyBook.store_id)).all():
             row, s = book(db, sid)
-            if row and any(r["active"] for r in s["campaigns"]):
+            if row and any(r["active"] for r in s["campaigns"]) and plans.has(db, sid, "loyalty"):
                 run(db, sid, s, audience(db, sid, s))
-                row.data = s
+                save(db,row,s)
             db.commit()
 
 
@@ -162,6 +193,7 @@ def analytics(db, sid, s):
 
 class Action(BaseModel):
     action: str = "view"
+    approval: str = Field("", max_length=8, pattern=r"^[0-9]*$")
     id: str = Field("", max_length=64)
     code: str = Field("", max_length=8)
     amount: int = Field(0, ge=0, le=10000000)
@@ -204,7 +236,7 @@ def imports(db, sid, raw):
 
 @router.post("/stores/{store_id}/loyalty/club")
 def club(store_id: UUID, actor_id: UUID, body: Action, db=Depends(get_db)):
-    require_actor(db, store_id, actor_id, UserRole.MANAGER)
+    actor = require_actor(db, store_id, actor_id, UserRole.OWNER if body.action in ("issue","import","config") else UserRole.MANAGER)
     plans.require(db, store_id, "loyalty")
     row, s = book(db, store_id, True)
     a, code, label = body.action, body.code, body.label.strip()
@@ -225,13 +257,27 @@ def club(store_id: UUID, actor_id: UUID, body: Action, db=Depends(get_db)):
             s["config"] = dict(silver=body.silver, gold=body.gold, rate=body.rate,
                                cashback=body.cashback, rewards=body.rewards)
         elif a == "sale" and label and body.amount:
-            sale(s, code, body.amount, "till:"+label.upper(), actor_id)
+            ref = "till:"+label.upper()
+            if recorded(db,store_id,ref):
+                raise HTTPException(409,"Receipt already recorded")
+            sale(s, code, body.amount, ref, actor_id)
         elif a == "redeem" and body.amount < 3:
             name, cost = s["config"]["rewards"][body.amount]
             if label != f"{name}/{cost}":
                 raise HTTPException(409, "Reward changed")
             log(s, code, a, name, actor_id, -cost)
         elif a == "credit" and body.amount:
+            auth = s.get("approvals", {}).get(code)
+            if not auth or auth["until"] < time.time() or auth["amount"] != body.amount:
+                raise HTTPException(409, "Ask the customer to approve this exact amount")
+            if not hmac.compare_digest(auth["digest"], hashlib.sha256(body.approval.encode()).hexdigest()):
+                auth["tries"] -= 1
+                if auth["tries"] <= 0:
+                    del s["approvals"][code]
+                save(db,row,s)
+                db.commit()
+                raise HTTPException(409, "Invalid approval")
+            del s["approvals"][code]
             log(s, code, a, "Store credit", actor_id, credit=-body.amount)
         elif a == "comp" and label:
             p["perks"].append(dict(id=body.id, title=label))
@@ -241,13 +287,11 @@ def club(store_id: UUID, actor_id: UUID, body: Action, db=Depends(get_db)):
             p["perks"].remove(perk)
             log(s, code, a, perk["title"], actor_id)
         elif a == "issue" and body.amount:
-            import hashlib
-            token = secrets.token_hex(8).upper()
+            token = secrets.token_hex(12).upper()
             s["gifts"][hashlib.sha256(token.encode()).hexdigest()] = body.amount
             extra["gift"] = token
             log(s, "", a, f"₺{body.amount/100:.2f} •{token[-4:]}", actor_id)
         elif a == "claim":
-            import hashlib
             value = s["gifts"].pop(hashlib.sha256(label.upper().encode()).hexdigest(), None)
             if not value:
                 raise HTTPException(409, "Invalid or spent gift")
@@ -269,11 +313,22 @@ def club(store_id: UUID, actor_id: UUID, body: Action, db=Depends(get_db)):
             db.flush()
         else:
             raise HTTPException(422, "Check the values and try again")
+        if a in ("sale","redeem","credit","comp","use","claim"):
+            enqueue(db, store_id, code)
+        if a == "config":
+            from modules.wallet.services import mark_store
+            mark_store(db, store_id)
         data = audience(db, store_id, s)
         run(db, store_id, s, data)
-    row.data = s
-    out = dict(**data, **extra, config=s["config"], campaigns=analytics(db, store_id, s),
-               events=s["events"][-500:], inbox=s["inbox"][-500:], outstanding=sum(s["gifts"].values()))
+    save(db,row,s)
+    events = db.scalars(select(LoyaltyEntry.detail).where(LoyaltyEntry.store_id==store_id)
+                        .order_by(LoyaltyEntry.id.desc()).limit(500)).all()
+    counts = db.execute(select(LoyaltyJob.channel,LoyaltyJob.status,func.count())
+                        .where(LoyaltyJob.store_id==store_id).group_by(LoyaltyJob.channel,LoyaltyJob.status))
+    delivery = dict(web=bool(providers.vapid_public_key()), apple=push.configured(), google=google_ready(),
+                    subscriptions=len(s.get("subscriptions",{})), counts={f"{k}_{v}":n for k,v,n in counts})
+    out = dict(**data, **extra, owner=actor.role==UserRole.OWNER, store=db.get(Store,store_id).name, delivery=delivery, config=s["config"], campaigns=analytics(db, store_id, s),
+               events=events[::-1], inbox=s["inbox"][-500:], outstanding=sum(s["gifts"].values()))
     db.commit()
     return out
 
@@ -283,15 +338,22 @@ class Guest(BaseModel):
     consent: bool | None = None
     birthday: str = ""
     open: bool = False
+    subscription: WebPushSubscription | None = None
+    disablePush: bool = False
+    approve: int = Field(0, ge=0, le=10000000)
 
 
 @router.post("/track/{token}/club")
 def guest(token: str, body: Guest, db=Depends(get_db)):
     _, order = QRService(db)._resolve(token)
-    sid = order.store_id
+    return member_page(order.store_id, body, db)
+
+
+@router.post("/club/{sid}")
+def member_page(sid: UUID, body: Guest, db=Depends(get_db)):
     plans.require(db, sid, "loyalty")
     code = db.scalar(select(LoyaltyCard.code).where(LoyaltyCard.store_id == sid,
-                     LoyaltyCard.owner_hash == owner_hash(sid, body.device)))
+                     LoyaltyCard.owner_hash == owner_hash(sid, body.device)).with_for_update())
     row, s = book(db, sid)
     if not code or not row:
         raise HTTPException(404)
@@ -302,14 +364,37 @@ def guest(token: str, body: Guest, db=Depends(get_db)):
         except ValueError:
             raise HTTPException(422, "Invalid date")
         p.update(consent=body.consent, birthday=birthday if body.consent else "")
-    data = audience(db, sid, s)
-    run(db, sid, s, data)
+        s.setdefault("consents", []).append(dict(code=code, enabled=body.consent, at=int(time.time())))
+    subscriptions = s.setdefault("subscriptions", {})
+    if not p["consent"] or body.disablePush:
+        if subscriptions.pop(code, None):
+            s.setdefault("consents", []).append(dict(code=code,push=False,at=int(time.time())))
+    if body.subscription:
+        sub = body.subscription
+        if not p["consent"] or not providers.vapid_public_key() or not providers.allowed_web_push_endpoint(sub.endpoint):
+            raise HTTPException(422, "Push unavailable")
+        for key in list(subscriptions):
+            if subscriptions[key]["endpoint"] == sub.endpoint:
+                del subscriptions[key]
+        subscriptions[code] = dict(id=secrets.token_hex(16),endpoint=sub.endpoint,p256dh=sub.p256dh,auth=sub.auth)
+        s.setdefault("consents", []).append(dict(code=code,push=True,at=int(time.time())))
+    approval = ""
+    if body.approve:
+        if body.approve > p["credit"]:
+            raise HTTPException(409, "Insufficient credit")
+        approval = f"{secrets.randbelow(1000000):06d}"
+        s.setdefault("approvals", {})[code] = dict(amount=body.approve,until=time.time()+120,tries=5,
+                    digest=hashlib.sha256(approval.encode()).hexdigest())
+    data = audience(db, sid, s, code)
+    run(db, sid, s, data, single=True)
     messages = [i for i in s["inbox"] if i["code"] == code and p["consent"]][-10:]
     if body.open:
         for i in messages:
             i["read"] = True
-    tier = next((c["tier"] for c in data["members"] if c["code"] == code), 0)
-    row.data = s
+    current = next((c for c in data["members"] if c["code"] == code), {})
+    tier = current.get("tier",0)
+    save(db,row,s)
     db.commit()
-    return dict(points=p["points"], credit=p["credit"], perks=p["perks"], tier=tier,
+    return dict(stamps=current.get("stamps",0),goal=data["goal"],code=code,store=db.get(Store,sid).name,sid=str(sid),approval=approval,
+                push=code in subscriptions, pushAvailable=bool(providers.vapid_public_key()),points=p["points"], credit=p["credit"], perks=p["perks"], tier=tier,
                 consent=p["consent"], birthday=p["birthday"], messages=[i["message"] for i in messages])

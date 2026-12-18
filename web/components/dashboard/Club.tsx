@@ -22,6 +22,15 @@ type Member = {
   perks: { id: string; title: string }[];
 };
 type Data = {
+  store: string;
+  owner: boolean;
+  delivery: {
+    web: boolean;
+    apple: boolean;
+    google: boolean;
+    subscriptions: number;
+    counts: Record<string, number>;
+  };
   config: Config;
   members: Member[];
   goal: number;
@@ -83,6 +92,7 @@ export function Club({
     [code, select] = useState(""),
     [status, tell] = useState(""),
     [busy, wait] = useState(false);
+  const [approval, authorize] = useState("");
   const [sum, amount] = useState("150"),
     [ref, receipt] = useState(""),
     [perk, name] = useState("Filtre kahve"),
@@ -130,6 +140,7 @@ export function Club({
         check("");
         load("code,name,stamps,points\n");
       }
+      if (action === "credit") authorize("");
       if (action === "sale") receipt("");
       if (action === "claim") enter("");
       tell(
@@ -196,7 +207,10 @@ export function Club({
         min=".01"
         step=".01"
         value={sum}
-        onChange={(e) => amount(e.target.value)}
+        onChange={(e) => {
+          amount(e.target.value);
+          authorize("");
+        }}
       />
     </label>
   );
@@ -205,7 +219,10 @@ export function Club({
       <select
         aria-label="Card"
         value={member?.code || ""}
-        onChange={(e) => select(e.target.value)}
+        onChange={(e) => {
+          select(e.target.value);
+          authorize("");
+        }}
       >
         {m.map((x) => (
           <option key={x.code} value={x.code}>
@@ -214,13 +231,17 @@ export function Club({
         ))}
       </select>
       {member && (
-        <div className={"cb-pass tint" + member.tier}>
+        <div
+          className={
+            tab === 8 ? "cb-pass cb-sage" : "cb-pass tint" + member.tier
+          }
+        >
           <b>ALOCUP　 /　 {tiers[member.tier]}</b>
           <h2>
             {member.points} {t("puan", "pts")}　·　{money(member.credit)}
           </h2>
           <span>
-            {member.name}　{member.orders} {t("sipariş", "orders")}　·　
+            {member.name}　{member.orders} {t("sipariş", member.orders===1?"order":"orders")}　·　
             {member.stamps} / {data.goal} {t("damga", "stamps")}
           </span>
         </div>
@@ -230,6 +251,14 @@ export function Club({
   return (
     <fieldset className="cb" disabled={busy}>
       <div role="status">{busy ? "…" : status}</div>
+      {!data.owner && [3, 5, 7].includes(tab) && (
+        <small>
+          {t(
+            "Programı değiştirmek, kod oluşturmak ve içe aktarmak için işletme sahibi yetkisi gerekir.",
+            "Only owners can change program settings, issue gift codes or import members.",
+          )}
+        </small>
+      )}
       {tab === 3 && (
         <>
           <div className="cb-three">
@@ -318,7 +347,11 @@ export function Club({
                   />
                 </div>
               ))}
-              <button className="cb-main" onClick={() => act("config", cfg)}>
+              <button
+                className="cb-main"
+                disabled={!data.owner}
+                onClick={() => act("config", cfg)}
+              >
                 {t("Programı kaydet", "Save program")}
               </button>
             </div>
@@ -340,6 +373,22 @@ export function Club({
                     placeholder="M-104"
                   />
                 </label>
+                <label>
+                  {t(
+                    "Bakiye için müşteri kodu · 2 dakika",
+                    "Customer approval for credit · 2 min",
+                  )}
+                  <input
+                    inputMode="numeric"
+                    autoComplete="off"
+                    value={approval}
+                    maxLength={6}
+                    onChange={(e) =>
+                      authorize(e.target.value.replace(/\D/g, ""))
+                    }
+                    placeholder="000000"
+                  />
+                </label>
                 <small>
                   {t(
                     "Sadece manuel fiş. Mobil siparişleri tekrar eklemeyin. Damga eklenmez.",
@@ -354,8 +403,13 @@ export function Club({
                     {t("Fişi işle", "Record receipt")}
                   </button>
                   <button
-                    disabled={!member || !(cents > 0) || member.credit < cents}
-                    onClick={() => act("credit", { amount: cents })}
+                    disabled={
+                      !member ||
+                      !(cents > 0) ||
+                      member.credit < cents ||
+                      approval.length !== 6
+                    }
+                    onClick={() => act("credit", { amount: cents, approval })}
                   >
                     {t("Bakiye kullan", "Use credit")}
                   </button>
@@ -425,7 +479,7 @@ export function Club({
                 {price}
                 <button
                   className="cb-main"
-                  disabled={!(cents > 0)}
+                  disabled={!data.owner || !(cents > 0)}
                   onClick={() => act("issue", { amount: cents })}
                 >
                   {t("Kod oluştur", "Issue gift code")}
@@ -596,8 +650,8 @@ export function Club({
             </p>
             <small>
               {t(
-                "Mesajlar sipariş sayfasında görünür. SMS veya bildirim yok.",
-                "Messages appear on the order page. No SMS or push. Check Insights for results.",
+                "Kart gelen kutusuna ve bildirim izni veren tarayıcılara gönderilir.",
+                "Posts to the card inbox. Only subscribed browsers also receive campaign push.",
               )}
             </small>
           </div>
@@ -627,7 +681,7 @@ export function Club({
                 {t("Kontrol et", "Validate CSV")}
               </button>
               <button
-                disabled={!data.preview || checked !== csv}
+                disabled={!data.owner || !data.preview || checked !== csv}
                 onClick={() => act("import", { csv })}
               >
                 {t("İçe aktar", "Import")} {data.preview?.length}
@@ -680,6 +734,70 @@ export function Club({
             )}
           </small>
         </>
+      )}
+      {tab === 8 && (
+        <div className="lc-campaign">
+          <div>
+            <h3>{t("Cüzdan önizlemesi", "Wallet preview")}</h3>
+            {card}
+            <h3>{t("Bildirim önizlemesi", "Push preview")}</h3>
+            <div className="cb-alert">
+              <i>A</i>
+              <div>
+                <b>{data.store}</b>
+                <p>
+                  {data.inbox.filter((i) => i.code === member?.code).at(-1)
+                    ?.message ??
+                    t(
+                      "Bu karta mesaj gönderilmedi.",
+                      "No messages for this card.",
+                    )}
+                </p>
+              </div>
+            </div>
+            <small>
+              {t(
+                "Örnek görünüm · Gerçek kart düzeni cihaza göre değişir.",
+                "Latest inbox message · Display varies by device.",
+              )}
+            </small>
+          </div>
+          <div className="lc-proof">
+            <b>{t("Dağıtım · Son 30 gün", "Delivery · Last 30 days")}</b>
+            {(["web", "apple", "google"] as const).map((k, i) => (
+              <div className="cb-rule" key={k}>
+                <strong>
+                  {["Web Push", "Apple Wallet", "Google Wallet"][i]}
+                </strong>{" "}
+                ·{" "}
+                {data.delivery[k]
+                  ? t("Yapılandırıldı", "Configured")
+                  : t("Bağlı değil", "Not configured")}
+                <br />
+                <small>
+                  {k === "web"
+                    ? data.delivery.subscriptions +
+                      t(" abone", " subscribed") +
+                      " · " +
+                      (data.delivery.counts.web_accepted ?? 0) +
+                      t(" kabul", " accepted")
+                    : (data.delivery.counts[k + "_refreshed"] ?? 0) +
+                      t(" güncelleme", " refreshes")}{" "}
+                  · {data.delivery.counts[k + "_queued"] ?? 0}{" "}
+                  {t("bekliyor", "queued")} ·{" "}
+                  {data.delivery.counts[k + "_failed"] ?? 0}{" "}
+                  {t("hata", "failed")}
+                </small>
+              </div>
+            ))}
+            <small>
+              {t(
+                "Kabul, cihazda görüntülendiği anlamına gelmez.",
+                "Provider acceptance does not confirm display on a device.",
+              )}
+            </small>
+          </div>
+        </div>
       )}
       {(tab === 8 || tab === 6 || tab === 1) && (
         <>

@@ -68,6 +68,35 @@
   top: -39px;
   pointer-events: none;
 }
+.cb .cb-sage {
+  background: #dbe2d5;
+  color: #263d35;
+  border-radius: 20px;
+  padding: 22px;
+}
+.cb .cb-alert {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 14px;
+  border-radius: 20px;
+  background: #f4f2ef;
+  margin: 8px 0;
+  overflow-wrap: anywhere;
+}
+.cb-alert i {
+  background: #421d2c;
+  color: #c5e2f0;
+  font:
+    900 24px var(--font-display-ui),
+    system-ui;
+  flex: none;
+  border-radius: 12px;
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+}
 .cb-pass.tint1 {
   background: #c5e2f0;
 }

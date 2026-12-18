@@ -218,12 +218,24 @@ async def lifespan(app):
                 await asyncio.wait_for(stop.wait(), timeout=3)
             except asyncio.TimeoutError:
                 pass
+    async def delivery():
+        from modules.loyalty.delivery import dispatch
+        while not stop.is_set():
+            try:
+                await asyncio.to_thread(dispatch)
+            except Exception:
+                log.exception("Loyalty delivery failed")
+            try:
+                await asyncio.wait_for(stop.wait(), timeout=3)
+            except asyncio.TimeoutError:
+                pass
+    deliveries = asyncio.create_task(delivery())
     task = asyncio.create_task(work())
     try:
         yield
     finally:
         stop.set()
-        await task
+        await asyncio.gather(task, deliveries)
 
 
 class Feedback(BaseModel):

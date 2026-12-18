@@ -163,12 +163,18 @@ def vapid_public_key() -> str | None:
 
 
 def allowed_web_push_endpoint(endpoint: str) -> bool:
-    parts = urlsplit(endpoint)
-    host = (parts.hostname or "").lower()
+    try:
+        parts = urlsplit(endpoint)
+        host = (parts.hostname or "").lower()
+        if parts.username is not None or parts.password is not None or parts.fragment or "\\" in endpoint:
+            return False
+        port = parts.port
+    except ValueError:
+        return False
     extra = tuple(h.strip().lower() for h in _env("WEB_PUSH_EXTRA_HOSTS").split(",") if h.strip())
-    if host in extra:  # local testing only; never set this in production
+    if host in extra and _env("ALOCUP_ENV") == "development":  # local testing only; never set this in production
         return True
-    if parts.scheme != "https":
+    if parts.scheme != "https" or port not in (None,443):
         return False
     return any(host == h or (h.startswith(".") and host.endswith(h)) for h in WEB_PUSH_HOSTS)
 

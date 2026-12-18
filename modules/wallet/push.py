@@ -43,7 +43,7 @@ def _cert_files() -> tuple[str, str]:
     return _files
 
 
-def push(tokens: list[str]) -> list[str]:
+def push(tokens: list[str], *, strict: bool = False) -> list[str]:
     """Sends the empty push to each token. Returns the tokens Apple says are gone for good."""
     if not tokens or not configured():
         return []
@@ -63,6 +63,10 @@ def push(tokens: list[str]) -> list[str]:
                     response.status_code == 400 and "BadDeviceToken" in response.text
                 ):
                     gone.append(token)
+                elif strict and not response.is_success:
+                    raise RuntimeError("Apple rejected update")
     except Exception as exc:  # a failed push must never break the order that caused it
-        print(f"wallet push failed: {exc}"[:300])
+        if strict:
+            raise
+        print("wallet push failed")
     return gone

@@ -1,7 +1,7 @@
 import { backend } from "@/lib/backend";
 import { cardSecret } from "@/lib/card-cookie";
 import { clientKey, limiter } from "@/lib/ratelimit";
-import { appleWalletReady, applePass, googleSaveUrl, googleWalletReady, siteOrigin, ticketCode, type WalletCard } from "@/lib/wallet";
+import { appleWalletReady, applePass, googleSaveUrl, googleWalletReady, siteOrigin, ticketCode, walletBalance, type WalletCard } from "@/lib/wallet";
 
 const headers = { "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" };
 const tooMany = limiter(10, 60_000);
@@ -34,6 +34,7 @@ export async function GET(request: Request, ctx: RouteContext<"/api/track/[token
       if (!cardRes.ok) return Response.json({ error: "no_card" }, { status: cardRes.status === 404 ? 404 : 502, headers });
       const s = await cardRes.json();
       card = {
+        ...walletBalance(s),
         storeId: String(s.store_id),
         storeName: String(s.store_name),
         code: String(s.code),
@@ -58,6 +59,7 @@ export async function GET(request: Request, ctx: RouteContext<"/api/track/[token
       const state = await cardRes.json();
       if (!state.enabled || !state.code) return Response.json({ error: "no_card" }, { status: 404, headers });
       card = {
+        ...walletBalance(state),
         storeId: String(order.design?.store_id ?? "store"),
         storeName: String(order.store_name ?? "alocup"),
         code: String(state.code),

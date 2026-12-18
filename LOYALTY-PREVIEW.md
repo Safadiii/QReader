@@ -6,7 +6,7 @@ Open the [local manager dashboard](http://127.0.0.1:3875/loyalty) and the [guest
 
 1. In **Program**, Bronze starts at zero confirmed orders, Silver at four and Gold at seven. These are editable status levels. All tiers share the earning rates. The sample café offers one point per lira and 5% store credit. Set either rate to zero to disable it. You can edit three reward names and prices.
 2. In **Members**, search for Ece. In **Counter**, select MODA0051. Her starting balance is 450 points and ₺27.50. Enter ₺150 and a fresh receipt number such as M-104. **Record receipt** should show 600 points and ₺35.00. Reusing the number should be rejected.
-3. Click Latte to redeem 300 points. Enter ₺10 and choose **Use credit**. The balance should now read 300 points and ₺25.00. The history appears below the controls.
+3. Click Latte to redeem 300 points. The balance should now read 300 points and ₺35.00. Credit requires a separate approval from a linked guest device. The history appears below the controls.
 4. Manual receipts record spend only. Confirmed orders control visit counts, stamps and tiers. A collected mobile order with a claimed card earns automatically, so leave those receipts out of manual entry.
 5. **Reward cost** estimates the reward cost relative to sales using your basket, target and item cost. Change the stamp goal separately in the existing stamp card settings.
 
@@ -24,6 +24,16 @@ Open the [local manager dashboard](http://127.0.0.1:3875/loyalty) and the [guest
 - **Import** includes two sample rows. Validate first, then import. Search for CAFE0071 to check four opening stamps and 210 points. Importing the same file again should fail without adding any rows. Use fictional data only. The CSV supports up to 500 cards per file with the header `code,name,stamps,points` and eight alphanumeric characters per code. Consent is off by default.
 - **Members** exports the filtered list. The export is a reporting format and needs column mapping before reimport.
 
+## Customer approval and updates
+
+1. Open the [permanent member card](http://127.0.0.1:3874/club/46ec85a7-92bf-4597-8516-67d708e4be18) in the original in-app browser. The URL identifies Moda Kahve. The browser proves ownership of the guest card. The local sample EK2RMF6F starts with 250 points, ₺12.50 and a birthday coffee.
+2. Enter ₺5 on that card and tap **Get code**. In **Counter** select the same card, set the amount to ₺5 and enter the six digits under customer approval. Select **Use credit**. Refresh the guest card to see ₺7.50. The code works once, for that exact amount, for two minutes. Five wrong guesses invalidate it.
+3. **Insights** shows the selected card's balance, most recent inbox message and delivery activity. Local provider credentials are intentionally absent. The push and wallet panels preview data. They do not prove delivery.
+4. On a configured device, opt into the inbox, then enable campaign push separately. Disabling campaign push leaves order alerts alone. Unsubscribing from the inbox removes the birthday and campaign subscription. Order tokens can expire independently of the permanent membership page.
+5. Only owners can import, issue promotional codes or change club rates. Managers can operate the counter and campaigns. A printed card number alone cannot restore a card. Existing recovery uses a phone and PIN. Imported balances without a linked browser need an owner-verified linking process before customer self-service.
+
 ## Before release
 
-The pilot uses a single locked record per café for member balances and campaign history. Move growing histories into indexed transaction and delivery tables and load-test concurrent checkouts before a full rollout. Strengthen card ownership verification beyond the existing card-code recovery flow before allowing real value. Review birthday eligibility, consent records, refunds and cashier permissions. The counter in this preview requires manager access. The inbox works on the order page. Push delivery, wallet synchronization for the new balances, paid gift-card checkout and external point-of-sale integration are outside this preview.
+Apply database migrations 012 and 013 in order before the API update. Keep API_KEY and QREADER_API_KEY paired. The API refuses protected requests when the key is absent. Check VAPID keys on the API and Apple pass credentials on both services. Google Wallet requires matching issuer and service credentials on both. Use a test café and opted-in test devices to verify push, unsubscribe, pass refresh, and credit redemption over HTTPS. Confirm the displayed balance after earning and spending. No production deployment or live customer send is part of this review.
+
+Balance entries and delivery jobs are indexed separately. Balances, inbox records and preferences still use a per-café lock. Load-test large cafés and review retention before broad rollout. A provider may accept a retry after an interrupted delivery. Paid checkout is deferred. No funds are collected.

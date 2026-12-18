@@ -96,6 +96,11 @@ class Pager(unittest.TestCase):
                 raise
         csv = "code,name,stamps,points\nDEMO1234,Ece,6,200"
         self.assertEqual(call("check",csv=csv)["members"], [])
+        with self.assertRaises(HTTPException) as denied:
+            call("issue",amount=1000)
+        self.assertEqual(denied.exception.status_code,403)
+        actor.role=UserRole.OWNER
+        self.db.commit()
         self.assertEqual(call("import",csv=csv)["members"][0]["stamps"], 6)
         with self.assertRaises(HTTPException):
             call("import",csv=csv)
@@ -113,17 +118,60 @@ class Pager(unittest.TestCase):
         self.assertEqual(call("claim",label=token)["members"][0]["credit"],10750)
         with self.assertRaises(HTTPException):
             call("claim",label=token)
-        call("credit",amount=10750)
+        from modules.loyalty.club import member_page, Guest
+        from modules.loyalty.services import owner_hash
+        device=secrets.token_hex(24)
+        card.owner_hash=owner_hash(self.store.id,device)
+        self.db.commit()
         with self.assertRaises(HTTPException):
-            call("credit",amount=1)
+            call("credit",amount=10750)
+        approval=member_page(self.store.id,Guest(device=device,approve=500),self.db)["approval"]
+        with self.assertRaises(HTTPException):
+            call("credit",amount=501,approval=approval)
+        with self.assertRaises(HTTPException):
+            call("credit",amount=500,approval="999999" if approval!="999999" else "111111")
+        self.assertEqual(call("credit",amount=500,approval=approval)["members"][0]["credit"],10250)
+        with self.assertRaises(HTTPException):
+            call("credit",amount=500,approval=approval)
         key = call("comp", label="Tea")["members"][0]["perks"][0]["id"]
         call("use",label=key)
         with self.assertRaises(HTTPException):
             call("use",label=key)
         self.assertEqual(call("campaign",kind="all",label="Hello")["inbox"],[])
 
+    def test_two_counters_share_one_approval(self):
+        from modules.loyalty.club import Action, Guest, club, member_page, person, book
+        from modules.loyalty.services import owner_hash
+        from database.schema import LoyaltyCard, OpeningStamps, LoyaltyEntry
+        self.store.plan = "custom"
+        sid = self.store.id
+        device = secrets.token_hex(24)
+        card = LoyaltyCard(store_id=sid,code="DEMO0001",owner_hash=owner_hash(sid,device))
+        actor = User(name="Counter",store_id=sid,phone=secrets.token_hex(8),
+                     role=UserRole.MANAGER,password_hash="unused")
+        self.db.add_all([actor,card])
+        self.db.flush()
+        self.db.add(OpeningStamps(card_id=card.id,amount=0))
+        row,state=book(self.db,sid,True)
+        person(state,card.code)["credit"]=2000
+        row.data=state
+        self.db.commit()
+        approval = member_page(sid,Guest(device=device,approve=500),self.db)["approval"]
+        aid, code = actor.id, card.code
+        def spend(i):
+            with self.factory() as db:
+                try:
+                    club(sid,aid,Action(id=str(i),action="credit",code=code,amount=500,approval=approval),db)
+                    return 200
+                except HTTPException as exc:
+                    return exc.status_code
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            self.assertEqual(sorted(pool.map(spend,[1,2])),[200,409])
+        self.assertEqual(member_page(sid,Guest(device=device),self.db)["credit"],1500)
+        self.assertEqual(len(self.db.scalars(select(LoyaltyEntry).where(LoyaltyEntry.store_id==sid)).all()),1)
+
     def test_mobile_loyalty_and_inbox(self):
-        self.enterContext(patch("modules.loyalty.services.mark_card"))
+        self.enterContext(patch("modules.loyalty.club.providers.vapid_public_key",return_value="test"))
         from modules.loyalty.club import book, guest, Guest, tick
         from modules.loyalty.services import LoyaltyService
         from database.schema import LoyaltyProgram, MobileOrder
@@ -149,12 +197,39 @@ class Pager(unittest.TestCase):
             return guest(token, Guest(device=device,**kwargs), self.db)
         result = inbox()
         self.assertEqual((result["points"],result["credit"],result["messages"]), (150,750,[]))
-        self.assertEqual(inbox(consent=True)["messages"],["Hello"])
+        subscription=dict(provider="web_push",endpoint="https://fcm.googleapis.com/fcm/send/test",
+                          p256dh="x"*90,auth="x"*22)
+        with self.assertRaises(HTTPException):
+            inbox(subscription=subscription)
+        self.db.rollback()
+        self.assertEqual(inbox(consent=True,subscription=subscription)["messages"],["Hello"])
         with patch("modules.loyalty.club.SessionLocal",self.factory):
             tick()
             tick()
         self.assertEqual(len(inbox(open=True)["perks"]),1)
+        from modules.loyalty.delivery import dispatch
+        from modules.wallet.services import WalletService, serial_for
+        from database.schema import LoyaltyJob
+        from modules.notifications.providers import PushResult
+        self.send_web.return_value=PushResult(False)
+        dispatch(self.factory)
+        queued=self.db.scalar(select(LoyaltyJob).where(LoyaltyJob.store_id==sid,LoyaltyJob.channel=="web"))
+        self.assertEqual((queued.attempts,queued.status),(1,"queued"))
+        queued.due=datetime.now(timezone.utc)-timedelta(seconds=1)
+        self.db.commit()
+        self.send_web.return_value=PushResult(True)
+        dispatch(self.factory)
+        self.db.refresh(queued)
+        self.assertEqual(queued.status,"accepted")
+        self.assertEqual(self.send_web.call_args.args[-1]["url"],f"/club/{sid}")
+        serial=serial_for(sid,result["code"])
+        wallet=WalletService(self.db).card(serial)
+        self.assertEqual((wallet["points"],wallet["credit"],wallet["perks"]), (150,750,1))
+        self.assertGreater(wallet["changed_at"],0)
+        with self.assertRaises(HTTPException):
+            loyalty.restore(o,secrets.token_hex(24),result["code"])
         self.assertEqual(inbox(consent=False)["messages"],[])
+        self.assertFalse(inbox()["push"])
 
     def due(self, order):
         order.retry_due_at = datetime.now(timezone.utc) - timedelta(seconds=1)

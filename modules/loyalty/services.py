@@ -27,7 +27,7 @@ from database.schema import (
 )
 
 from modules.billing import plans
-from database.schema import OpeningStamps
+from database.schema import LoyaltyBook, OpeningStamps
 from modules.wallet.services import mark_card, mark_store
 from .schemas import (
     CardLookup,
@@ -146,9 +146,17 @@ class LoyaltyService:
         return self.db.scalar(select(LoyaltyIdentity).where(LoyaltyIdentity.card_id == card_id))
 
     def _state(self, card: LoyaltyCard, program: LoyaltyProgram, this_order: str = "none") -> CardState:
-        stamps, pending, redeemed, _ = self._counts(card.id)
+        stamps, pending, redeemed, total = self._counts(card.id)
+        book = self.db.get(LoyaltyBook, card.store_id)
+        state = book.data if book else {}
+        member = state.get("people", {}).get(card.code, {})
+        cfg = state.get("config", {})
+        opening = self.db.get(OpeningStamps, card.id)
+        visits = total - (opening.amount if opening else 0)
         ident = self._identity(card.id)
         return CardState(
+            points=member.get("points", 0), credit=member.get("credit", 0), perks=len(member.get("perks", [])),
+            tier=2 if visits >= cfg.get("gold", 10) else int(visits >= cfg.get("silver", 5)),
             phone_saved=ident is not None,
             phone_hint=f"{ident.phone[:3]} ••• {ident.phone[-3:]}" if ident else "",
             enabled=True,
@@ -301,43 +309,8 @@ class LoyaltyService:
             raise
 
     def restore(self, order: Order, device: str, raw_code: str) -> CardState:
-        """Give the card with this code to this phone. If the phone already started a new card,
-        its stamps and rewards move onto the restored one, so nothing is lost either way."""
-        program = self.program(order.store_id)
-        # The plan decides whether guests get a card; the saved program stays as it is.
-        if program is None or not program.enabled or not plans.has(self.db, order.store_id, "loyalty"):
-            return CardState(enabled=False)
-        try:
-            code = normalize_code(raw_code)
-            wanted = self.db.scalar(
-                select(LoyaltyCard).where(LoyaltyCard.store_id == order.store_id, LoyaltyCard.code == code).with_for_update()
-            )
-            if wanted is None:
-                raise HTTPException(status_code=404, detail="No card with that code")
-            mine = owner_hash(order.store_id, device)
-            current = self.db.scalar(
-                select(LoyaltyCard).where(LoyaltyCard.store_id == order.store_id, LoyaltyCard.owner_hash == mine)
-            )
-            if current is not None and current.id != wanted.id:
-                self.db.execute(update(LoyaltyStamp).where(LoyaltyStamp.card_id == current.id).values(card_id=wanted.id))
-                self.db.execute(
-                    update(LoyaltyRedemption).where(LoyaltyRedemption.card_id == current.id).values(card_id=wanted.id)
-                )
-                from .club import merge
-                merge(self.db, current, wanted)
-                self.db.delete(current)
-                self.db.flush()
-            wanted.owner_hash = mine
-            mark_card(self.db, wanted)
-            stamp = self.db.scalar(select(LoyaltyStamp).where(LoyaltyStamp.order_id == order.id))
-            this_order = "none"
-            if stamp is not None and stamp.card_id == wanted.id:
-                this_order = "stamped" if stamp.confirmed_at else "pending"
-            self.db.commit()
-            return self._state(wanted, program, this_order)
-        except Exception:
-            self.db.rollback()
-            raise
+        # A printed QR is public. Recovery requires the existing phone + PIN flow.
+        raise HTTPException(status_code=410, detail="Use phone and PIN")
 
     def confirm_order(self, order_id: uuid.UUID) -> None:
         """Called inside the transaction that marks an order collected: its stamp now counts."""

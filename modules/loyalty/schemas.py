@@ -39,6 +39,10 @@ class RestoreBody(DeviceBody):
 
 
 class CardState(BaseModel):
+    points: int = 0
+    credit: int = 0
+    tier: int = 0
+    perks: int = 0
     enabled: bool
     # Where the customer's card stands. All zero when the program is off.
     goal: int = 0

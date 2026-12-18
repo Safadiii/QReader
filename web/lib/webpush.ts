@@ -37,13 +37,13 @@ export async function currentPushState(): Promise<PushState> {
 }
 
 /** Ask permission, subscribe, and tell the backend. Must run from a tap. */
-export async function enablePush(token: string): Promise<PushState> {
-  if (!pushSupported()) return "unsupported";
+export async function subscribeDevice() {
+  if (!pushSupported()) return "unsupported" as const;
   const permission = await Notification.requestPermission();
-  if (permission !== "granted") return permission === "denied" ? "denied" : "off";
+  if (permission !== "granted") return permission === "denied" ? "denied" as const : "off" as const;
 
   const config = await fetch("/api/push/config", { cache: "no-store" }).then((r) => r.json());
-  if (!config.vapid_public_key) return "unsupported";
+  if (!config.vapid_public_key) return "unsupported" as const;
 
   const reg = await registration();
   const sub =
@@ -53,7 +53,12 @@ export async function enablePush(token: string): Promise<PushState> {
       applicationServerKey: keyToBytes(config.vapid_public_key),
     }));
 
-  const json = sub.toJSON();
+  return sub.toJSON();
+}
+
+export async function enablePush(token: string): Promise<PushState> {
+  const json = await subscribeDevice();
+  if(typeof json==="string")return json;
   const res = await fetch(`/api/track/${encodeURIComponent(token)}/subscribe`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },

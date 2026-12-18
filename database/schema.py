@@ -594,6 +594,27 @@ class LoyaltyProgram(Base):
     )
 
 
+class LoyaltyEntry(Base):
+    __tablename__ = "loyalty_entries"
+    __table_args__ = (UniqueConstraint("store_id", "reference"), Index("ix_loyalty_history","store_id","id"))
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    store_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("stores.id", ondelete="CASCADE"))
+    reference: Mapped[str | None] = mapped_column(Text)
+    detail: Mapped[dict] = mapped_column(JSONB)
+
+
+class LoyaltyJob(Base):
+    __tablename__ = "loyalty_jobs"
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()"))
+    store_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("stores.id", ondelete="CASCADE"))
+    code: Mapped[str] = mapped_column(String(8))
+    channel: Mapped[str] = mapped_column(String(12))
+    payload: Mapped[dict] = mapped_column(JSONB, default=dict)
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    status: Mapped[str] = mapped_column(String(12), default="queued")
+    due: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=text("NOW()"), index=True)
+
+
 class LoyaltyBook(Base):
     __tablename__ = "loyalty_books"
     store_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("stores.id"), primary_key=True)
