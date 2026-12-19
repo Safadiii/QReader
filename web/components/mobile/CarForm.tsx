@@ -1,5 +1,7 @@
 "use client";
 
+import { useRouter } from "next/navigation";
+
 import { useState } from "react";
 import "./carform.css";
 import { CarDetails } from "./CarDetails";
@@ -23,7 +25,8 @@ const L = {
   menu: "Menüye bak · See the menu",
 };
 
-export function CarForm({ token, store, available, menuHref }: { token: string; store: string; available: boolean; menuHref: string | null }) {
+export function CarForm({ token, store, available, menuHref, verifyPhone }: { verifyPhone?: boolean; token: string; store: string; available: boolean; menuHref: string | null }) {
+  const router = useRouter();
   const [has, setHas] = useState(false);
   const [num, setNum] = useState("");
   const [what, setWhat] = useState("");
@@ -62,7 +65,7 @@ export function CarForm({ token, store, available, menuHref }: { token: string; 
         return;
       }
       if (!res.ok) throw new Error(typeof body.detail === "string" ? body.detail : L.fail);
-      window.location.href = `/track/${encodeURIComponent(body.token)}`;
+      router.push(`/track/${encodeURIComponent(body.token)}`);
     } catch (e) {
       setError(e instanceof Error ? e.message : L.fail);
       setBusy(false);
@@ -79,6 +82,9 @@ export function CarForm({ token, store, available, menuHref }: { token: string; 
 
       {!available ? (
         <p className="cf-closed">{L.closed}</p>
+      ) : verifyPhone ? (
+        menuHref ? <a className="cf-menu" href={menuHref+"?mode=car"}>{L.menu}</a>
+        : <p className="cf-closed">{L.closed}</p>
       ) : (
         <>
           <label className="cf-have">
@@ -125,7 +131,7 @@ export function CarForm({ token, store, available, menuHref }: { token: string; 
           {error && <p className="cf-error" role="alert">{error}</p>}
           {choices && (
             <div className="cf-choose" role="group" aria-label="Branch">
-              <p>Bu numara birden fazla şubede var. Hangi şubedesiniz? · That number is in more than one branch. Which are you at?</p>
+              <p>Hangi şubedesiniz? · Which branch are you at?</p>
               {choices.map((b) => (
                 <button key={b.id} type="button" disabled={busy} onClick={() => void send(b.id)}>
                   {b.name}

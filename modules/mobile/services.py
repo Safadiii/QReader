@@ -10,7 +10,9 @@ from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 
 from database.schema import (
+    Branch,
     MenuItem,
+    MenuVisit,
     MenuPhoto,
     MobileOrder,
     OrderItem,
@@ -25,6 +27,7 @@ from database.schema import (
 from modules.billing import plans
 from .extras import ExtraService
 from .schemas import (
+    Catalog, BranchChoice,
     Extras,
     PLATE,
     DeliveryBody,
@@ -86,6 +89,8 @@ class MobileService:
         return self.get_settings(store_id)
 
     def _open_now(self, store_id: UUID, s: MobileSettingsResponse) -> bool:
+        if s.paused_until and s.paused_until > datetime.now(ZoneInfo("UTC")):
+            return False
         if s.hours_mode == "always":
             return True
         store = self.db.get(Store, store_id)
@@ -167,7 +172,7 @@ class MobileService:
         lines: dict = {}
         if ids:
             for it in self.db.scalars(select(OrderItem).where(OrderItem.order_id.in_(ids))):
-                lines.setdefault(it.order_id, []).append(LineOut(name=it.name, qty=it.qty))
+                lines.setdefault(it.order_id, []).append(LineOut(name=it.name + (" — " + it.customization if it.customization else ""), qty=it.qty))
         out = []
         for r in rows:
             m = mobile.get(r.order_id)
@@ -203,11 +208,22 @@ class MobileService:
         with_photo = set(self.db.scalars(select(MenuPhoto.item_id).where(MenuPhoto.store_id == store_id)))
         return [
             MenuItemBody(
-                id=r.id, category=r.category, name=r.name, description=r.description,
+                id=r.id, catalog=r.catalog, category=r.category, name=r.name, description=r.description,
                 price_cents=r.price_cents, available=r.available, has_photo=r.id in with_photo,
             )
             for r in rows
         ]
+
+    def visit(self, sid, visitor):
+        from sqlalchemy.dialects.postgresql import insert
+        settings = self.db.get(MenuSettings, sid)
+        if not settings or not settings.enabled:
+            raise HTTPException(404, "Menu unavailable")
+        today = datetime.now(ZoneInfo(self.db.get(Store, sid).timezone)).date()
+        self.db.execute(delete(MenuVisit).where(MenuVisit.store_id == sid, MenuVisit.day < today))
+        self.db.execute(insert(MenuVisit).values(
+            store_id=sid, day=today, visitor=visitor).on_conflict_do_nothing())
+        self.db.commit()
 
     def get_menu(self, store_id: UUID) -> MenuResponse:
         s = self.db.get(MenuSettings, store_id)
@@ -225,6 +241,12 @@ class MobileService:
             s = MenuSettings(store_id=store_id)
             self.db.add(s)
         s.enabled, s.currency, s.note = body.enabled, body.currency.strip() or "₺", body.note.strip()
+        # A dashboard tab opened before this release must not silently erase options.
+        missing = [i.id for i in body.items if i.id and "catalog" not in i.model_fields_set]
+        if missing and any(Catalog.model_validate(r.catalog) != Catalog()
+                           for r in self.db.scalars(select(MenuItem).where(
+                               MenuItem.store_id == store_id, MenuItem.id.in_(missing)))):
+            raise HTTPException(409, "Refresh the dashboard to edit this menu")
         # The list is saved as sent: same order, same ids where the row already existed.
         self.db.execute(delete(MenuItem).where(MenuItem.store_id == store_id))
         for position, it in enumerate(body.items):
@@ -236,7 +258,7 @@ class MobileService:
                     name=" ".join(it.name.split()),
                     description=" ".join(it.description.split()),
                     price_cents=it.price_cents,
-                    available=it.available,
+                    available=it.available, catalog=it.catalog.model_dump(mode="json"),
                     position=position,
                 )
             )
@@ -313,6 +335,8 @@ class MobileService:
             extras.codes = extra.has_codes(store_id)
             extras.manual_accept = s.accept_mode == "manual"
         return PublicMenu(
+            paused_until=s.paused_until if s.paused_until and s.paused_until > datetime.now(ZoneInfo("UTC")) else None,
+            branches=[BranchChoice(id=b.id, name=b.name) for b in self.branches(store_id)] if on else [],
             extras=extras,
             ordering=Ordering(
                 available=on and (s.collect_enabled or s.car_enabled or s.table_enabled),
@@ -329,25 +353,34 @@ class MobileService:
 
     # --- ordering from the menu -----------------------------------------------------------------
 
-    def _new_phone_order(self, store: Store) -> Order:
+    def branches(self, sid):
+        return self.db.scalars(select(Branch).where(
+            Branch.store_id == sid, Branch.is_active.is_(True)
+        ).order_by(Branch.name)).all()
+
+    def branch_for(self, sid, requested):
+        active = self.branches(sid)
+        if requested is None and len(active) == 1:
+            return active[0].id
+        if requested is None and not active and not self.db.scalar(select(Branch.id).where(Branch.store_id == sid)):
+            return None
+        if requested not in {b.id for b in active}:
+            raise HTTPException(422, "Choose an active branch")
+        return requested
+
+    def _new_phone_order(self, store: Store, branch_id=None) -> Order:
         from modules.orders.schemas import OrderCreate
         from modules.orders.services import OrderService
 
+        branch_id = self.branch_for(store.id, branch_id)
+        self.db.scalar(select(Store.id).where(Store.id == store.id).with_for_update())
         today = datetime.now(ZoneInfo(store.timezone)).date()
-        for _ in range(4):
-            top = self.db.scalar(
-                select(func.max(Order.order_number)).where(
-                    Order.store_id == store.id, Order.order_date == today
-                )
-            ) or 0
-            # Phone orders count up from 1001, so they never clash with numbers the till types.
-            number = max(top, 1000) + 1
-            try:
-                return OrderService(self.db).create_order(OrderCreate(store_id=store.id, order_number=number))
-            except HTTPException as err:
-                if err.status_code != 409:
-                    raise
-        raise HTTPException(status_code=409, detail="Busy right now, try again")
+        top = self.db.scalar(select(func.max(Order.order_number)).where(
+            Order.store_id == store.id, Order.order_date == today
+        )) or 0
+        return OrderService(self.db).create_order(OrderCreate(
+            store_id=store.id, branch_id=branch_id, order_number=max(top, 1000) + 1
+        ), commit=False)
 
     def car_page(self, store_id: UUID) -> CarPage:
         store = self.db.get(Store, store_id)
@@ -356,6 +389,7 @@ class MobileService:
         s = self.get_settings(store_id)
         menu = self.db.get(MenuSettings, store_id)
         return CarPage(
+            verify_phone=s.verify_phone,
             store_name=store.name,
             available=s.enabled and s.car_enabled and self._open_now(store_id, s) and plans.has(self.db, store_id, "mobile_orders"),
             menu_url_enabled=bool(menu and menu.enabled),
@@ -371,6 +405,9 @@ class MobileService:
             raise HTTPException(status_code=404, detail="Not found")
         if not self.car_page(store_id).available:
             raise HTTPException(status_code=409, detail="The café isn't serving to cars right now")
+        settings = self.get_settings(store_id)
+        if settings.verify_phone:
+            raise HTTPException(409, "Please use the menu to confirm your phone number")
         what = " ".join(body.what.split())
         plate, note, _, color, model = self._clean(
             type("B", (), {"mode": "car", "car_plate": body.car_plate, "car_note": body.car_note,
@@ -402,11 +439,17 @@ class MobileService:
         else:
             if not what:
                 raise HTTPException(status_code=422, detail="Tell us what you'd like")
-            order = self._new_phone_order(store)
+            branches = self.branches(store_id)
+            if not body.branch_id and len(branches) > 1:
+                raise HTTPException(409, {"code": "which_branch", "branches": [
+                    {"id": str(b.id), "name": b.name} for b in branches]})
+            order = self._new_phone_order(store, body.branch_id)
 
         m = self.db.get(MobileOrder, order.id)
         if m is None:
             m = MobileOrder(order_id=order.id, store_id=store_id, customer_name="", note="", total_cents=0)
+            if body.order_number is None and settings.accept_mode == "manual":
+                m.accept_state = "awaiting"
             self.db.add(m)
         if what:
             m.note = what
@@ -427,23 +470,49 @@ class MobileService:
             total_cents=m.total_cents,
         )
 
+    def _cart(self, sid, lines, lock=False):
+        ids = {line.item_id for line in lines}
+        query = select(MenuItem).where(MenuItem.store_id == sid, MenuItem.id.in_(ids))
+        if lock:
+            query = query.with_for_update(read=True).execution_options(populate_existing=True)
+        items = {i.id: i for i in self.db.scalars(query)}
+        result, counts = [], {}
+        for line in lines:
+            item = items.get(line.item_id)
+            if not item or not item.available:
+                raise HTTPException(409, "An item is no longer available")
+            counts[item.id] = counts.get(item.id, 0) + line.qty
+            if counts[item.id] > 20:
+                raise HTTPException(422, "Too many of one item")
+            selected = set(line.choices)
+            if len(selected) != len(line.choices):
+                raise HTTPException(422, "Duplicate option")
+            unit, labels = item.price_cents, []
+            for group in Catalog.model_validate(item.catalog).groups:
+                picks = [c for c in group.choices if c.id in selected]
+                if (group.required and not picks) or (not group.multiple and len(picks) > 1):
+                    raise HTTPException(422, f"Check your selection for {group.name}")
+                for c in picks:
+                    if not c.available:
+                        raise HTTPException(409, f"{c.name} is sold out")
+                    selected.remove(c.id)
+                    unit += c.cents
+                if picks:
+                    labels.append(group.name + ": " + ", ".join(c.name for c in picks))
+            if selected:
+                raise HTTPException(409, "Menu options changed. Refresh the menu.")
+            result.append(OrderItem(name=item.name, qty=line.qty, unit_cents=unit,
+                                    customization=" · ".join(labels)))
+        if sum(i.qty * i.unit_cents for i in result) > 1000000000:
+            raise HTTPException(422, "Cart total too high")
+        return result
+
     def quote(self, store_id: UUID, body) -> "QuoteOut":
-        """The numbers for a cart, so the guest sees the discount and total before they send it."""
         if not plans.has(self.db, store_id, "mobile_orders"):
-            raise HTTPException(status_code=403, detail="Ordering from the phone is off")
-        wanted: dict[UUID, int] = {}
-        for line in body.lines:
-            wanted[line.item_id] = wanted.get(line.item_id, 0) + line.qty
-        items = {
-            i.id: i
-            for i in self.db.scalars(
-                select(MenuItem).where(MenuItem.store_id == store_id, MenuItem.id.in_(list(wanted)))
-            )
-        }
-        if any(i not in items or not items[i].available for i in wanted):
-            raise HTTPException(status_code=409, detail="An item on your order is no longer available")
+            raise HTTPException(403, "Ordering from the phone is off")
         return ExtraService(self.db).price(
-            store_id, items, wanted, body.discount_code, body.tip_cents, self.get_settings(store_id).tips_enabled
+            store_id, self._cart(store_id, body.lines), body.discount_code, body.tip_cents,
+            self.get_settings(store_id).tips_enabled
         )
 
     def place_order(self, store_id: UUID, body: PlaceOrder) -> PlacedOrder:
@@ -461,23 +530,7 @@ class MobileService:
         if not public.ordering.available or not getattr(public.ordering, body.mode):
             raise HTTPException(status_code=409, detail="The café isn't taking phone orders right now")
 
-        # Price and name come from the menu, never from the phone.
-        wanted: dict[UUID, int] = {}
-        for line in body.lines:
-            wanted[line.item_id] = wanted.get(line.item_id, 0) + line.qty
-        items = {
-            i.id: i
-            for i in self.db.scalars(
-                select(MenuItem).where(MenuItem.store_id == store_id, MenuItem.id.in_(list(wanted)))
-            )
-        }
-        for item_id, qty in wanted.items():
-            it = items.get(item_id)
-            if it is None or not it.available:
-                raise HTTPException(status_code=409, detail="An item on your order is no longer available")
-            if qty > 20:
-                raise HTTPException(status_code=422, detail="Too many of one item")
-
+        lines = self._cart(store_id, body.lines, lock=True)
         plate, note, label, color, model = self._clean(body)
 
         settings = self.get_settings(store_id)
@@ -486,11 +539,14 @@ class MobileService:
         due = extra.pickup(store, settings, body.pickup_time)
         # Counts the discount code's use too, so it is checked and spent in one step.
         quote = extra.price(
-            store_id, items, wanted, body.discount_code, body.tip_cents, settings.tips_enabled, redeem=True
+            store_id, lines, body.discount_code, body.tip_cents, settings.tips_enabled, redeem=True
         )
+        if body.expected_total is not None and body.expected_total != quote.total_cents:
+            self.db.rollback()
+            raise HTTPException(409, "Price changed. Refresh your menu before ordering.")
         awaiting = settings.accept_mode == "manual"
 
-        order = self._new_phone_order(store)
+        order = self._new_phone_order(store, body.branch_id)
 
         self.db.add(
             MobileOrder(
@@ -503,9 +559,9 @@ class MobileService:
                 phone=phone, phone_verified=verified,
             )
         )
-        for item_id, qty in wanted.items():
-            it = items[item_id]
-            self.db.add(OrderItem(order_id=order.id, name=it.name, qty=qty, unit_cents=it.price_cents))
+        for line in lines:
+            line.order_id = order.id
+            self.db.add(line)
         self.db.add(
             OrderDelivery(
                 order_id=order.id, store_id=store_id, mode=body.mode,
@@ -513,7 +569,7 @@ class MobileService:
                 car_color=color, car_model=model,
             )
         )
-        self.db.commit()
+        self.db.flush()
         qr = QRService(self.db).create_or_get(order.id)
         return PlacedOrder(
             token=qr.tracking_url.rstrip("/").split("/")[-1], order_number=order.order_number,

@@ -780,6 +780,7 @@ Index("idx_loyalty_redemptions_card", LoyaltyRedemption.card_id, LoyaltyRedempti
 class MobileOrderSettings(Base):
     """How customers may get an order that was placed from their phone. One row per store."""
     __tablename__ = "mobile_order_settings"
+    paused_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     store_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("stores.id"), primary_key=True
@@ -836,6 +837,13 @@ class OrderDelivery(Base):
     __table_args__ = (Index("ix_order_deliveries_store", "store_id"),)
 
 
+class MenuVisit(Base):
+    __tablename__ = "menu_visits"
+    store_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("stores.id", ondelete="CASCADE"), primary_key=True)
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    visitor: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
+
+
 class MenuSettings(Base):
     __tablename__ = "menu_settings"
 
@@ -849,6 +857,7 @@ class MenuSettings(Base):
 
 class MenuItem(Base):
     __tablename__ = "menu_items"
+    catalog: Mapped[dict] = mapped_column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
     __table_args__ = (
         CheckConstraint("price_cents >= 0", name="ck_menu_price"),
         Index("ix_menu_items_store", "store_id", "position"),
@@ -951,6 +960,8 @@ class OrderRefund(Base):
 class WaiterCall(Base):
     """A guest at a table asked for a waiter. Open until staff mark it done."""
     __tablename__ = "waiter_calls"
+    bill: Mapped[bool] = mapped_column(Boolean, server_default=text("FALSE"))
+    branch_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("branches.id", ondelete="SET NULL"))
     __table_args__ = (Index("ix_waiter_open", "store_id", "resolved_at"),)
 
     id: Mapped[uuid.UUID] = mapped_column(
@@ -994,6 +1005,7 @@ class PhoneCode(Base):
 
 class OrderItem(Base):
     __tablename__ = "order_items"
+    customization: Mapped[str] = mapped_column(String, nullable=False, server_default=text("''"))
     __table_args__ = (CheckConstraint("qty BETWEEN 1 AND 20", name="ck_order_items_qty"),)
 
     id: Mapped[uuid.UUID] = mapped_column(

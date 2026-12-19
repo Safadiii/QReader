@@ -341,5 +341,130 @@ class Ordering(unittest.TestCase):
         self.assertEqual((e.tips, e.slots, e.waiter, e.manual_accept), ([], [], False, False))
 
 
+
+    def test_custom_drinks_quote_order_and_kitchen(self):
+        from uuid import uuid4
+        from modules.mobile.schemas import Catalog, Quote
+        small, large, oat, shot, vanilla = [uuid4() for _ in range(5)]
+        def opt(key, name, cents, available=True):
+            return dict(id=key, name=name, cents=cents, available=available)
+        menu = self.svc.get_menu(self.store.id)
+        latte = menu.items[0]
+        latte.price_cents = 15000
+        latte.catalog = Catalog(en=dict(name="Iced latte"), allergens="Süt", groups=[
+            dict(name="Boy", required=True, choices=[opt(small,"S",0), opt(large,"L",2500)]),
+            dict(name="Ekstra", multiple=True, choices=[
+                opt(oat,"Yulaf",3000), opt(shot,"Shot",2000), opt(vanilla,"Vanilya",1000,False)]),
+        ])
+        self.svc.save_menu(self.store.id, menu)
+        self.assertEqual(self.svc.public_menu(self.store.id).items[0].catalog.en.name, "Iced latte")
+        def drink(*choices):
+            return dict(item_id=latte.id, qty=1, choices=choices)
+        for choices, status in [((),422), ((small,large),422), ((large,large),422),
+                                ((large,vanilla),409), ((large,uuid4()),409)]:
+            self.fail(status, lines=[drink(*choices)])
+        lines = [drink(large,oat,shot),drink(small)]
+        self.assertEqual(self.svc.quote(self.store.id,Quote(lines=lines)).total_cents,37500)
+        self.fail(409, lines=lines, expected_total=37000)
+        self.assertEqual(self.order(lines=lines,expected_total=37500).total_cents,37500)
+        names = [i.name for i in self.svc.deliveries(self.store.id).items[0].lines]
+        self.assertEqual(len(names),2)
+        self.assertTrue(any("Yulaf" in name and "Shot" in name for name in names))
+
+    def test_branch_and_waiter_routing(self):
+        from database.schema import Branch, Order
+        from uuid import uuid4
+        sid = self.store.id
+        a,b = [Branch(store_id=sid,name=n,token=secrets.token_hex(12)) for n in ("A","B")]
+        self.db.add_all([a,b])
+        self.db.commit()
+        self.fail(422)
+        self.fail(422, branch_id=uuid4())
+        self.order(branch_id=b.id)
+        self.assertEqual(self.db.get(Order,self.oid()).branch_id,b.id)
+        self.settings(waiter_enabled=True)
+        for branch in [a,b]:
+            self.assertFalse(self.extra.call_waiter(sid,"4",branch_id=branch.id).already)
+        self.assertEqual({c.branch_id for c in self.extra.open_calls(sid).items},{a.id,b.id})
+        b.is_active = False
+        self.db.commit()
+        self.fail(422,branch_id=b.id)
+        self.order()
+        self.assertEqual(self.db.get(Order,self.oid()).branch_id,a.id)
+
+    def test_decline_restores_last_discount_use(self):
+        from modules.orders.services import OrderService
+        self.settings(accept_mode="manual")
+        self.code(max_uses=1)
+        self.order(discount_code="SAVE10")
+        order = self.extra.prepare_decline(self.store.id,self.oid(),"Sold out")
+        OrderService(self.db).update_status(order.id,OrderStatus.CANCELLED,self.store.id)
+        self.assertEqual(self.order(discount_code="SAVE10").discount_cents,1000)
+
+    def test_refund_uses_original_rates_and_refreshes_wallet(self):
+        from types import SimpleNamespace
+        from modules.loyalty import club
+        from modules.mobile.schemas import RefundBody
+        sid = self.store.id
+        self.order()
+        oid = self.oid()
+        row,s = club.book(self.db,sid,True)
+        s["config"].update(rate=2,cashback=5)
+        club.save(self.db,row,s)
+        club.earn(self.db,SimpleNamespace(store_id=sid,code="TEST1234"),oid)
+        row,s = club.book(self.db,sid)
+        s["config"].update(rate=0,cashback=0)
+        club.save(self.db,row,s)
+        self.db.commit()
+        for body,expected in [(RefundBody(amount_cents=2500),(150,375)),(RefundBody(full=True),(0,0))]:
+            self.extra.refund(sid,oid,self.manager.id,body)
+            _,state = club.book(self.db,sid)
+            p = state["people"]["TEST1234"]
+            self.assertEqual((p["points"],p["credit"]),expected)
+
+    def test_failed_checkout_does_not_consume_code_or_create_order(self):
+        self.code(max_uses=1)
+        with patch("modules.qr.services.QRService.create_or_get", side_effect=RuntimeError):
+            with self.assertRaises(RuntimeError):
+                self.order(discount_code="SAVE10")
+        self.db.rollback()
+        self.assertIsNone(self.oid())
+        self.assertEqual(self.order(discount_code="SAVE10").discount_cents,1000)
+
+
+    def test_rush_pause_keeps_catalog_and_resumes(self):
+        self.settings(paused_until=datetime.now(timezone.utc)+timedelta(minutes=15))
+        self.assertTrue(self.svc.public_menu(self.store.id).items)
+        self.fail(409)
+        self.settings(paused_until=datetime.now(timezone.utc)-timedelta(minutes=1))
+        self.assertEqual(self.order().total_cents,10000)
+
+    def test_daily_visits_and_bill_requests(self):
+        from uuid import uuid4
+        from modules.mobile.routes import get_menu
+        sid, visitor = self.store.id, uuid4()
+        for key in [visitor,visitor,uuid4()]:
+            self.svc.visit(sid,key)
+        self.assertEqual(get_menu(sid,self.manager.id,self.db).visitors_today,2)
+        self.settings(waiter_enabled=True)
+        self.extra.call_waiter(sid,"2")
+        self.assertFalse(self.extra.call_waiter(sid,"2",bill=True).already)
+        self.assertTrue(self.extra.call_waiter(sid,"2",bill=True).already)
+        self.assertEqual({c.bill for c in self.extra.open_calls(sid).items},{True,False})
+
+    def test_no_yesterday_slots_when_lead_time_crosses_midnight(self):
+        self.settings(schedule_enabled=True)
+        settings = self.svc.get_settings(self.store.id)
+        with patch("modules.mobile.extras.datetime") as clock:
+            clock.now.return_value = datetime(2026,12,19,23,55,tzinfo=ZoneInfo("Europe/Istanbul"))
+            self.assertEqual(self.extra.slots(self.store,settings),[])
+
+    def test_free_text_car_order_requires_manual_acceptance(self):
+        from modules.mobile.schemas import CarOrder
+        self.settings(car_enabled=True,accept_mode="manual")
+        self.svc.car_order(self.store.id,CarOrder(car_plate="34 ABC 123",what="Latte"))
+        self.assertEqual(self.db.get(MobileOrder,self.oid()).accept_state,"awaiting")
+
+
 if __name__ == "__main__":
     unittest.main()

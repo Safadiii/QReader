@@ -208,10 +208,10 @@ const en: HomeCopy = {
     car: {
       top: "QR Car",
       h3: ["Order from", "the car."],
-      sub: "Park, scan the QR on the sign, order and pay from the seat. We bring it to the window.",
+      sub: "Park, scan the QR on the sign, and order from your seat. Pay the café in person.",
       items: [
         { l: "Scan the QR on the parking sign", v: "from the seat" },
-        { l: "Order, add the plate, pay", v: "1 min" },
+        { l: "Order and add your plate", v: "1 min" },
         { l: "Barista walks it out", v: "ALO 07" },
       ],
       total: { l: "Times you leave the car", v: "0" },
@@ -221,10 +221,10 @@ const en: HomeCopy = {
     table: {
       top: "QR Table",
       h3: ["Order from", "the table."],
-      sub: "Every table gets its own QR. Guests open the menu, order, and pay without getting up. You bring it over.",
+      sub: "Every table gets its own QR. Guests order from their seats and pay the café in person.",
       items: [
         { l: "Scan the QR on table 12", v: "menu opens" },
-        { l: "Pick, add a note, pay", v: "in the browser" },
+        { l: "Pick, add a note, order", v: "in the browser" },
         { l: "Order lands on the bar screen", v: "live" },
       ],
       total: { l: "Trips to the counter", v: "0" },
@@ -406,10 +406,10 @@ const tr: HomeCopy = {
     car: {
       top: "QR Araba",
       h3: ["Arabadan", "sipariş ver."],
-      sub: "Park et, tabeladaki QR'ı okut, koltuğundan sipariş ver ve öde. Cama kadar getiriyoruz.",
+      sub: "Park et, tabeladaki QR'ı okut, aracından sipariş ver. Ödemeyi kafeye doğrudan yap.",
       items: [
         { l: "Otopark tabelasındaki QR'ı okut", v: "koltuktan" },
-        { l: "Sipariş ver, plakayı yaz, öde", v: "1 dk" },
+        { l: "Sipariş ver, plakayı yaz", v: "1 dk" },
         { l: "Barista arabaya getirir", v: "ALO 07" },
       ],
       total: { l: "Arabadan inme sayısı", v: "0" },
@@ -419,10 +419,10 @@ const tr: HomeCopy = {
     table: {
       top: "QR Masa",
       h3: ["Masadan", "sipariş ver."],
-      sub: "Her masanın kendi QR'ı var. Misafir menüyü açar, kalkmadan sipariş verip öder. Siz getirirsiniz.",
+      sub: "Her masanın kendi QR'ı var. Misafir menüyü açar, masadan sipariş verir. Ödeme kafede yapılır.",
       items: [
         { l: "12 numaralı masadaki QR'ı okut", v: "menü açılır" },
-        { l: "Seç, not ekle, öde", v: "tarayıcıda" },
+        { l: "Seç, not ekle, sipariş ver", v: "tarayıcıda" },
         { l: "Sipariş bar ekranına düşer", v: "canlı" },
       ],
       total: { l: "Kasaya gidiş", v: "0" },
@@ -604,10 +604,10 @@ const ar: HomeCopy = {
     car: {
       top: "QR السيارة",
       h3: ["اطلب من", "سيارتك."],
-      sub: "اركن سيارتك، وامسح رمز QR على اللوحة، واطلب وادفع من مقعدك. نوصله إلى نافذتك.",
+      sub: "اركن سيارتك، وامسح رمز QR على اللوحة، واطلب من مقعدك. الدفع مباشرة للمقهى.",
       items: [
         { l: "امسح رمز QR على لوحة الموقف", v: "من المقعد" },
-        { l: "اطلب، أضف اللوحة، ادفع", v: "دقيقة" },
+        { l: "اطلب وأضف رقم اللوحة", v: "دقيقة" },
         { l: "يوصله الباريستا إليك", v: "ALO 07" },
       ],
       total: { l: "مرات النزول من السيارة", v: "0" },
@@ -617,10 +617,10 @@ const ar: HomeCopy = {
     table: {
       top: "QR الطاولة",
       h3: ["اطلب من", "طاولتك."],
-      sub: "لكل طاولة رمز QR خاص بها. يفتح الضيف القائمة ويطلب ويدفع دون أن يقوم. وأنت تحضر الطلب إليه.",
+      sub: "لكل طاولة رمز QR خاص بها. يفتح الضيف القائمة ويطلب من مكانه. الدفع في المقهى.",
       items: [
         { l: "امسح رمز QR على الطاولة 12", v: "تفتح القائمة" },
-        { l: "اختر، أضف ملاحظة، ادفع", v: "في المتصفح" },
+        { l: "اختر، أضف ملاحظة، واطلب", v: "في المتصفح" },
         { l: "يصل الطلب إلى شاشة البار", v: "مباشرة" },
       ],
       total: { l: "مرات الذهاب إلى الكاونتر", v: "0" },

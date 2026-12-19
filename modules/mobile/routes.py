@@ -15,7 +15,7 @@ from .schemas import (
     DeliveryList,
     DeliveryState,
     MenuBody,
-    MenuResponse,
+    MenuResponse, MenuVisitBody,
     MobileSettings,
     MobileSettingsResponse,
     DeclineBody,
@@ -67,6 +67,12 @@ def choose_delivery(token: str, body: DeliveryBody, response: Response, db: Sess
     return MobileService(db).choose(order, body)
 
 
+@router.post("/stores/{store_id}/menu/visit")
+def visit_menu(store_id: UUID, body: MenuVisitBody, db: Session = Depends(get_db)):
+    MobileService(db).visit(store_id, body.visitor)
+    return {"ok": True}
+
+
 @router.get("/stores/{store_id}/menu/public", response_model=PublicMenu)
 def public_menu(store_id: UUID, db: Session = Depends(get_db)):
     return MobileService(db).public_menu(store_id)
@@ -114,7 +120,15 @@ def get_deliveries(store_id: UUID, actor_id: UUID, db: Session = Depends(get_db)
 @router.get("/stores/{store_id}/menu", response_model=MenuResponse)
 def get_menu(store_id: UUID, actor_id: UUID, db: Session = Depends(get_db)):
     require_actor(db, store_id, actor_id, UserRole.STAFF)
-    return MobileService(db).get_menu(store_id)
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    from sqlalchemy import func, select
+    from database.schema import MenuVisit, Store
+    menu = MobileService(db).get_menu(store_id)
+    today = datetime.now(ZoneInfo(db.get(Store, store_id).timezone)).date()
+    menu.visitors_today = db.scalar(select(func.count()).select_from(MenuVisit).where(
+        MenuVisit.store_id == store_id, MenuVisit.day == today))
+    return menu
 
 
 @router.put("/stores/{store_id}/menu", response_model=MenuResponse)
@@ -168,11 +182,11 @@ def phone_verify(store_id: UUID, body: PhoneVerifyBody, response: Response, db: 
 @router.post("/stores/{store_id}/waiter", response_model=WaiterAck)
 def call_waiter(store_id: UUID, body: WaiterBody, db: Session = Depends(get_db)):
     """A guest at a table (from the table's QR) asks for a waiter."""
-    return ExtraService(db).call_waiter(store_id, body.table_label)
+    return ExtraService(db).call_waiter(store_id, body.table_label, branch_id=body.branch_id, bill=body.bill)
 
 
 @router.post("/track/{token}/waiter", response_model=WaiterAck)
-def call_waiter_from_order(token: str, db: Session = Depends(get_db)):
+def call_waiter_from_order(token: str, bill: bool = False, db: Session = Depends(get_db)):
     """The same, from a table order's tracking page: the table is the one on the order."""
     from database.schema import OrderDelivery
 
@@ -182,7 +196,7 @@ def call_waiter_from_order(token: str, db: Session = Depends(get_db)):
         from fastapi import HTTPException
 
         raise HTTPException(status_code=409, detail="This order isn't for a table")
-    return ExtraService(db).call_waiter(order.store_id, row.table_label, order.id)
+    return ExtraService(db).call_waiter(order.store_id, row.table_label, order.id, order.branch_id, bill)
 
 
 @router.get("/stores/{store_id}/waiter-calls", response_model=WaiterCallList)

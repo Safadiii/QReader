@@ -4,14 +4,15 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import "./mobile.css";
 import { useLang } from "@/lib/i18n";
 
-type Item = { key: string; has_photo: boolean; id: string | null; category: string; name: string; description: string; price: string; available: boolean };
+import { CatalogEditor, type Catalog } from "./Catalog";
+type Item = { catalog?: Catalog; key: string; has_photo: boolean; id: string | null; category: string; name: string; description: string; price: string; available: boolean };
 type Form = { enabled: boolean; currency: string; note: string; items: Item[] };
 
 let counter = 0;
 const newKey = () => `k${++counter}`;
 const toPrice = (cents: number) => (cents % 100 === 0 ? String(cents / 100) : (cents / 100).toFixed(2));
 const toCents = (v: string) => Math.max(0, Math.round((parseFloat(v.replace(",", ".")) || 0) * 100));
-const snapshot = (f: Form | null) => (f ? JSON.stringify({ ...f, items: f.items.map(({ key: _k, ...rest }) => rest) }) : "");
+const snapshot = (f: Form | null) => (f ? JSON.stringify(f, (key, value) => key === "key" ? undefined : value) : "");
 
 /** Shrinks a menu photo in the browser so the upload stays small, and returns it as base64 JPEG. */
 async function photoToBase64(file: File): Promise<string> {
@@ -41,7 +42,7 @@ export function MenuPanel() {
     enabled: boolean;
     currency: string;
     note: string;
-    items: { id: string; category: string; name: string; description: string; price_cents: number; available: boolean; has_photo?: boolean }[];
+    items: { catalog?: Catalog; id: string; category: string; name: string; description: string; price_cents: number; available: boolean; has_photo?: boolean }[];
   }): Form => ({
     enabled: b.enabled,
     currency: b.currency,
@@ -49,6 +50,7 @@ export function MenuPanel() {
     items: b.items.map((i) => ({
       key: newKey(),
       has_photo: Boolean(i.has_photo),
+      catalog: i.catalog,
       id: i.id,
       category: i.category,
       name: i.name,
@@ -58,11 +60,13 @@ export function MenuPanel() {
     })),
   });
 
+  const [visits,setVisits] = useState<number|null>(null);
   const load = useCallback(async () => {
     try {
       const res = await fetch("/api/kitchen/menu", { cache: "no-store" });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(body.error ?? "Could not load.");
+      setVisits(body.visitors_today ?? null);
       const f = fromBody(body);
       setSaved(f);
       setForm(f);
@@ -86,6 +90,10 @@ export function MenuPanel() {
 
   const save = async () => {
     if (!form) return;
+    if (form.items.some(i => i.catalog?.groups?.some(g=> !g.name.trim() || g.choices.some(c=>!c.name.trim() || c.cents<0 || c.cents>1000000)))) {
+      setNote({ kind:"error", text:t("Seçenek adlarını ve fiyatlarını kontrol edin.", "Check option names and prices.") });
+      return;
+    }
     if (form.items.some((i) => !i.name.trim())) {
       setNote({ kind: "error", text: t("Her ürünün bir adı olmalı.", "Every item needs a name.") });
       return;
@@ -101,6 +109,7 @@ export function MenuPanel() {
           currency: form.currency,
           note: form.note,
           items: form.items.map((i) => ({
+            catalog: i.catalog,
             id: i.id,
             category: i.category,
             name: i.name,
@@ -239,6 +248,7 @@ export function MenuPanel() {
       <header className="ex-head">
         <div>
           <h2>{t("Dijital menü", "Digital menu")}</h2>
+          {visits!==null && <p className="fm-help">{t("Bugün menüyü açan tarayıcılar","Unique browsers today")} · {visits}</p>}
           <p className="fm-help">
             {t(
               "Menünüzü telefonda gösterin. Müşteri QR’ı okutur, fiyatlara bakar. Kâğıt menü basmaya gerek yok.",
@@ -407,6 +417,7 @@ export function MenuPanel() {
                     onChange={(e) => patch(i.key, { description: e.target.value })}
                   />
                 </div>
+                <CatalogEditor t={t} currency={form.currency} value={i.catalog} change={catalog=>patch(i.key,{catalog})} />
                 <div className="mn-actions">
                   <label className="mn-avail">
                     <input type="checkbox" checked={i.available} onChange={(e) => patch(i.key, { available: e.target.checked })} />

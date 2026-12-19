@@ -67,17 +67,29 @@ def now_utc() -> datetime:
     return datetime.now(timezone.utc)
 
 
+def release_discount(db, order):
+    # Called under the order lock only on transition into cancelled.
+    mo = db.get(MobileOrder, order.id)
+    if mo and mo.discount_code:
+        code = db.scalar(select(DiscountCode).where(
+            DiscountCode.store_id == order.store_id, DiscountCode.code == mo.discount_code,
+            DiscountCode.created_at <= order.created_at
+        ).with_for_update().execution_options(populate_existing=True))
+        if code and code.uses:
+            code.uses -= 1
+
+
 class ExtraService:
     def __init__(self, db: Session):
         self.db = db
 
     # --- prices ------------------------------------------------------------------------------
 
-    def price(self, store_id: UUID, items: dict[UUID, "MenuItem"], wanted: dict[UUID, int],
+    def price(self, store_id: UUID, lines: list[OrderItem],
               code: str | None, tip_cents: int, tips_enabled: bool, redeem: bool = False) -> QuoteOut:
         """Subtotal, discount, tip and total for a cart. With `redeem` the code's use is counted
         (the row is locked first so a code with one use left cannot be spent twice)."""
-        subtotal = sum(items[i].price_cents * q for i, q in wanted.items())
+        subtotal = sum(i.unit_cents * i.qty for i in lines)
         discount, used = 0, None
         if code and code.strip():
             row = self._code(store_id, code, lock=redeem)
@@ -101,7 +113,7 @@ class ExtraService:
             DiscountCode.store_id == store_id, DiscountCode.code == raw.strip().upper()
         )
         if lock:
-            query = query.with_for_update()
+            query = query.with_for_update().execution_options(populate_existing=True)
         row = self.db.scalar(query)
         # One message for "no such code", "off" and "expired" so codes cannot be probed.
         bad = HTTPException(status_code=422, detail="That code isn't valid")
@@ -180,6 +192,8 @@ class ExtraService:
         zone = ZoneInfo(store.timezone or "UTC")
         local = datetime.now(zone)
         earliest = local + timedelta(minutes=settings.schedule_lead_minutes)
+        if earliest.date() != local.date():
+            return []
         step = SLOT_MINUTES
         minutes = earliest.hour * 60 + earliest.minute
         if earliest.second or earliest.microsecond or minutes % step:
@@ -189,8 +203,11 @@ class ExtraService:
         if settings.hours_mode == "custom":
             o = int(settings.opens[:2]) * 60 + int(settings.opens[3:])
             c = int(settings.closes[:2]) * 60 + int(settings.closes[3:])
-            start = max(start, o)
-            end = c if c > o else 24 * 60  # past midnight: today's slots stop at midnight
+            if c < o and local.hour * 60 + local.minute < c:
+                end = c
+            else:
+                start = max(start, ((o + step - 1) // step) * step)
+                end = c if c >= o else 24 * 60
         return [f"{m // 60:02d}:{m % 60:02d}" for m in range(start, min(end, 24 * 60), step)][:48]
 
     def pickup(self, store: Store, settings, pickup_time: str | None) -> datetime | None:
@@ -205,8 +222,8 @@ class ExtraService:
     # --- accepting orders -----------------------------------------------------------------------
 
     def _phone_order(self, store_id: UUID, order_id: UUID) -> tuple[Order, MobileOrder]:
-        order = self.db.get(Order, order_id)
-        mo = self.db.get(MobileOrder, order_id)
+        order = self.db.get(Order, order_id, with_for_update=True, populate_existing=True)
+        mo = self.db.get(MobileOrder, order_id, with_for_update=True, populate_existing=True)
         if order is None or order.store_id != store_id or mo is None:
             raise HTTPException(status_code=404, detail="Order not found")
         return order, mo
@@ -223,7 +240,7 @@ class ExtraService:
     def prepare_decline(self, store_id: UUID, order_id: UUID, reason: str) -> Order:
         """Marks the order declined (not committed). The caller then cancels it, which commits."""
         order, mo = self._phone_order(store_id, order_id)
-        if order.status != OrderStatus.PENDING:
+        if order.status != OrderStatus.PENDING or mo.accept_state != "awaiting":
             raise HTTPException(status_code=409, detail="That order has already moved on")
         mo.accept_state = "declined"
         mo.decline_reason = " ".join(reason.split())[:120]
@@ -247,6 +264,8 @@ class ExtraService:
             order_id=order_id, store_id=store_id, amount_cents=amount,
             reason=" ".join(body.reason.split())[:120], created_by=actor_id,
         ))
+        from modules.loyalty.club import adjust_refund
+        adjust_refund(self.db, mo, amount, actor_id)
         mo.refunded_cents += amount
         self.db.commit()
         return self.phone_orders(store_id, only=order_id).items[0]
@@ -271,7 +290,7 @@ class ExtraService:
         refunds: dict = {}
         if ids:
             for it in self.db.scalars(select(OrderItem).where(OrderItem.order_id.in_(ids))):
-                lines.setdefault(it.order_id, []).append(LineOut(name=it.name, qty=it.qty))
+                lines.setdefault(it.order_id, []).append(LineOut(name=it.name + (" — " + it.customization if it.customization else ""), qty=it.qty))
             for r in self.db.scalars(
                 select(OrderRefund).where(OrderRefund.order_id.in_(ids)).order_by(OrderRefund.created_at)
             ):
@@ -296,7 +315,7 @@ class ExtraService:
 
     # --- waiter calls ----------------------------------------------------------------------------
 
-    def call_waiter(self, store_id: UUID, table_label: str, order_id: UUID | None = None) -> WaiterAck:
+    def call_waiter(self, store_id: UUID, table_label: str, order_id: UUID | None = None, branch_id=None, bill=False) -> WaiterAck:
         from .services import MobileService
 
         from modules.billing import plans
@@ -309,15 +328,16 @@ class ExtraService:
         label = " ".join(table_label.split())
         if not label:
             raise HTTPException(status_code=422, detail="Enter your table")
-        # Lock the café's open calls so two taps at once make one call.
+        branch_id = MobileService(self.db).branch_for(store_id, branch_id)
+        self.db.scalar(select(Store.id).where(Store.id == store_id).with_for_update())
         open_calls = self.db.scalars(
-            select(WaiterCall).where(WaiterCall.store_id == store_id, WaiterCall.resolved_at.is_(None)).with_for_update()
+            select(WaiterCall).where(WaiterCall.branch_id == branch_id, WaiterCall.store_id == store_id, WaiterCall.resolved_at.is_(None)).with_for_update()
         ).all()
-        if any(c.table_label.lower() == label.lower() for c in open_calls):
+        if any(c.bill == bill and c.table_label.lower() == label.lower() for c in open_calls):
             return WaiterAck(already=True)
         if len(open_calls) >= MAX_OPEN_WAITER_CALLS:
             raise HTTPException(status_code=429, detail="Lots of tables are waiting. Please wave to a waiter")
-        self.db.add(WaiterCall(store_id=store_id, table_label=label, order_id=order_id))
+        self.db.add(WaiterCall(bill=bill, branch_id=branch_id, store_id=store_id, table_label=label, order_id=order_id))
         self.db.commit()
         return WaiterAck(already=False)
 
@@ -330,7 +350,7 @@ class ExtraService:
         ).all()
         return WaiterCallList(
             items=[
-                WaiterCallOut(id=c.id, table_label=c.table_label, created_at=c.created_at, order_number=n)
+                WaiterCallOut(bill=c.bill, branch_id=c.branch_id, id=c.id, table_label=c.table_label, created_at=c.created_at, order_number=n)
                 for c, n in rows
             ]
         )

@@ -7,6 +7,8 @@ import { PrintJob, Sign } from "./Signs";
 import { useMe } from "@/lib/use-me";
 
 type Settings = {
+  paused_until: string | null;
+  whatsapp_ready: boolean;
   enabled: boolean;
   collect_enabled: boolean;
   car_enabled: boolean;
@@ -27,6 +29,8 @@ type Settings = {
 
 /** Only the fields we edit, with older replies filled in. */
 const settingsOf = (b: Record<string, unknown>): Settings => ({
+  paused_until: typeof b.paused_until === 'string' ? b.paused_until : null,
+  whatsapp_ready: Boolean(b.whatsapp_ready),
   enabled: Boolean(b.enabled),
   collect_enabled: Boolean(b.collect_enabled),
   car_enabled: Boolean(b.car_enabled),
@@ -447,7 +451,7 @@ export function MobileOrdersPanel() {
                 </select>
               </label>
             </Option>
-            <Option
+            {!form.whatsapp_ready && !form.verify_phone ? <li className="mo-way">{t("Telefon doğrulaması için WhatsApp bağlantısı bekleniyor.", "Phone verification is unavailable until WhatsApp is connected.")}</li> : <Option
               on={form.verify_phone}
               onChange={(v) => setForm({ ...form, verify_phone: v })}
               icon="M7 3h10v18H7zM11 18h2"
@@ -456,7 +460,7 @@ export function MobileOrdersPanel() {
                 "Müşteri sipariş vermeden önce WhatsApp'a gelen bir kodla numarasını doğrular. Sahte siparişleri azaltır. WhatsApp kurulumu gerekir.",
                 "Before ordering, guests confirm their number with a code sent on WhatsApp. Cuts fake orders. Needs WhatsApp set up.",
               )}
-            />
+            />}
             <Option
               on={form.waiter_enabled}
               onChange={(v) => setForm({ ...form, waiter_enabled: v })}
@@ -469,6 +473,12 @@ export function MobileOrdersPanel() {
             />
           </ul>
 
+          <h3 className="mo-h">{t("Yoğunluk molası","Pause new orders")}</h3>
+          <div className="cup-pause">
+            {[15,30,60].map(n=><button type="button" className="fm-ghost" key={n} onClick={()=>setForm({...form,paused_until:new Date(Date.now()+n*60000).toISOString()})}>{n} {t("dk","min")}</button>)}
+            {form.paused_until && <button type="button" className="fm-ghost" onClick={()=>setForm({...form,paused_until:null})}>{t("Molayı kaldır","Clear pause")}</button>}
+          </div>
+          <p className="fm-help">{form.paused_until ? t("Mola bitişi","Pause ends")+" · "+new Date(form.paused_until).toLocaleString() : t("Menü görünür kalır. Değişiklikleri kaydedin.","The menu stays visible. Save to apply.")}</p>
           <h3 className="mo-h">{t("Sipariş saatleri", "Order hours")}</h3>
           <div className="mo-hours">
             <div className="mo-seg" role="radiogroup" aria-label={t("Sipariş saatleri", "Order hours")}>

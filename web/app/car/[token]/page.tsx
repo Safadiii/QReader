@@ -15,7 +15,7 @@ async function CarPage({ params }: { params: PageProps<"/car/[token]">["params"]
   await connection();
   const { token } = await params;
   const storeId = readPosterToken(token);
-  let page: { store_name: string; available: boolean; menu_url_enabled: boolean } | null = null;
+  let page: { verify_phone?:boolean; store_name: string; available: boolean; menu_url_enabled: boolean } | null = null;
   if (storeId) {
     try {
       const res = await backend(`/stores/${storeId}/car/public`);
@@ -36,7 +36,7 @@ async function CarPage({ params }: { params: PageProps<"/car/[token]">["params"]
       <CarForm
         token={token}
         store={page.store_name}
-        available={page.available}
+        available={page.available} verifyPhone={page.verify_phone}
         menuHref={page.menu_url_enabled ? `/menu/${token}` : null}
       />
     </main>

@@ -19,7 +19,7 @@ class OrderService:
         self.db = db
         self.repository = OrderRepository(db)
 
-    def create_order(self, data: OrderCreate):
+    def create_order(self, data: OrderCreate, *, commit=True):
         store = self.repository.get_store(data.store_id)
 
         if store is None:
@@ -52,8 +52,11 @@ class OrderService:
 
             self.repository.add_history(history)
 
-            self.db.commit()
-            self.db.refresh(order)
+            if commit:
+                self.db.commit()
+                self.db.refresh(order)
+            else:
+                self.db.flush()
 
         except IntegrityError:
             self.db.rollback()
@@ -117,6 +120,9 @@ class OrderService:
                 if phone is not None and phone.accept_state == "awaiting":
                     raise HTTPException(409, "Accept the order first")
 
+            if new_status == OrderStatus.CANCELLED:
+                from modules.mobile.extras import release_discount
+                release_discount(self.db, order)
             order.status = new_status
             now = datetime.now(timezone.utc)
 

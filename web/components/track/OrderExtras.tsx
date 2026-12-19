@@ -26,7 +26,7 @@ const T = {
   refunded: { tr: "İade edildi", en: "Refunded" },
   refundNote: { tr: "Kafe parayı size kendisi geri öder.", en: "The café pays this back to you themselves." },
   waiter: { tr: "Garson çağır", en: "Call a waiter" },
-  waiterSent: { tr: "Garson geliyor", en: "A waiter is on the way" },
+  waiterSent: { tr: "Talep iletildi", en: "Request sent" },
   waiterFail: { tr: "Garson çağrılamadı.", en: "Couldn't call a waiter." },
 };
 
@@ -38,11 +38,11 @@ export function OrderExtras({ token, order, lang }: { token: string; order: Extr
   const open = ["pending", "preparing", "ready"].includes(order.status);
   const showTime = order.scheduledFor && open;
 
-  const call = async () => {
+  const call = async (bill=false) => {
     setState("busy");
     setMessage(null);
     try {
-      const res = await fetch(`/api/track/${encodeURIComponent(token)}/waiter`, { method: "POST" });
+      const res = await fetch(`/api/track/${encodeURIComponent(token)}/waiter?bill=${bill}`, { method: "POST" });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(typeof body.detail === "string" ? body.detail : x("waiterFail"));
       setState("called");
@@ -92,6 +92,7 @@ export function OrderExtras({ token, order, lang }: { token: string; order: Extr
           <button disabled={state === "busy" || state === "called"} data-called={state === "called"} onClick={() => void call()}>
             {state === "called" ? x("waiterSent") : x("waiter")} · {order.waiterTable}
           </button>
+          {state!=="called" && <button disabled={state==="busy"} onClick={()=>void call(true)}>{lang==="tr"?"Hesap iste":"Request bill"}</button>}
           {message && <p role="alert">{message}</p>}
         </div>
       )}

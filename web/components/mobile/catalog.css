@@ -1,0 +1,188 @@
+.cup-edit {
+  color: var(--ink, #391d28);
+  font-size: 13px;
+  min-width: 0;
+}
+.cup-edit summary {
+  cursor: pointer;
+  padding: 10px 0;
+  font-weight: 650;
+}
+.cup-edit fieldset {
+  border: 1px solid #d9d7ce;
+  border-radius: 14px;
+  padding: 12px;
+  margin: 16px 0;
+  min-width: 0;
+}
+.cup-edit div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-block: 8px;
+}
+.cup-edit div > .fm-input,
+.cup-edit div > span {
+  min-width: 100px;
+  flex: 1 1 110px;
+  width: 100%;
+}
+.cup-edit button,
+.cup-top select,
+.cup-branch {
+  border: 1px solid #dedbd4;
+  background: #f9f8f4;
+  padding: 9px 12px;
+  border-radius: 12px;
+  font: inherit;
+  cursor: pointer;
+  color: inherit;
+  max-width: 100%;
+}
+.cup-edit button:disabled {
+  opacity: 0.4;
+}
+.cup-edit input[type="number"] {
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  padding: 8px;
+  width: 86px;
+}
+.cup-option {
+  border-top: 1px solid #e9e5df;
+  padding-top: 12px;
+}
+.cup-edit input,
+.cup-picker input {
+  accent-color: #446859;
+}
+.cup-top {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  font-size: 13px;
+  margin-bottom: 12px;
+}
+.cup-detail,
+.cup-diet {
+  display: block;
+  color: #436859;
+  font-size: 13px;
+  margin-top: 4px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.pm-text .cup-allergy {
+  color: #803c22;
+  font-size: 12px;
+}
+.cup-picker {
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 24px;
+  width: min(440px, 94vw);
+  max-height: 88dvh;
+  background: #fffcf6;
+  color: #411d2b;
+  overscroll-behavior: contain;
+  font-family: inherit;
+}
+.cup-picker::backdrop {
+  background: #28161cb0;
+  backdrop-filter: blur(4px);
+}
+.cup-picker header,
+.cup-picker footer {
+  position: sticky;
+  background: #fffcf6;
+  padding: 16px 22px;
+  z-index: 1;
+}
+.cup-picker header {
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 21px;
+  border-bottom: 1px solid #eee8dd;
+}
+.cup-picker footer {
+  bottom: 0;
+}
+.cup-picker button {
+  cursor: pointer;
+  border: 0;
+  background: #eee7dc;
+  padding: 6px 12px;
+  border-radius: 99px;
+  font-size: 20px;
+  color: inherit;
+}
+.cup-picker footer button {
+  color: #d5edfd;
+  background: #411d2b;
+  font-size: 16px;
+  width: 100%;
+  padding: 16px;
+  font-weight: 700;
+}
+.cup-picker button:disabled {
+  background: #e7e4df;
+  color: #655d58;
+}
+.cup-picker fieldset {
+  padding: 4px 0;
+  margin: 18px 22px 0;
+  border: 0;
+  min-width: 0;
+}
+.cup-picker legend {
+  font-weight: 700;
+  width: 100%;
+  font-size: 17px;
+}
+.cup-picker small {
+  color: #71685d;
+  margin-inline-start: 6px;
+  font-size: 12px;
+  font-weight: 400;
+}
+.cup-picker label {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 12px 8px;
+  border-radius: 12px;
+  font-size: 15px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.cup-picker label:has(:checked) {
+  background: #e4ede4;
+  color: #264e3b;
+}
+.cup-picker label[aria-disabled="true"] {
+  opacity: 0.62;
+}
+.cup-picker label span {
+  margin-inline-start: auto;
+  font-size: 13px;
+}
+.cup-picker input {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.cup-pause,
+.po-waiter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pm-lines li > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

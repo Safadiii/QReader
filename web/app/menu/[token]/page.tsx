@@ -23,6 +23,7 @@ async function MenuPage({
   const query = await searchParams;
   const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
   const table = (one(query.table) ?? "").replace(/[^0-9A-Za-z \-]/g, "").slice(0, 20);
+  const wantsCar = one(query.mode) === "car";
   const wantsCollect = one(query.mode) === "collect";
   const storeId = readPosterToken(token);
   let menu: (Parameters<typeof MenuBrowser>[0]["menu"] & { enabled: boolean }) | null = null;
@@ -48,7 +49,7 @@ async function MenuPage({
 
   return (
     <main className="pm">
-      <MenuBrowser token={token} menu={menu} table={table} wantsCollect={wantsCollect} />
+      <MenuBrowser token={token} menu={menu} table={table} wantsCollect={wantsCollect} wantsCar={wantsCar} />
     </main>
   );
 }

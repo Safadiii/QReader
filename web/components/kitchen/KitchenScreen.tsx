@@ -35,7 +35,7 @@ type Delivery = {
   accept_state: "accepted" | "awaiting" | "declined";
   lines: { name: string; qty: number }[];
 };
-type WaiterCall = { id: string; table_label: string; created_at: string; order_number: number | null };
+type WaiterCall = { bill:boolean; branch_id: string | null; id: string; table_label: string; created_at: string; order_number: number | null };
 
 const COLUMNS: { status: Status; tr: string; en: string; emptyTr: string; emptyEn: string }[] = [
   { status: "pending", tr: "Yeni", en: "New", emptyTr: "Yeni sipariş yok", emptyEn: "No new orders" },
@@ -311,6 +311,7 @@ export function KitchenScreen({ embedded = false }: Props) {
   const needle = query.trim().replace(/^#/, "");
   const matches = (o: Order) =>
     (needle === "" || String(o.order_number).includes(needle)) && (view === "" || o.branch_id === view);
+  const visibleCalls = calls.filter(c => !view || c.branch_id === view);
   const branchName = (id: string | null) => branches.find((b) => b.id === id)?.name ?? null;
 
   const done = todays.filter((o) => (o.status === "collected" || o.status === "cancelled") && matches(o));
@@ -579,13 +580,13 @@ export function KitchenScreen({ embedded = false }: Props) {
         </div>
       )}
 
-      {calls.length > 0 && (
+      {visibleCalls.length > 0 && (
         <section className="kd-calls" aria-live="assertive">
           <h2>{t("Garson isteyen masalar", "Tables calling a waiter")}</h2>
           <ul>
-            {calls.map((c) => (
+            {visibleCalls.map((c) => (
               <li key={c.id}>
-                <b>{t("Masa", "Table")} {c.table_label}</b>
+                <b>{t("Masa", "Table")} {c.table_label} · {c.bill?t("Hesap","Bill"):t("Garson","Waiter")} {c.branch_id && branchName(c.branch_id)}</b>
                 <span>{minutesSince(c.created_at, now, lang)}</span>
                 <button className="kd-go" onClick={() => void waiterDone(c.id)}>
                   {t("Gidildi", "Done")}

@@ -21,6 +21,8 @@ export async function POST(request: Request, ctx: RouteContext<"/api/menu/[token
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
+        branch_id: b.branch_id || null,
+        expected_total: b.expected_total,
         mode: String(b.mode ?? ""),
         car_plate: b.car_plate == null ? null : String(b.car_plate).slice(0, 20),
         car_note: b.car_note == null ? null : String(b.car_note).slice(0, 60),
@@ -35,6 +37,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/menu/[token
         phone: b.phone ? String(b.phone).slice(0, 24) : null,
         phone_token: b.phone_token ? String(b.phone_token).slice(0, 120) : null,
         lines: b.lines.slice(0, 40).map((l: Record<string, unknown>) => ({
+          choices: l.choices ?? [],
           item_id: String(l.item_id ?? ""),
           qty: Math.max(1, Math.min(20, Math.round(Number(l.qty) || 1))),
         })),

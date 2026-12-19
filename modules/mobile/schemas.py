@@ -2,7 +2,8 @@ import re
 from datetime import datetime
 from uuid import UUID
 
-from pydantic import BaseModel, Field, field_validator
+from modules.auth.whatsapp import configured
+from pydantic import AwareDatetime, BaseModel, Field, field_validator, model_validator
 
 HHMM = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 # Turkish plate: province 01-81, one to three letters (no Q, W, X), two to four digits.
@@ -14,6 +15,7 @@ def normalize_plate(raw: str) -> str:
 
 
 class MobileSettings(BaseModel):
+    paused_until: AwareDatetime | None = None
     enabled: bool
     collect_enabled: bool
     car_enabled: bool
@@ -51,6 +53,7 @@ class MobileSettings(BaseModel):
 
 
 class MobileSettingsResponse(MobileSettings):
+    whatsapp_ready: bool = Field(default_factory=configured)
     store_id: UUID
 
 
@@ -111,7 +114,49 @@ class DeliveryList(BaseModel):
     items: list[DeliveryItem]
 
 
+class Choice(BaseModel):
+    id: UUID
+    name: str = Field(min_length=1, max_length=45, pattern=r"\S")
+    en: str = Field(default="", max_length=45)
+    ar: str = Field(default="", max_length=45)
+    cents: int = Field(ge=0, le=1000000)
+    available: bool = True
+
+
+class OptionGroup(BaseModel):
+    name: str = Field(min_length=1, max_length=45, pattern=r"\S")
+    en: str = Field(default="", max_length=45)
+    ar: str = Field(default="", max_length=45)
+    required: bool = False
+    multiple: bool = False
+    choices: list[Choice] = Field(min_length=1, max_length=20)
+
+
+class Translation(BaseModel):
+    name: str = Field(default="", max_length=80)
+    category: str = Field(default="", max_length=40)
+    description: str = Field(default="", max_length=200)
+    dietary: str = Field(default="", max_length=120)
+    allergens: str = Field(default="", max_length=200)
+
+
+class Catalog(BaseModel):
+    groups: list[OptionGroup] = Field(default_factory=list, max_length=8)
+    dietary: str = Field(default="", max_length=120)
+    allergens: str = Field(default="", max_length=200)
+    en: Translation = Field(default_factory=Translation)
+    ar: Translation = Field(default_factory=Translation)
+
+    @model_validator(mode="after")
+    def unique_ids(self):
+        ids = [c.id for g in self.groups for c in g.choices]
+        if len(ids) != len(set(ids)):
+            raise ValueError("Duplicate option")
+        return self
+
+
 class MenuItemBody(BaseModel):
+    catalog: Catalog = Field(default_factory=Catalog)
     id: UUID | None = None
     category: str = Field(default="", max_length=40)
     name: str = Field(min_length=1, max_length=80)
@@ -130,12 +175,18 @@ class MenuBody(BaseModel):
     items: list[MenuItemBody] = Field(max_length=300)
 
 
+class MenuVisitBody(BaseModel):
+    visitor: UUID
+
+
 class MenuResponse(MenuBody):
+    visitors_today: int = 0
     store_id: UUID
     items: list[MenuItemBody]
 
 
 class CartLine(BaseModel):
+    choices: list[UUID] = Field(default_factory=list, max_length=160)
     item_id: UUID
     qty: int = Field(ge=1, le=20)
 
@@ -159,6 +210,8 @@ class QuoteOut(BaseModel):
 
 
 class PlaceOrder(DeliveryBody, Pricing):
+    branch_id: UUID | None = None
+    expected_total: int | None = None
     customer_name: str = Field(default="", max_length=40)
     note: str = Field(default="", max_length=200)
     lines: list[CartLine] = Field(min_length=1, max_length=40)
@@ -196,7 +249,14 @@ class Extras(BaseModel):
     pairs: dict[str, list[str]] = {}  # item id -> ids often ordered with it
 
 
+class BranchChoice(BaseModel):
+    id: UUID
+    name: str
+
+
 class PublicMenu(BaseModel):
+    paused_until: datetime | None = None
+    branches: list[BranchChoice] = []
     extras: Extras = Extras()
     ordering: Ordering
     store_name: str
@@ -220,6 +280,7 @@ class CarOrder(BaseModel):
 
 
 class CarPage(BaseModel):
+    verify_phone: bool = False
     store_name: str
     available: bool
     menu_url_enabled: bool
@@ -301,10 +362,14 @@ class DeclineBody(BaseModel):
 
 
 class WaiterBody(BaseModel):
+    bill: bool = False
+    branch_id: UUID | None = None
     table_label: str = Field(min_length=1, max_length=20)
 
 
 class WaiterCallOut(BaseModel):
+    bill: bool = False
+    branch_id: UUID | None = None
     id: UUID
     table_label: str
     created_at: datetime

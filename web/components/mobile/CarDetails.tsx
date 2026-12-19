@@ -11,16 +11,16 @@ export function CarDetails({
   note,
   onChange,
 }: {
-  lang: "tr" | "en";
+  lang: "tr" | "en" | "ar";
   color: string;
   model: string;
   note: string;
   onChange: (next: { color: string; model: string; note: string }) => void;
 }) {
   const T = {
-    color: lang === "tr" ? "Araç rengi" : "Car colour",
-    model: lang === "tr" ? "Marka / model (ör. Renault Clio)" : "Make / model (e.g. Renault Clio)",
-    note: lang === "tr" ? "Park yeri (ör. ağacın yanında)" : "Where you're parked (e.g. by the tree)",
+    color: lang === "ar" ? "لون السيارة" : lang === "tr" ? "Araç rengi" : "Car colour",
+    model: lang === "ar" ? "نوع السيارة وطرازها" : lang === "tr" ? "Marka / model (ör. Renault Clio)" : "Make / model (e.g. Renault Clio)",
+    note: lang === "ar" ? "مكان الوقوف" : lang === "tr" ? "Park yeri (ör. ağacın yanında)" : "Where you're parked (e.g. by the tree)",
   };
   return (
     <div className="cd">

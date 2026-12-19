@@ -20,6 +20,7 @@ export async function PUT(request: Request) {
         name: String(i.name ?? "").slice(0, 80),
         description: String(i.description ?? "").slice(0, 200),
         price_cents: Math.max(0, Math.round(Number(i.price_cents) || 0)),
+        catalog: i.catalog,
         available: i.available !== false,
       })),
     },

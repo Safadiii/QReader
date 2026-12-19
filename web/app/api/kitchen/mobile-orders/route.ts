@@ -11,6 +11,7 @@ export async function PUT(request: Request) {
   return storeProxy(request, "manager", "/mobile-orders", {
     method: "PUT",
     body: {
+      paused_until: b.paused_until || null,
       enabled: Boolean(b.enabled),
       collect_enabled: Boolean(b.collect_enabled),
       car_enabled: Boolean(b.car_enabled),

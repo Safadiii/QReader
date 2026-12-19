@@ -1,13 +1,19 @@
 "use client";
 
+import { menuLabels } from "./menu-labels";
+import { useRouter } from "next/navigation";
+
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "./ordering.css";
 import { PlateInput } from "./TurkishPlate";
 import { isValidPlate } from "./plate";
 import { CarDetails } from "./CarDetails";
 
-export type MenuItem = { best_seller?: boolean; has_photo?: boolean; id: string; category: string; name: string; description: string; price_cents: number; available: boolean };
+import { Customize, localize, variant, type Language, type Catalog } from "./Catalog";
+export type MenuItem = { catalog?: Catalog; dietary?: string; allergens?: string; best_seller?: boolean; has_photo?: boolean; id: string; category: string; name: string; description: string; price_cents: number; available: boolean };
 export type PublicMenu = {
+  paused_until?: string | null;
+  branches?: { id:string; name:string }[];
   store_name: string;
   currency: string;
   note: string;
@@ -30,68 +36,46 @@ type Mode = "collect" | "car" | "table";
 
 const money = (cents: number, cur: string) => `${cents % 100 === 0 ? cents / 100 : (cents / 100).toFixed(2)} ${cur}`;
 
-const L = {
-  add: "Ekle · Add",
-  view: "Siparişim · My order",
-  title: "Siparişiniz · Your order",
-  how: "Nasıl alırsınız? · How do you get it?",
-  collect: "Gel-al · I'll collect",
-  car: "Arabama getirin · To my car",
-  table: "Masama getirin · To my table",
-  plate: "Araç plakanız · Your car's plate",
-  carNote: "Renk, model veya park yeri (isteğe bağlı) · Colour, model or spot (optional)",
-  tableNo: "Masa numarası · Table number",
-  name: "Adınız (isteğe bağlı) · Your name (optional)",
-  note: "Sipariş notu (isteğe bağlı) · Note (optional)",
-  pay: "Ödeme kafede yapılır. · You pay at the café.",
-  place: "Siparişi gönder · Place order",
-  sending: "Gönderiliyor… · Sending…",
-  close: "Kapat · Close",
-  fail: "Sipariş gönderilemedi. · Couldn't send the order.",
-  best: "Çok satan · Best seller",
-  again: "Son siparişinizi tekrarlayın · Repeat your last order",
-  againGo: "Tekrarla · Repeat",
-  goes: "Yanına iyi gider · Goes well with",
-  code: "İndirim kodu · Discount code",
-  apply: "Uygula · Apply",
-  remove: "Kaldır · Remove",
-  tip: "Bahşiş · Tip",
-  noTip: "Yok · None",
-  other: "Diğer · Other",
-  when: "Ne zaman? · When?",
-  asap: "Hemen · As soon as possible",
-  later: "Daha sonra · Later today",
-  phone: "Telefon numaranız (+90…) · Your phone (+90…)",
-  sendCode: "Kod gönder · Send code",
-  codeSent: "WhatsApp'a bir kod gönderdik. · We sent a code on WhatsApp.",
-  codeIn: "6 haneli kod · 6-digit code",
-  verify: "Doğrula · Verify",
-  verified: "Numara doğrulandı · Number confirmed",
-  subtotal: "Ara toplam · Subtotal",
-  discount: "İndirim · Discount",
-  total: "Toplam · Total",
-  manual: "Kafe siparişinizi önce onaylayacak. · The café will confirm your order first.",
-  waiter: "Garson çağır · Call a waiter",
-  waiterSent: "Garson geliyor · A waiter is on the way",
-  waiterFail: "Garson çağrılamadı. · Couldn't call a waiter.",
-};
 
 export function MenuBrowser({
   token,
-  menu,
+  menu: rawMenu,
   table: presetTable = "",
+  wantsCar = false,
   wantsCollect = false,
 }: {
   token: string;
   menu: PublicMenu;
   /** From a table's QR: the table is already known. */
   table?: string;
+  wantsCar?: boolean;
   wantsCollect?: boolean;
 }) {
+  useEffect(()=>{
+    try {
+      const key = "menu-visit-"+token;
+      const day = new Date().toLocaleDateString("en-CA",{timeZone:"Europe/Istanbul"});
+      const saved = JSON.parse(localStorage.getItem(key) || "null");
+      const visitor = saved?.day===day ? saved.visitor : crypto.randomUUID();
+      localStorage.setItem(key,JSON.stringify({day,visitor}));
+      void fetch("/api/menu/"+encodeURIComponent(token)+"/visit",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({visitor})}).catch(()=>{});
+    } catch { /* Browsing also works without storage. */ }
+  },[token]);
+  const router = useRouter();
+  const [lang,setLang] = useState<Language>("tr");
+  const L = menuLabels[lang];
+  const [picker,pick] = useState<MenuItem|null>(null);
+  const menu = useMemo(()=>({...rawMenu,items:rawMenu.items.map(i=>localize(i,lang))}),[rawMenu,lang]);
+  const branches = menu.branches ?? [];
+  const [branch,setBranch] = useState(branches.length===1 ? branches[0].id : "");
+  const branchSelect = branches.length>1 && <select className="cup-branch" aria-label="Şube · Branch" value={branch} onChange={e=>setBranch(e.target.value)}>
+    <option value="">{L.branch}</option>
+    {branches.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}
+  </select>;
   const [cart, setCart] = useState<Record<string, number>>({});
   const [open, setOpen] = useState(false);
   const tableFixed = presetTable !== "" && menu.ordering.table;
-  const [mode, setMode] = useState<Mode | null>(tableFixed ? "table" : wantsCollect && menu.ordering.collect ? "collect" : null);
+  const [mode, setMode] = useState<Mode | null>(tableFixed ? "table" : wantsCar && menu.ordering.car ? "car" : wantsCollect && menu.ordering.collect ? "collect" : null);
   const [plate, setPlate] = useState("");
   const [carNote, setCarNote] = useState("");
   const [carColor, setCarColor] = useState("");
@@ -117,7 +101,7 @@ export function MenuBrowser({
   const [proof, setProof] = useState<Proof | null>(null);
   const [phoneBusy, setPhoneBusy] = useState(false);
   const [phoneError, setPhoneError] = useState<string | null>(null);
-  const [last, setLast] = useState<{ item_id: string; qty: number }[]>([]);
+  const [last, setLast] = useState<{ item_id: string; choices?:string[]; qty: number }[]>([]);
   const lastKey = `alocup-last:${token}`;
   const proofKey = `alocup-phone:${token}`;
 
@@ -140,7 +124,11 @@ export function MenuBrowser({
   }, [lastKey, proofKey]);
 
   const byId = useMemo(() => new Map(menu.items.map((i) => [i.id, i])), [menu.items]);
-  const repeat = last.filter((l) => byId.get(l.item_id)?.available);
+  const repeat = last.flatMap(l => {
+    const item = byId.get(l.item_id);
+    const row = item && variant(item,Array.isArray(l.choices)?l.choices:[],lang);
+    return row ? [{...row,qty:l.qty}] : [];
+  });
 
   const groups = useMemo(() => {
     const g = new Map<string, MenuItem[]>();
@@ -148,7 +136,13 @@ export function MenuBrowser({
     return g;
   }, [menu.items]);
 
-  const lines = menu.items.filter((i) => cart[i.id] > 0);
+  const lines = Object.keys(cart).flatMap(key => {
+    const [id,...ids] = key.split(":");
+    const item = byId.get(id);
+    const row = item && cart[key]>0 && variant(item,ids,lang);
+    return row ? [row] : [];
+  });
+  const payload = lines.map(i=>({item_id:i.item_id, choices:i.choices, qty:cart[i.id]}));
   const count = lines.reduce((n, i) => n + cart[i.id], 0);
   const itemsTotal = lines.reduce((n, i) => n + cart[i.id] * i.price_cents, 0);
   // The server's numbers when it has answered; the menu prices until then.
@@ -172,7 +166,7 @@ export function MenuBrowser({
       fetch(`/api/menu/${encodeURIComponent(token)}/quote`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ lines: lines.map((i) => ({ item_id: i.id, qty: cart[i.id] })), discount_code: code, tip_cents: 0 }),
+        body: JSON.stringify({ lines: payload, discount_code: code, tip_cents: 0 }),
       });
     const id = setTimeout(async () => {
       try {
@@ -180,6 +174,7 @@ export function MenuBrowser({
         let body = await res.json().catch(() => ({}));
         if (!res.ok && applied) {
           // The code stopped working (say the cart is now too small): show why, price without it.
+          if (live) setApplied(null);
           if (live) setCodeError(typeof body.detail === "string" ? body.detail : null);
           res = await ask(null);
           body = await res.json().catch(() => ({}));
@@ -204,7 +199,7 @@ export function MenuBrowser({
       const res = await fetch(`/api/menu/${encodeURIComponent(token)}/quote`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ lines: lines.map((i) => ({ item_id: i.id, qty: cart[i.id] })), discount_code: code, tip_cents: 0 }),
+        body: JSON.stringify({ lines: payload, discount_code: code, tip_cents: 0 }),
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(typeof body.detail === "string" ? body.detail : L.fail);
@@ -217,12 +212,12 @@ export function MenuBrowser({
 
   // What often goes with what is in the cart; failing that, what sells best.
   const suggestions = useMemo(() => {
-    const inCart = new Set(lines.map((i) => i.id));
+    const inCart = new Set(lines.map((i) => i.item_id));
     const picks: MenuItem[] = [];
     const push = (i?: MenuItem) => {
       if (i && i.available && !inCart.has(i.id) && !picks.includes(i)) picks.push(i);
     };
-    for (const i of lines) for (const id of x.pairs[i.id] ?? []) push(byId.get(id));
+    for (const i of lines) for (const id of x.pairs[i.item_id] ?? []) push(byId.get(id));
     if (picks.length < 3) for (const i of menu.items) if (i.best_seller) push(i);
     return picks.slice(0, 3);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -269,9 +264,18 @@ export function MenuBrowser({
   const modes = tableFixed ? (["table"] as Mode[]) : (["collect", "car", "table"] as Mode[]).filter((m) => menu.ordering[m]);
   const active = mode ?? (modes.length === 1 ? modes[0] : null);
 
-  const set = (id: string, qty: number) => setCart((c) => ({ ...c, [id]: Math.max(0, Math.min(20, qty)) }));
+  const set = (id:string,qty:number) => {
+    const totalQty = lines.filter(i=>i.item_id===id.split(":")[0] && i.id!==id).reduce((n,i)=>n+cart[i.id],0);
+    if (qty+totalQty>20 || (qty>0 && !cart[id] && lines.length>=40)) {
+      window.alert(L.limit); return;
+    }
+    setQuote(null);
+    setCart(c=>({...c,[id]:Math.max(0,qty)}));
+  };
+  const choose = (i:MenuItem) => i.catalog?.groups?.length ? pick(i) : set(i.id,1);
 
   const ready =
+    (!branches.length || !!branch) && (!applied || !!quote?.discount_code) &&
     count > 0 &&
     active !== null &&
     (active !== "car" || isValidPlate(plate)) &&
@@ -288,7 +292,7 @@ export function MenuBrowser({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          mode: active,
+          mode: active, branch_id: branch || null, expected_total: total,
           car_plate: active === "car" ? plate : null,
           car_note: active === "car" ? carNote : null,
           car_color: active === "car" ? carColor : null,
@@ -301,17 +305,17 @@ export function MenuBrowser({
           pickup_time: when === "later" ? slot : null,
           phone: proof?.phone ?? null,
           phone_token: proof?.token ?? null,
-          lines: lines.map((i) => ({ item_id: i.id, qty: cart[i.id] })),
+          lines: payload,
         }),
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(typeof body.detail === "string" ? body.detail : L.fail);
       try {
-        localStorage.setItem(lastKey, JSON.stringify(lines.map((i) => ({ item_id: i.id, qty: cart[i.id] }))));
+        localStorage.setItem(lastKey, JSON.stringify(payload));
       } catch {
         /* no repeat button next time: fine */
       }
-      window.location.href = `/track/${encodeURIComponent(body.token)}`;
+      router.push(`/track/${encodeURIComponent(body.token)}`);
     } catch (e) {
       setError(e instanceof Error ? e.message : L.fail);
       setBusy(false);
@@ -320,8 +324,15 @@ export function MenuBrowser({
 
   return (
     <>
+      {picker && <Customize item={picker} currency={menu.currency} lang={lang} can={can} close={()=>pick(null)} add={id=>set(id,(cart[id]??0)+1)}/>}
       <header className="pm-head">
+        <div className="cup-top">{branchSelect}
+          <select aria-label="Menü dili · Menu language" value={lang} onChange={e=>setLang(e.target.value as Language)}>
+            <option value="tr">Türkçe</option><option value="en">English</option><option value="ar">العربية</option>
+          </select>
+        </div>
         <h1>{menu.store_name}</h1>
+        {menu.paused_until && <p>{L.pause} {new Date(menu.paused_until).toLocaleTimeString("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit"})}</p>}
         {menu.note && <p>{menu.note}</p>}
         {groups.size > 1 && (
           <nav aria-label="Categories">
@@ -334,19 +345,19 @@ export function MenuBrowser({
         )}
       </header>
 
-      {can && x.waiter && tableFixed && <WaiterButton token={token} table={presetTable} />}
+      {can && x.waiter && tableFixed && (!branches.length || branch) && <WaiterButton lang={lang} key={branch} branch={branch} token={token} table={presetTable} />}
 
-      {can && repeat.length > 0 && count === 0 && (
+      {can && repeat.length > 0 && repeat.length===last.length && count === 0 && (
         <button
           className="po-repeat"
           onClick={() => {
-            setCart(Object.fromEntries(repeat.map((l) => [l.item_id, Math.min(20, l.qty)])));
+            setCart(Object.fromEntries(repeat.map((l) => [l.id, Math.min(20, l.qty)])));
             setOpen(true);
           }}
         >
           <span>
             <b>{L.again}</b>
-            <small>{repeat.map((l) => `${l.qty}× ${byId.get(l.item_id)?.name}`).join(", ")}</small>
+            <small>{repeat.map((l) => `${l.qty}× ${l.name} ${l.detail}`).join(", ")}</small>
           </span>
           <i>{L.againGo}</i>
         </button>
@@ -362,13 +373,16 @@ export function MenuBrowser({
                   // eslint-disable-next-line @next/next/no-img-element
                   <img className="pm-photo" src={`/api/menu/${encodeURIComponent(token)}/photo/${i.id}`} alt="" loading="lazy" />
                 )}
-                <div className="pm-text">
+                <div className="pm-text" dir={lang==="ar"?"rtl":"ltr"}>
                   <b>{i.name}</b>
                   {i.best_seller && <em className="po-best">{L.best}</em>}
                   {i.description && <p>{i.description}</p>}
+                  {i.dietary && <small className="cup-diet">{i.dietary}</small>}
+                  {i.allergens && <p className="cup-allergy">{({tr:"Alerjenler",en:"Allergens",ar:"مسببات الحساسية"})[lang]} · {i.allergens}</p>}
+                  {!can && !!i.catalog?.groups?.length && <button className="pm-add" onClick={()=>pick(i)}>{L.options}</button>}
                 </div>
                 <div className="pm-side">
-                  <span>{i.available ? money(i.price_cents, menu.currency) : "Tükendi · Sold out"}</span>
+                  <span>{i.available ? money(i.price_cents, menu.currency) : L.sold}</span>
                   {can && i.available &&
                     (cart[i.id] > 0 ? (
                       <div className="pm-step">
@@ -377,7 +391,7 @@ export function MenuBrowser({
                         <button aria-label="+" onClick={() => set(i.id, cart[i.id] + 1)}>+</button>
                       </div>
                     ) : (
-                      <button className="pm-add" onClick={() => set(i.id, 1)}>
+                      <button className="pm-add" onClick={() => choose(i)}>
                         {L.add}
                       </button>
                     ))}
@@ -397,16 +411,17 @@ export function MenuBrowser({
 
       {open && (
         <div className="pm-sheet" role="dialog" aria-modal="true" aria-label={L.title}>
-          <div className="pm-panel">
+          <div className="pm-panel" lang={lang} dir={lang==="ar"?"rtl":"ltr"}>
             <header>
               <h2>{L.title}</h2>
               <button className="pm-x" onClick={() => setOpen(false)}>{L.close}</button>
             </header>
 
+            {branchSelect}
             <ul className="pm-lines">
               {lines.map((i) => (
                 <li key={i.id}>
-                  <span>{i.name}</span>
+                  <span>{i.name}{i.detail && <small className="cup-detail">{i.detail}</small>}</span>
                   <div className="pm-step">
                     <button aria-label="−" onClick={() => set(i.id, cart[i.id] - 1)}>−</button>
                     <output>{cart[i.id]}</output>
@@ -428,14 +443,14 @@ export function MenuBrowser({
                         <b>{i.name}</b>
                         <small>{money(i.price_cents, menu.currency)}</small>
                       </span>
-                      <button onClick={() => set(i.id, 1)}>{L.add}</button>
+                      <button onClick={() => choose(i)}>{L.add}</button>
                     </li>
                   ))}
                 </ul>
               </div>
             )}
 
-            {tableFixed && <p className="pm-table">Masa · Table <b>{presetTable}</b></p>}
+            {tableFixed && <p className="pm-table">{L.tableLabel} <b>{presetTable}</b></p>}
             {!tableFixed && <h3>{L.how}</h3>}
             <div className="pm-modes" hidden={tableFixed}>
               {modes.map((m) => (
@@ -449,7 +464,7 @@ export function MenuBrowser({
                 <span>{L.plate}</span>
                 <PlateInput value={plate} onChange={setPlate} label={L.plate} />
                 <CarDetails
-                  lang="tr"
+                  lang={lang}
                   color={carColor}
                   model={carModel}
                   note={carNote}
@@ -496,7 +511,7 @@ export function MenuBrowser({
                     <b>{quote.discount_code}</b> −{money(discount, menu.currency)}
                     <button
                       onClick={() => {
-                        setApplied(null);
+                        setQuote(null); setApplied(null);
                         setCodeInput("");
                         setCodeError(null);
                       }}
@@ -613,7 +628,7 @@ export function MenuBrowser({
               </dl>
             )}
 
-            {active === "table" && x.waiter && table.trim() !== "" && !tableFixed && <WaiterButton token={token} table={table.trim()} />}
+            {active === "table" && x.waiter && table.trim() !== "" && !tableFixed && (!branches.length || branch) && <WaiterButton lang={lang} key={branch} branch={branch} token={token} table={table.trim()} />}
 
             <div className="pm-form">
               <input value={name} maxLength={40} placeholder={L.name} onChange={(e) => setName(e.target.value)} />
@@ -635,18 +650,19 @@ export function MenuBrowser({
 
 
 /** "Call a waiter" for a guest at a table. One tap; the café sees the table at once. */
-function WaiterButton({ token, table }: { token: string; table: string }) {
+function WaiterButton({ token, table, branch, lang }: { lang:Language; branch:string; token: string; table: string }) {
+  const L = menuLabels[lang];
   const [state, setState] = useState<"idle" | "busy" | "called" | "error">("idle");
   const [message, setMessage] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const call = useCallback(async () => {
+  const call = useCallback(async (bill=false) => {
     setState("busy");
     setMessage(null);
     try {
       const res = await fetch(`/api/menu/${encodeURIComponent(token)}/waiter`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ table_label: table }),
+        body: JSON.stringify({ table_label: table, bill, branch_id: branch || null }),
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(typeof body.detail === "string" ? body.detail : L.waiterFail);
@@ -658,7 +674,7 @@ function WaiterButton({ token, table }: { token: string; table: string }) {
       setMessage(e instanceof Error ? e.message : L.waiterFail);
       setState("error");
     }
-  }, [token, table]);
+  }, [token, table, branch,L.waiterFail]);
   useEffect(() => () => {
     if (timer.current) clearTimeout(timer.current);
   }, []);
@@ -667,6 +683,7 @@ function WaiterButton({ token, table }: { token: string; table: string }) {
       <button disabled={state === "busy" || state === "called"} data-called={state === "called"} onClick={() => void call()}>
         {state === "called" ? L.waiterSent : L.waiter} · {table}
       </button>
+      {state!=="called" && <button disabled={state==="busy"} onClick={()=>void call(true)}>{L.bill}</button>}
       {message && <p className="pm-error" role="alert">{message}</p>}
     </div>
   );

@@ -38,6 +38,7 @@ export const str = (v: unknown, max: number) => String(v ?? "").slice(0, max);
 export const cents = (v: unknown) => Math.max(0, Math.min(10_000_000, Math.round(Number(v) || 0)));
 export const cartLines = (v: unknown) =>
   (Array.isArray(v) ? v : []).slice(0, 40).map((l: Record<string, unknown>) => ({
+    choices: l.choices ?? [],
     item_id: String(l.item_id ?? ""),
     qty: Math.max(1, Math.min(20, Math.round(Number(l.qty) || 1))),
   }));

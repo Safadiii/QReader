@@ -84,14 +84,49 @@ def sale(s, code, amount, ref, actor=""):
 
 
 def earn(db, card, oid):
-    order = db.get(MobileOrder, oid)
+    order = db.get(MobileOrder, oid, with_for_update=True, populate_existing=True)
     # Points and credit come from what was spent on the order, not the tip, and not money given back.
     spend = (order.total_cents - order.tip_cents - order.refunded_cents) if order else 0
     if order and spend > 0:
         row, s = book(db, card.store_id)
         if row and not recorded(db,card.store_id,str(oid)) and not any(e.get("ref") == str(oid) for e in s["events"]):
             sale(s, card.code, spend, str(oid))
+            s["events"][-1].update(rate=s["config"]["rate"], cashback=s["config"]["cashback"])
             save(db,row,s)
+
+
+def adjust_refund(db, order, amount, actor):
+    """Reverse only the difference in earned balances, rounding once on remaining spend."""
+    sid = order.store_id
+    before = max(0, order.total_cents - order.tip_cents - order.refunded_cents)
+    if not before:
+        return
+    row, state = book(db, sid)
+    if row is None:
+        return
+    event = db.scalar(select(LoyaltyEntry.detail).where(
+        LoyaltyEntry.store_id == sid, LoyaltyEntry.reference == str(order.order_id)))
+    if not event or event["kind"] != "sale":
+        return
+    after = max(0, before - amount)
+    def delta(rate, field):
+        if rate in event:
+            return after * event[rate] // 100 - before * event[rate] // 100
+        # Older receipts lack rates. Prorate their original award cumulatively.
+        base = order.total_cents - order.tip_cents
+        return after * event[field] // base - before * event[field] // base
+    points, credit = delta("rate", "points"), delta("cashback", "credit")
+    if not (points or credit):
+        return
+    code = event["code"]
+    while code in state.get("merged_into", {}):
+        code = state["merged_into"][code]
+    member = person(state, code)
+    if member["points"] < -points or member["credit"] < -credit:
+        raise HTTPException(409, "Rewards already spent. Review the member balance before recording this refund.")
+    log(state, code, "refund", f"₺{amount/100:.2f} · {order.order_id}", actor, points, credit)
+    save(db, row, state)
+    enqueue(db, sid, code)
 
 
 def merge(db, source, into):
@@ -109,6 +144,8 @@ def merge(db, source, into):
     for code in (source.code, into.code):
         s.get("subscriptions", {}).pop(code, None)
         s.get("approvals", {}).pop(code, None)
+    if source.code != into.code:
+        s.setdefault("merged_into", {})[source.code] = into.code
     old = s["people"].pop(source.code, None)
     if old:
         p = person(s, into.code)

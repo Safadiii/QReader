@@ -11,7 +11,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/track/[toke
     return Response.json({ detail: "Too many tries. Please wait a little." }, { status: 429, headers });
   }
   try {
-    const res = await backend(`/track/${encodeURIComponent(token)}/waiter`, { method: "POST" });
+    const res = await backend(`/track/${encodeURIComponent(token)}/waiter?bill=${new URL(request.url).searchParams.get("bill")==="true"}`, { method: "POST" });
     return Response.json(await res.json().catch(() => ({})), { status: res.status, headers });
   } catch {
     return Response.json({ detail: "Backend unreachable." }, { status: 502, headers });
