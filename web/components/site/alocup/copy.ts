@@ -69,6 +69,7 @@ export type HomeCopy = {
     save: string;
     perMonth: string;
     yearlyNote: string;
+    saved: string;
     vat: string;
     free: string;
     custom: string;
@@ -258,6 +259,7 @@ const en: HomeCopy = {
     save: "2 months free",
     perMonth: "/ month",
     yearlyNote: "billed yearly",
+    saved: "You save {n} a year",
     vat: "Prices are in Turkish lira per branch per month and include VAT (KDV). Paid by card through iyzico. Cancel any time.",
     free: "Free",
     custom: "Let's talk",
@@ -457,6 +459,7 @@ const tr: HomeCopy = {
     save: "2 ay bedava",
     perMonth: "/ ay",
     yearlyNote: "yıllık faturalanır",
+    saved: "Yılda {n} tasarruf edersiniz",
     vat: "Fiyatlar Türk lirası, şube başına aylıktır ve KDV dahildir. Ödeme iyzico ile kartla yapılır. İstediğiniz zaman iptal edin.",
     free: "Ücretsiz",
     custom: "Konuşalım",
@@ -656,6 +659,7 @@ const ar: HomeCopy = {
     save: "شهران مجاناً",
     perMonth: "/ شهرياً",
     yearlyNote: "يُدفع سنوياً",
+    saved: "توفّر {n} سنوياً",
     vat: "الأسعار بالليرة التركية لكل فرع شهرياً وتشمل ضريبة القيمة المضافة. الدفع بالبطاقة عبر iyzico. يمكنك الإلغاء في أي وقت.",
     free: "مجاني",
     custom: "لنتحدث",

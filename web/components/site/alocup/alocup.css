@@ -553,3 +553,4 @@ html:has(.alo-site) { scroll-behavior: smooth; background: #421d2c; scroll-paddi
 
 .alo-site .price-note { margin: 18px 0 0; font-size: 14px; color: var(--on-ink-muted); text-align: center; }
 .alo-site .legal .legal-seller { display: grid; gap: 4px; }
+.alo-site .plan .plan-save { margin: 0; font-weight: 700; font-size: 14px; color: var(--accent, currentColor); }
