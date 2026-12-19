@@ -1,4 +1,6 @@
 import uuid
+from datetime import date
+from typing import Literal
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Query, status
 from sqlalchemy.orm import Session
@@ -33,6 +35,24 @@ def get_orders(
 ):
     service = OrderService(db)
     return service.get_orders(store_id, branch_id, counter_only)
+
+
+@router.get("/reports")
+def get_report(
+    store_id: uuid.UUID,
+    actor_id: uuid.UUID,
+    days: int = Query(default=30, ge=1, le=366),
+    start: date | None = None,
+    end: date | None = None,
+    branch: str | None = None,
+    channel: Literal["collect", "car", "table", "counter"] | None = None,
+    page: int | None = Query(default=None, ge=1, le=100000),
+    receipts: bool = False,
+    status: Literal["collected", "cancelled", "ready", "pending", "preparing", "refunded"] | None = None,
+    db: Session = Depends(get_db),
+):
+    from .reports import report
+    return report(db, store_id, actor_id, days, start, end, branch, channel, page, status, receipts)
 
 
 # Declared before "/{order_id}" so "analytics" is not read as an order id.
