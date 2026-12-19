@@ -9,7 +9,7 @@ import { CURRENCY, PRICES, SUPPORT, type PlanId } from "@/lib/site";
 import { HOME_COPY } from "@/components/site/alocup/copy";
 import { daysLeft, usePlan } from "./usePlan";
 
-const ORDER: PlanId[] = ["free", "basic", "pro", "custom"];
+const ORDER: PlanId[] = ["free", "basic", "pro"];
 const PAID = new Set<PlanId>(["basic", "pro", "custom"]);
 
 /**

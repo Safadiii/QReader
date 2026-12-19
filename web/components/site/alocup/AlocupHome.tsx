@@ -11,7 +11,7 @@ import { SiteFooter } from "./SiteFooter";
 import { L } from "./marks";
 import "./alocup.css";
 
-const PLAN_ORDER: PlanId[] = ["free", "basic", "pro", "custom"];
+const PLAN_ORDER: PlanId[] = ["free", "basic", "pro"];
 
 /** The three ways to order. Loyalty and the menu are features, not ways to order. */
 const ORDER = ["scan", "car", "table"] as const;
@@ -369,6 +369,7 @@ export function AlocupHome({ lang }: { lang: HomeLang }) {
                 );
               })}
             </ol>
+            <p className="price-note">{t.pricing.vat}</p>
           </div>
         </section>
 

@@ -10,7 +10,7 @@ export const APP_STORE_ID = "6845253531";
 
 export type PlanId = "free" | "basic" | "pro" | "custom";
 /** Monthly price per branch; null = custom quote. */
-export const PRICES: Record<PlanId, number | null> = { free: 0, basic: 700, pro: 1300, custom: null };
+export const PRICES: Record<PlanId, number | null> = { free: 0, basic: 800, pro: 1600, custom: null };
 export const FEATURED: PlanId = "pro";
 
 /** Sign-up keeps the plan picked on the website and its language (the dashboard opens in it). */
@@ -33,3 +33,20 @@ export const demoHref = (text: string, subject: string) =>
 
 /** Social profiles for the footer. Leave a link empty until it exists: the icon shows but isn't clickable. */
 export const SOCIAL = { instagram: "", tiktok: "" };
+
+/**
+ * The company behind alocup, shown on the contact page and in the distance sales agreement (Turkish payment
+ * providers such as iyzico and the Consumer Law require the seller's identity). FILL THESE IN with the
+ * registered details before applying: a field left empty is simply not shown.
+ */
+export const COMPANY = {
+  name: "Faisal Alnajjar", // registered title (sole proprietor)
+  taxOffice: "", // vergi dairesi
+  taxNo: "", // vergi kimlik no / TCKN
+  mersis: "", // optional
+  address: "Ortabayir Mah. Dereboyu Cad. No:80 Daire:15", // full registered address
+  phone: "+90 538 371 41 54",
+};
+
+/** Plan prices are shown in Turkish lira; true when the listed prices already include 20% VAT (KDV). */
+export const PRICES_INCLUDE_VAT = true;

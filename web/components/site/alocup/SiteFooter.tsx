@@ -60,7 +60,7 @@ export function SiteFooter({ lang }: { lang: HomeLang }) {
 
           <nav className="foot-col" aria-label={f.company}>
             <h3>{f.company}</h3>
-            <a href={wa ?? `mailto:${SUPPORT.email}`} {...(wa ? { target: "_blank", rel: "noopener noreferrer" } : {})}>{f.contact}</a>
+            <a href="/contact">{f.contact}</a>
             <a href="/#demo">{f.demo}</a>
             <a href="/login">{f.login}</a>
             <a href="/dashboard">{f.dashboard}</a>
@@ -71,6 +71,8 @@ export function SiteFooter({ lang }: { lang: HomeLang }) {
             <a href="/privacy">{f.privacy}</a>
             <a href="/terms">{f.terms}</a>
             <a href="/refunds">{f.refunds}</a>
+            <a href="/distance-sales">{f.distance}</a>
+            <a href="/kvkk">{f.kvkk}</a>
           </nav>
         </div>
 

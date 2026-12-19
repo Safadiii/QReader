@@ -1,7 +1,8 @@
 /** The privacy policy, terms and cancellation/refund policy, in English, Turkish and Arabic. */
 import type { HomeLang } from "./copy";
+import { LEGAL_EXTRA } from "./legal-extra";
 
-export type LegalDoc = "privacy" | "terms" | "refunds";
+export type LegalDoc = "privacy" | "terms" | "refunds" | "distance" | "kvkk" | "contact";
 export type LegalText = { title: string; intro: string; sections: { h: string; p: string[] }[] };
 
 export const LEGAL_UPDATED_LABEL: Record<HomeLang, string> = {
@@ -12,7 +13,7 @@ export const LEGAL_UPDATED_LABEL: Record<HomeLang, string> = {
 
 const EM = "hello@alocup.com";
 
-export const LEGAL: Record<LegalDoc, Record<HomeLang, LegalText>> = {
+const BASE: Record<"privacy" | "terms" | "refunds", Record<HomeLang, LegalText>> = {
   privacy: {
     en: {
       title: "Privacy",
@@ -168,3 +169,5 @@ export const LEGAL: Record<LegalDoc, Record<HomeLang, LegalText>> = {
     },
   },
 };
+
+export const LEGAL: Record<LegalDoc, Record<HomeLang, LegalText>> = { ...BASE, ...LEGAL_EXTRA };

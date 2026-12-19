@@ -306,7 +306,7 @@ html:has(.alo-site) { scroll-behavior: smooth; background: #421d2c; scroll-paddi
 .alo-site .toggle button[aria-pressed="true"] { color: var(--paper); }
 .alo-site .toggle:not(.pill-ready) > button[aria-pressed="true"] { background: var(--ink); }
 .alo-site .toggle em { font-style: normal; margin-inline-start: 6px; padding: 3px 7px; border-radius: 999px; background: var(--sage); color: var(--sage-ink); font: 700 11px/1 var(--f-body); }
-.alo-site .plans { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.alo-site .plans { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .alo-site .plan { grid-row: span 5; display: grid; grid-template-rows: subgrid; row-gap: 14px; padding: 24px 22px; border-radius: 20px; background: var(--card); color: var(--ink); border: 1px solid var(--line); transition: box-shadow 0.25s ease; }
 .alo-site .plan:hover { box-shadow: 0 16px 34px rgba(0, 0, 0, 0.2); }
 
@@ -550,3 +550,6 @@ html:has(.alo-site) { scroll-behavior: smooth; background: #421d2c; scroll-paddi
 .alo-site .legal section { display: grid; gap: 10px; padding-top: 22px; border-top: 1px solid var(--on-ink-line); }
 .alo-site .legal h2 { font-size: 20px; line-height: 1.15; text-transform: none; letter-spacing: 0; font-stretch: 100%; }
 .alo-site .legal section p { margin: 0; color: var(--paper); }
+
+.alo-site .price-note { margin: 18px 0 0; font-size: 14px; color: var(--on-ink-muted); text-align: center; }
+.alo-site .legal .legal-seller { display: grid; gap: 4px; }
