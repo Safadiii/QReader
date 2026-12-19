@@ -11,12 +11,14 @@ export const APP_STORE_ID = "6845253531";
 export type PlanId = "free" | "basic" | "pro" | "custom";
 /** Monthly price per branch; null = custom quote. */
 export const PRICES: Record<PlanId, number | null> = { free: 0, basic: 800, pro: 1600, custom: null };
-/** Per-month price when billed yearly (12 months paid up front); null = no yearly price. */
-export const YEARLY_PRICES: Record<PlanId, number | null> = { free: null, basic: 650, pro: 1450, custom: null };
+/** What a year costs when paid up front: 10 months for 12 ("2 months free"); null = no yearly price. */
+export const YEARLY_TOTAL: Record<PlanId, number | null> = { free: null, basic: 8000, pro: 16000, custom: null };
+/** The same, spread per month (what the price card shows large). */
+export const yearlyMonthly = (id: PlanId): number | null => (YEARLY_TOTAL[id] ? Math.round(YEARLY_TOTAL[id]! / 12) : null);
 /** What a year saves against paying monthly. */
 export const yearlySaving = (id: PlanId): number => {
-  const m = PRICES[id], y = YEARLY_PRICES[id];
-  return m && y ? (m - y) * 12 : 0;
+  const m = PRICES[id], y = YEARLY_TOTAL[id];
+  return m && y ? m * 12 - y : 0;
 };
 export const FEATURED: PlanId = "pro";
 

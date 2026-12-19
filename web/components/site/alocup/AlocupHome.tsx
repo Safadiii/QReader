@@ -3,7 +3,7 @@
 import { useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { gsap, MQ, ScrollTrigger, useGsap } from "@/lib/gsap";
-import { CURRENCY, FEATURED, PRICES, YEARLY_PRICES, yearlySaving, demoHref, signupHref, waHref, type PlanId } from "@/lib/site";
+import { CURRENCY, FEATURED, PRICES, YEARLY_TOTAL, yearlyMonthly, yearlySaving, demoHref, signupHref, waHref, type PlanId } from "@/lib/site";
 import { HOME_COPY, HOME_LANGS, HOME_LANG_COOKIE, type HomeCopy, type HomeLang } from "./copy";
 import { AloMini, AloSwap, CheckGlyph, HeroDemo, POSES, poseSrc, useSlider, type Pose } from "./HeroDemo";
 import { AloSignal } from "./AloSignal";
@@ -346,7 +346,7 @@ export function AlocupHome({ lang }: { lang: HomeLang }) {
               {PLAN_ORDER.map((id) => {
                 const p = t.pricing.plans[id];
                 const base = PRICES[id];
-                const shown = base === null ? null : base === 0 ? 0 : yearly ? YEARLY_PRICES[id] ?? base : base;
+                const shown = base === null ? null : base === 0 ? 0 : yearly ? yearlyMonthly(id) ?? base : base;
                 const featured = id === FEATURED;
                 const href = id === "custom" ? demoHref(`alocup: ${p.name}`, "alocup") : signupHref(id, lang);
                 return (
@@ -357,13 +357,19 @@ export function AlocupHome({ lang }: { lang: HomeLang }) {
                     </div>
                     <div className="price">
                       {shown === null ? t.pricing.custom : shown === 0 ? t.pricing.free : <span dir="ltr" key={shown} className="num">{money(shown)}</span>}
+                      {yearly && base !== null && shown !== null && shown < base && <s className="was" dir="ltr">{money(base)}</s>}
                       {shown !== null && shown > 0 && <small>{t.pricing.perMonth}</small>}
                     </div>
                     <p className="plan-tag">
                       {p.tag}
-                      {shown !== null && shown > 0 && yearly && <span className="note"> {t.pricing.yearlyNote}</span>}
+                      {yearly && yearlySaving(id) > 0 && (
+                        <span className="plan-save">
+                          <span dir="ltr">{t.pricing.perYear.replace("{n}", money(YEARLY_TOTAL[id] ?? 0))}</span>
+                          <span className="free-tag">{t.pricing.save}</span>
+                          <span>{t.pricing.saved.replace("{n}", money(yearlySaving(id)))}</span>
+                        </span>
+                      )}
                     </p>
-                    {yearly && yearlySaving(id) > 0 && <p className="plan-save">{t.pricing.saved.replace("{n}", money(yearlySaving(id)))}</p>}
                     <ul>{p.features.map((f) => <li key={f}>{f}</li>)}</ul>
                     <a className={`btn ${featured ? "ink" : "line"}`} href={href}>{p.cta}</a>
                   </li>

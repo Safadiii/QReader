@@ -420,7 +420,6 @@ html:has(.alo-site) { scroll-behavior: smooth; background: #421d2c; scroll-paddi
 @media (max-width: 1080px) {
   .alo-site .hero-grid { grid-template-columns: minmax(0, 1fr); }
   .alo-site .hero-copy { max-width: 640px; }
-  .alo-site .plans { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .alo-site .way-grid { grid-template-columns: minmax(0, 1fr); max-width: 640px; }
 }
 @media (max-width: 860px) {
@@ -553,4 +552,13 @@ html:has(.alo-site) { scroll-behavior: smooth; background: #421d2c; scroll-paddi
 
 .alo-site .price-note { margin: 18px 0 0; font-size: 14px; color: var(--on-ink-muted); text-align: center; }
 .alo-site .legal .legal-seller { display: grid; gap: 4px; }
-.alo-site .plan .plan-save { margin: 0; font-weight: 700; font-size: 14px; color: var(--accent, currentColor); }
+.alo-site .plan .price .was { margin-inline-start: 10px; font-size: 0.42em; font-weight: 600; opacity: 0.55; text-decoration-thickness: 2px; align-self: flex-start; }
+.alo-site .plan .plan-save { margin-top: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 14px; font-weight: 700; }
+.alo-site .plan .plan-save .free-tag { padding: 2px 9px; border-radius: 999px; background: var(--sage); color: var(--sage-ink); font-size: 12px; text-transform: uppercase; letter-spacing: 0.03em; }
+.alo-site .plan[data-featured="true"] .plan-save .free-tag { background: var(--paper); color: var(--ink); }
+@media (max-width: 900px) {
+  .alo-site .plans { gap: 12px; }
+  .alo-site .plan { padding: 18px 14px; }
+  .alo-site .plan .price .num { font-size: 0.8em; }
+  .alo-site .plan .plan-save { font-size: 12px; }
+}
